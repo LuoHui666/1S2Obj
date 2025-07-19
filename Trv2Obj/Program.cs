@@ -10,7 +10,7 @@ namespace Trv2Obj
 {
     class Program
     {
-        public static string path = @"C:\Users\Administrator\Downloads\track_\ice_D01\track.1s";
+        public static string path = @"C:\Users\Administrator\Downloads\track_\fengshen_I01\track.1s";
         public static string Savepath = @"C:\Users\Administrator\Desktop\1\";
         public static int count;
         public static long seek;
@@ -80,23 +80,55 @@ namespace Trv2Obj
             fs.Seek(seek + 0xE, SeekOrigin.Begin);
             long lenSeek = fs.Position;//模型Vertices開始位置
             int len = br.ReadInt16();//Vertices 數量
-            br.ReadBytes(1);//unknow 01
-
             if (len < 0 | len > 0xFFFF)
             {
                 Console.WriteLine(fs.Position);
-                Console.Read();
                 return null;
             }
-            sb.Append("g name" + count + "\r\ns 1\r\n");
-            for (int i = 0; i < len; i++)
+
+            byte IsVertice = br.ReadByte(); // 00/01    01 = 有顶点数据
+            if (IsVertice == 1)
             {
-                string x = br.ReadSingle().ToString("F4");
-                string y = br.ReadSingle().ToString("F4");
-                string z = br.ReadSingle().ToString("F4");
-                Vertices += $"v {x} {z} {y}\r\n";
+                sb.Append("g name" + count + "\r\ns 1\r\n");
+                for (int i = 0; i < len; i++)
+                {
+                    string x = br.ReadSingle().ToString("F4");
+                    string y = br.ReadSingle().ToString("F4");
+                    string z = br.ReadSingle().ToString("F4");
+                    Vertices += $"v {x} {z} {y}\r\n";
+                }
             }
-            br.ReadInt32();// 00 00 01 00
+            IsVertice = br.ReadByte(); // 00/01    01 = 有顶点数据
+            if (IsVertice == 1)
+            {
+                sb.Append("g name" + count + "\r\ns 1\r\n");
+                for (int i = 0; i < len; i++)
+                {
+                    string x = br.ReadSingle().ToString("F4");
+                    string y = br.ReadSingle().ToString("F4");
+                    string z = br.ReadSingle().ToString("F4");
+                    //Vertices += $"v {x} {z} {y}\r\n";
+                }
+            }
+
+            long FFSeek = fs.Position;//位置
+            byte IsUnknow = br.ReadByte(); // 00/01   01的话跟着 FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+            int FFCount = 0;
+            if (IsUnknow == 1)
+            {
+                //br.ReadBytes(0xC * 2); // FF FF FF FF FF FF FF FF FF FF FF FF 不知道有多少组 肯定是C的倍数
+                //暴力跳过
+                byte CheckNext = br.ReadByte();
+                while (CheckNext == 255)
+                {
+                    ++FFCount;
+                    CheckNext = br.ReadByte();
+                }
+                //不是255的时候跳过 
+                br.ReadBytes(0x1); // 00
+            }
+            br.ReadBytes(0x2); // 01 00
+            long uvSeek = fs.Position;//位置
             for (int i = 0; i < len; i++)
             {
                 UV += "vt " + br.ReadSingle().ToString("F4") + " " + br.ReadSingle().ToString("F4") + "\r\n";
@@ -104,8 +136,6 @@ namespace Trv2Obj
             br.ReadBytes(1);//unknow 00/01
             long facesSeek = fs.Position;
             short FacesLen = br.ReadInt16();
-            //Console.WriteLine("facesSeek fs.Position " + facesSeek);
-            //Console.WriteLine("Faces len " + FacesLen);
 
             //for (int i = 0; i < FacesLen; i++)
             //{
@@ -127,8 +157,7 @@ namespace Trv2Obj
             //}
             if (FacesLen < 0 | FacesLen > 0xFFFF)
             {
-                Console.WriteLine(fs.Position);
-                Console.Read();
+                Console.WriteLine($"ERR: FacesLen: {FacesLen} {fs.Position}");
                 return null;
             }
 
@@ -148,19 +177,20 @@ namespace Trv2Obj
                 {
                     // 顺序构建（正序）
                     //Console.WriteLine($"f {indices[i]} {indices[i + 1]} {indices[i + 2]}");
-                    Faces += $"f {indices[i] + 1} {indices[i + 1] + 1} {indices[i + 2] + 1}\r\n";
+                    Faces += $"f {indices[i] + 1}/{indices[i] + 1} {indices[i + 1] + 1}/{indices[i + 1] + 1} {indices[i + 2] + 1}/{indices[i + 2] + 1}\r\n";
             }
                 else
                 {
                     // 反向构建（逆序）
                     //Console.WriteLine($"f {indices[i + 1]} {indices[i]} {indices[i + 2]}");
-                    Faces += $"f {indices[i + 1] + 1} {indices[i] + 1} {indices[i + 2] + 1}\r\n";
+                    Faces += $"f {indices[i + 1] + 1}/{indices[i + 1] + 1} {indices[i] + 1}/{indices[i] + 1} {indices[i + 2] + 1}/{indices[i + 2] + 1}\r\n";
                 }
             }
 
-
             sb.Append("#len:" + len + " Position:" + lenSeek + "\r\n");
             sb.Append(Vertices+"\r\n");
+            sb.Append("#FF:" + FFCount + " Position:" + FFSeek + "\r\n");
+            sb.Append("#UV len:" + len + " Position:" + uvSeek + "\r\n");
             sb.Append(UV + "\r\n");
             sb.Append("#Faces len:" + FacesLen + " Position:" + facesSeek + "\r\n");
             sb.Append(Faces + "\r\n");

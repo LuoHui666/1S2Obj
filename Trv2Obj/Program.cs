@@ -10,7 +10,7 @@ namespace Trv2Obj
 {
     class Program
     {
-        public static string path = @"C:\Users\Administrator\Downloads\track_\fengshen_I01\track.1s";
+        public static string path = @"C:\Users\Administrator\Desktop\kart_\250Classic\model.1s";
         public static string Savepath = @"C:\Users\Administrator\Desktop\1\";
         public static int count;
         public static long seek;
@@ -19,7 +19,7 @@ namespace Trv2Obj
         {
             Console.WriteLine("Converting...");
             string hex = FileToHex(path);
-            String regular = @"00 00 00 00 00 00 00 00 00 00 AA 27 [0-9A-Z][0-9A-Z] 00 [0-9A-Z][0-9A-Z] [0-9A-Z][0-9A-Z] 01";
+            String regular = @"00 00 00 00 00 00 00 00 00 00 AA 27 [0-9A-Z][0-9A-Z] 00 [0-9A-Z][0-9A-Z] [0-9A-Z][0-9A-Z] [0-9A-Z][0-9A-Z] 00";
             //Console.WriteLine(hex);
             Match m = new Regex(regular).Match(hex);
 
@@ -38,6 +38,7 @@ namespace Trv2Obj
 
             //WriteFile(sb.ToString());
             fs.Close();
+            br.Close();
             string saveName = Savepath + Path.GetFileName(path);
             MergeExportedObjs(Savepath, $"{saveName}.obj", $"{saveName}.mtl", "1s");
             Console.WriteLine("Saved! Models: " + count);
@@ -86,8 +87,7 @@ namespace Trv2Obj
                 return null;
             }
 
-            byte IsVertice = br.ReadByte(); // 00/01    01 = 有顶点数据
-            if (IsVertice == 1)
+            if (Path.GetFileNameWithoutExtension(path) == "model")
             {
                 sb.Append("g name" + count + "\r\ns 1\r\n");
                 for (int i = 0; i < len; i++)
@@ -96,18 +96,34 @@ namespace Trv2Obj
                     string y = br.ReadSingle().ToString("F4");
                     string z = br.ReadSingle().ToString("F4");
                     Vertices += $"v {x} {z} {y}\r\n";
+                    //还有偏移量 待开发
                 }
             }
-            IsVertice = br.ReadByte(); // 00/01    01 = 有顶点数据
-            if (IsVertice == 1)
+            else
             {
-                sb.Append("g name" + count + "\r\ns 1\r\n");
-                for (int i = 0; i < len; i++)
+
+                byte IsVertice = br.ReadByte(); // 00/01    01 = 有顶点数据if (IsVertice == 1)
                 {
-                    string x = br.ReadSingle().ToString("F4");
-                    string y = br.ReadSingle().ToString("F4");
-                    string z = br.ReadSingle().ToString("F4");
-                    //Vertices += $"v {x} {z} {y}\r\n";
+                    sb.Append("g name" + count + "\r\ns 1\r\n");
+                    for (int i = 0; i < len; i++)
+                    {
+                        string x = br.ReadSingle().ToString("F4");
+                        string y = br.ReadSingle().ToString("F4");
+                        string z = br.ReadSingle().ToString("F4");
+                        Vertices += $"v {x} {z} {y}\r\n";
+                    }
+                }
+                IsVertice = br.ReadByte(); // 00/01    01 = 有顶点数据
+                if (IsVertice == 1)
+                {
+                    sb.Append("g name" + count + "\r\ns 1\r\n");
+                    for (int i = 0; i < len; i++)
+                    {
+                        string x = br.ReadSingle().ToString("F4");
+                        string y = br.ReadSingle().ToString("F4");
+                        string z = br.ReadSingle().ToString("F4");
+                        //Vertices += $"v {x} {z} {y}\r\n";
+                    }
                 }
             }
 

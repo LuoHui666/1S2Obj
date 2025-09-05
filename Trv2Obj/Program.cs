@@ -10,17 +10,18 @@ namespace Trv2Obj
 {
     class Program
     {
-        public static string path = @"C:\Users\Administrator\Desktop\kart_\250Classic\model.1s";
+        public static string path = @"C:\Users\Administrator\Desktop\kartrider\_rhoOut\village_C106\track.1s";
         public static string Savepath = @"C:\Users\Administrator\Desktop\1\";
         public static int count;
         public static long seek;
         public static StringBuilder sb = new StringBuilder();
         static void Main(string[] args)
         {
+            Console.Title = "1S2Obj ByLuoHui v1.0.1";
             Console.WriteLine("Converting...");
             string hex = FileToHex(path);
-            String regular = @"00 00 00 00 00 00 00 00 00 00 AA 27 [0-9A-Z][0-9A-Z] 00 [0-9A-Z][0-9A-Z] [0-9A-Z][0-9A-Z] [0-9A-Z][0-9A-Z] 00";
-            //Console.WriteLine(hex);
+            //String regular = @"00 [0-9A-Z][0-9A-Z] AA 27"; //map的模型特定標識符
+            String regular = @"00 00 AA 27"; //map的模型特定標識符
             Match m = new Regex(regular).Match(hex);
 
             FileStream fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
@@ -35,6 +36,7 @@ namespace Trv2Obj
                 //进行下一次匹配.
                 m = m.NextMatch();
             }
+            //lSLoader(fs,br);
 
             //WriteFile(sb.ToString());
             fs.Close();
@@ -71,38 +73,76 @@ namespace Trv2Obj
             */
             Console.Read();
         }
-        public static string ModelData(long seek, FileStream fs, BinaryReader br)
+
+        public static void lSLoader(FileStream fs, BinaryReader br)
+        {
+            Console.WriteLine(fs.Position);
+            br.ReadBytes(0xC); //AA 47 98 05 F9 28 00 00 00 00 00 00 track開頭似乎都是這個
+            //讀取節點
+            br.ReadBytes(0x8); //AA 47 3C 03 07 0E 01 00
+            string node1Name = Encoding.Unicode.GetString(br.ReadBytes(br.ReadInt32() * 2));
+            int unknow1 = br.ReadInt32(); // 01 00 00 00
+
+            br.ReadBytes(0x8); //AA 47 3C 03 07 0E 02 00
+            string node2Name = Encoding.Unicode.GetString(br.ReadBytes(br.ReadInt32() * 2));
+            int unknow2 = br.ReadInt32(); // 72 00 00 00
+
+            br.ReadBytes(0x8); //AA 47 3C 03 07 0E 03 00
+            string node3Name = Encoding.Unicode.GetString(br.ReadBytes(br.ReadInt32() * 2));
+            int unknow3 = br.ReadInt32(); // 01 00 00 00
+
+            br.ReadBytes(0x8); //AA 47 3C 03 07 0E 04 00
+            string node4Name = Encoding.Unicode.GetString(br.ReadBytes(br.ReadInt32() * 2));
+            int unknow4 = br.ReadInt32(); // 01 00 00 00
+
+
+            br.ReadBytes(0x5C); //00 EE E3 6C
+            br.ReadBytes(0x1D); //應該是結尾
+
+            bool isUnknow1 = br.ReadBoolean();
+            if (isUnknow1)
+            {
+                br.ReadBytes(0x8); //AA 47 96 04 79 1A 05 00 head
+                int unknow5 = br.ReadInt32(); // 01 00 00 00
+            }
+
+            bool isUnknow2 = br.ReadBoolean();
+            if (isUnknow2)
+            {
+                br.ReadBytes(0x8); //AA 47 96 04 79 1A 05 00 head
+                int unknow6 = br.ReadInt32(); // 01 00 00 00
+            }
+
+        }
+
+        public static void ModelData(long seek, FileStream fs, BinaryReader br)
         {
             string Vertices = "";
             string UV = "";
             string Faces = "";
-            
-            //跳轉位置
-            fs.Seek(seek + 0xE, SeekOrigin.Begin);
-            long lenSeek = fs.Position;//模型Vertices開始位置
-            int len = br.ReadInt16();//Vertices 數量
-            if (len < 0 | len > 0xFFFF)
-            {
-                Console.WriteLine(fs.Position);
-                return null;
-            }
 
-            if (Path.GetFileNameWithoutExtension(path) == "model")
+            //跳轉位置
+            fs.Seek(seek, SeekOrigin.Begin);
+            //Console.WriteLine(fs.Position);
+            br.ReadBytes(0x1);
+            bool IsString = br.ReadBoolean();
+            br.ReadBytes(0x2); //AA 27
+            short MeshIndex = br.ReadInt16();
+            if (IsString)
             {
-                sb.Append("g name" + count + "\r\ns 1\r\n");
-                for (int i = 0; i < len; i++)
-                {
-                    string x = br.ReadSingle().ToString("F4");
-                    string y = br.ReadSingle().ToString("F4");
-                    string z = br.ReadSingle().ToString("F4");
-                    Vertices += $"v {x} {z} {y}\r\n";
-                    //还有偏移量 待开发
-                }
+                string MeshName = Encoding.Unicode.GetString(br.ReadBytes(br.ReadInt32() * 2));
             }
             else
             {
+                long lenSeek = fs.Position;//模型Vertices開始位置
+                int len = br.ReadInt16();//Vertices 數量
+                if (len < 0 | len > int.MaxValue)
+                {
+                    Console.WriteLine($"ERR: VertLen: {len} Pos: {fs.Position}");
+                    return;
+                }
 
-                byte IsVertice = br.ReadByte(); // 00/01    01 = 有顶点数据if (IsVertice == 1)
+                if (Path.GetFileNameWithoutExtension(path) == "model")
                 {
                     sb.Append("g name" + count + "\r\ns 1\r\n");
                     for (int i = 0; i < len; i++)
@@ -111,111 +151,168 @@ namespace Trv2Obj
                         string y = br.ReadSingle().ToString("F4");
                         string z = br.ReadSingle().ToString("F4");
                         Vertices += $"v {x} {z} {y}\r\n";
+                        //还有偏移量 待开发
                     }
                 }
-                IsVertice = br.ReadByte(); // 00/01    01 = 有顶点数据
-                if (IsVertice == 1)
-                {
-                    sb.Append("g name" + count + "\r\ns 1\r\n");
-                    for (int i = 0; i < len; i++)
-                    {
-                        string x = br.ReadSingle().ToString("F4");
-                        string y = br.ReadSingle().ToString("F4");
-                        string z = br.ReadSingle().ToString("F4");
-                        //Vertices += $"v {x} {z} {y}\r\n";
-                    }
-                }
-            }
-
-            long FFSeek = fs.Position;//位置
-            byte IsUnknow = br.ReadByte(); // 00/01   01的话跟着 FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
-            int FFCount = 0;
-            if (IsUnknow == 1)
-            {
-                //br.ReadBytes(0xC * 2); // FF FF FF FF FF FF FF FF FF FF FF FF 不知道有多少组 肯定是C的倍数
-                //暴力跳过
-                byte CheckNext = br.ReadByte();
-                while (CheckNext == 255)
-                {
-                    ++FFCount;
-                    CheckNext = br.ReadByte();
-                }
-                //不是255的时候跳过 
-                br.ReadBytes(0x1); // 00
-            }
-            br.ReadBytes(0x2); // 01 00
-            long uvSeek = fs.Position;//位置
-            for (int i = 0; i < len; i++)
-            {
-                UV += "vt " + br.ReadSingle().ToString("F4") + " " + br.ReadSingle().ToString("F4") + "\r\n";
-            }
-            br.ReadBytes(1);//unknow 00/01
-            long facesSeek = fs.Position;
-            short FacesLen = br.ReadInt16();
-
-            //for (int i = 0; i < FacesLen; i++)
-            //{
-            //    Faces += "f  ";
-            //    for (int j = 0; j < 3; j++)
-            //    {
-            //        string face = (br.ReadInt16() + 1).ToString();
-            //        Faces += face + "/" + face;
-            //        if (j!=2)
-            //        {
-            //            Faces += " ";
-            //        }
-            //        else
-            //        {
-            //            Faces += "\r\n";
-            //        }
-            //        //Console.WriteLine("Faces " + br.ReadInt16());
-            //    }
-            //}
-            if (FacesLen < 0 | FacesLen > 0xFFFF)
-            {
-                Console.WriteLine($"ERR: FacesLen: {FacesLen} {fs.Position}");
-                return null;
-            }
-
-            byte[] data = br.ReadBytes(FacesLen*2);
-            List<int> indices = new List<int>();
-            // 解析字节数据为顶点索引
-            for (int i = 0; i < data.Length - 1; i += 2)
-            {
-                int index = (data[i + 1] << 8) | data[i]; // 合并每两个字节
-                indices.Add(index);
-            }
-            // 生成 TStrip 面
-            for (int i = 0; i < indices.Count - 2; i++)
-            {
-                // 使用每一对共享顶点和一个新的顶点构建三角形
-                if (i % 2 == 0)
-                {
-                    // 顺序构建（正序）
-                    //Console.WriteLine($"f {indices[i]} {indices[i + 1]} {indices[i + 2]}");
-                    Faces += $"f {indices[i] + 1}/{indices[i] + 1} {indices[i + 1] + 1}/{indices[i + 1] + 1} {indices[i + 2] + 1}/{indices[i + 2] + 1}\r\n";
-            }
                 else
                 {
-                    // 反向构建（逆序）
-                    //Console.WriteLine($"f {indices[i + 1]} {indices[i]} {indices[i + 2]}");
-                    Faces += $"f {indices[i + 1] + 1}/{indices[i + 1] + 1} {indices[i] + 1}/{indices[i] + 1} {indices[i + 2] + 1}/{indices[i + 2] + 1}\r\n";
+
+                    byte IsVertice = br.ReadByte(); // 00/01    01 = 有顶点数据
+                    if (IsVertice == 1)
+                    {
+                        sb.Append("g name" + count + "\r\ns 1\r\n");
+                        for (int i = 0; i < len; i++)
+                        {
+                            string x = br.ReadSingle().ToString("F4");
+                            string y = br.ReadSingle().ToString("F4");
+                            string z = br.ReadSingle().ToString("F4");
+                            //Vertices += $"v {x} {z} {y}\r\n";
+                            Vertices += $"v {x} {y} {z}\r\n";
+                        }
+                    }
+                    IsVertice = br.ReadByte(); // 00/01    01 = 有顶点数据
+                    if (IsVertice == 1)
+                    {
+                        sb.Append("g name" + count + "\r\ns 1\r\n");
+                        for (int i = 0; i < len; i++)
+                        {
+                            string x = br.ReadSingle().ToString("F4");
+                            string y = br.ReadSingle().ToString("F4");
+                            string z = br.ReadSingle().ToString("F4");
+                            //Vertices += $"v {x} {z} {y}\r\n";
+                        }
+                    }
                 }
+
+                long FFSeek = fs.Position;//位置
+                byte IsUnknow = br.ReadByte(); // 00/01   01的话跟着 FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+                int FFCount = 0;
+                if (IsUnknow == 1)
+                {
+                    //br.ReadBytes(0xC * 2); // FF FF FF FF FF FF FF FF FF FF FF FF 不知道有多少组 肯定是C的倍数
+                    //暴力跳过
+                    byte CheckNext = br.ReadByte();
+                    while (CheckNext == 255)
+                    {
+                        ++FFCount;
+                        CheckNext = br.ReadByte();
+                    }
+                    //不是255的时候跳过 
+                    br.ReadBytes(0x1); // 00
+                }
+                br.ReadBytes(0x2); // 01 00
+                long uvSeek = fs.Position;//位置
+                for (int i = 0; i < len; i++)
+                {
+                    UV += "vt " + br.ReadSingle().ToString("F4") + " " + br.ReadSingle().ToString("F4") + "\r\n";
+                }
+                br.ReadBytes(1);//unknow 00/01
+                long facesSeek = fs.Position;
+
+                short FacesLen = br.ReadInt16();
+                if (FacesLen <= 0 || FacesLen > short.MaxValue)
+                {
+                    Console.WriteLine($"ERR: FacesLen: {FacesLen} Pos: {fs.Position} Index: {MeshIndex}");
+                    return;
+                }
+
+                // 讀取所有索引
+                ushort[] indices = new ushort[FacesLen];
+                for (int i = 0; i < FacesLen; i++)
+                    indices[i] = br.ReadUInt16();
+
+                List<(ushort a, ushort b, ushort c)> faces = new List<(ushort, ushort, ushort)>();
+
+                // ---------------------------
+                // 自動判斷算法
+                // ---------------------------
+                bool useTriangleList = false;
+
+                if (FacesLen % 3 == 0 && FacesLen >= 6) // 至少兩個三角形
+                {
+                    int testTriangles = Math.Min(5, FacesLen / 3); // 前 5 個三角形檢測
+                    int degenerateCount = 0;
+
+                    for (int i = 0; i < testTriangles * 3; i += 3)
+                    {
+                        ushort a = indices[i];
+                        ushort b = indices[i + 1];
+                        ushort c = indices[i + 2];
+                        if (a == b || b == c || a == c)
+                            degenerateCount++;
+                    }
+
+                    double degenerateRatio = (double)degenerateCount / testTriangles;
+                    if (degenerateRatio < 0.5) // 退化三角形少於 50% 就認為可以用 Triangle List
+                        useTriangleList = true;
+                }
+
+                // ---------------------------
+                // Triangle List 模式
+                // ---------------------------
+                if (useTriangleList)
+                {
+                    for (int i = 0; i < indices.Length; i += 3)
+                    {
+                        ushort a = indices[i];
+                        ushort b = indices[i + 1];
+                        ushort c = indices[i + 2];
+
+                        if (a != b && b != c && a != c) // 避免退化
+                            faces.Add((a, b, c));
+                    }
+                }
+                else
+                {
+                    // ---------------------------
+                    // Triangle Strip 模式
+                    // ---------------------------
+                    for (int i = 2; i < indices.Length; i++)
+                    {
+                        ushort a, b, c;
+                        if (i % 2 == 0)
+                        {
+                            a = indices[i - 2];
+                            b = indices[i - 1];
+                            c = indices[i];
+                        }
+                        else
+                        {
+                            a = indices[i - 1];
+                            b = indices[i - 2];
+                            c = indices[i];
+                        }
+
+                        if (a != b && b != c && a != c)
+                            faces.Add((a, b, c));
+                    }
+                }
+
+                // ---------------------------
+                // 輸出 OBJ 格式
+                // ---------------------------
+                foreach (var (a, b, c) in faces)
+                {
+                    Faces += $"f {a + 1}/{a + 1} {b + 1}/{b + 1} {c + 1}/{c + 1}\r\n";
+                }
+
+
+
+                sb.Append("#len:" + len + " Position:" + lenSeek + "\r\n");
+                sb.Append(Vertices + "\r\n");
+                sb.Append("#FF:" + FFCount + " Position:" + FFSeek + "\r\n");
+                sb.Append("#UV len:" + len + " Position:" + uvSeek + "\r\n");
+                sb.Append(UV + "\r\n");
+                sb.Append("#Faces len:" + FacesLen + " Position:" + facesSeek + "\r\n");
+                sb.Append(Faces + "\r\n");
+
+                //Console.WriteLine(sb.ToString());
+                WriteFile(sb.ToString());
+                sb.Clear();
+                ++count;
             }
 
-            sb.Append("#len:" + len + " Position:" + lenSeek + "\r\n");
-            sb.Append(Vertices+"\r\n");
-            sb.Append("#FF:" + FFCount + " Position:" + FFSeek + "\r\n");
-            sb.Append("#UV len:" + len + " Position:" + uvSeek + "\r\n");
-            sb.Append(UV + "\r\n");
-            sb.Append("#Faces len:" + FacesLen + " Position:" + facesSeek + "\r\n");
-            sb.Append(Faces + "\r\n");
-
-            //Console.WriteLine(sb.ToString());
-            WriteFile(sb.ToString());
-            sb.Clear();
-            ++count;
-            return null;
+            
         }
         public static void MergeExportedObjs(string objFolder, string outputObj, string outputMtl, string ansiName)
         {

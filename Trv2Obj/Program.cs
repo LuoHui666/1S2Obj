@@ -1,9 +1,10 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 
-namespace Trv2Obj
+namespace _1S2Obj
 {
     // Vector3类替代Python的mathutils.Vector
     public class Vector3
@@ -30,7 +31,7 @@ namespace Trv2Obj
         }
     }
 
-    // PartObj类
+    // PartObj类 - 兼容Kart和Character格式
     public class PartObj
     {
         public string Name { get; set; }
@@ -39,14 +40,23 @@ namespace Trv2Obj
         public List<int[]> Indices { get; set; }
         public List<int[]> Uvindices { get; set; }
         public List<float[]> Normals { get; set; }
+        public List<int> Normalindice { get; set; }
         public List<PartObj> Child { get; set; }
         public float[] Coord { get; set; }
+        
+        // Kart格式使用的属性
         public Vector3[] ScaleBase { get; set; }
         public float[] ScaleWhat { get; set; }
-        public float[] Rotation { get; set; }
+        
+        // Character格式使用的属性
+        public float[] Scale { get; set; }      // Character格式的简单缩放
+        public float[] Rotation { get; set; }   // Character格式的旋转
+        public float[] ScaleBefore { get; set; } // Character格式的额外缩放
+        
+        // 通用属性
         public float[] Bbmax { get; set; }
         public float[] Bbmin { get; set; }
-        public int[] Normalindice { get; set; }
+        public bool IsTransformApplied { get; set; }
 
         public PartObj()
         {
@@ -56,31 +66,170 @@ namespace Trv2Obj
             Indices = new List<int[]>(); //f
             Uvindices = new List<int[]>(); //f vt
             Normals = new List<float[]>(); //vn
+            Normalindice = new List<int>();
             Child = new List<PartObj>();
             Coord = new float[3];
+            
+            // Kart格式默认值
             ScaleBase = new Vector3[] { new Vector3(1, 0, 0), new Vector3(0, 1, 0), new Vector3(0, 0, 1) };
             ScaleWhat = new float[3] { 1, 1, 1 };
+            
+            // Character格式默认值
+            Scale = new float[3] { 1, 1, 1 };
             Rotation = new float[3];
+            ScaleBefore = new float[3] { 1, 1, 1 };
+            
             Bbmax = new float[3];
             Bbmin = new float[3];
-            Normalindice = new int[0];
         }
     }
 
     public class ImportKart
     {
-        // 主程序入口
+        // 主程序入口 - 自动检测文件类型
         public static void Main(string[] args)
         {
-            Console.Title = "1S to Obj By LuoHui v1.1.0";
-            ReadKart(@"C:\Users\Administrator\Desktop\kartrider\Data\_rhoOut\track\village_C115_jp\track.1s");
+            Console.Title = "1S to Obj By LuoHui v1.2.0 - 支持Kart和Character格式";
+            
+            string filepath = "";
             if (args.Length > 0)
             {
-                ReadKart(args[0]);
+                filepath = args[0];
             }
             else
             {
-                Console.WriteLine("请提供文件路径作为参数");
+                // 默认测试文件路径
+                filepath = @"C:\Users\Administrator\Desktop\kartrider\Data\_rhoOut\character\bazzi\model.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kartrider\Data\_rho5Out\kart_\beatX\model.1s";
+            }
+
+            if (string.IsNullOrEmpty(filepath) || !File.Exists(filepath))
+            {
+                Console.WriteLine("请提供有效的文件路径作为参数");
+                return;
+            }
+
+            // 自动检测文件类型
+            FileType fileType = DetectFileType(filepath);
+            
+            Console.WriteLine($"检测到文件类型: {fileType}");
+            Console.WriteLine($"处理文件: {filepath}");
+            
+            switch (fileType)
+            {
+                case FileType.Kart:
+                    ReadKart(filepath);
+                    break;
+                case FileType.Character:
+                    ReadCharacter(filepath);
+                    break;
+                default:
+                    Console.WriteLine("未知文件类型，尝试使用Kart格式处理");
+                    ReadKart(filepath);
+                    break;
+            }
+            
+            Console.WriteLine("处理完成！");
+        }
+
+        // 文件类型枚举
+        public enum FileType
+        {
+            Unknown,
+            Kart,
+            Character
+        }
+
+        // 检测文件类型
+        public static FileType DetectFileType(string filepath)
+        {
+            try
+            {
+                using (FileStream fs = new FileStream(filepath, FileMode.Open, FileAccess.Read, FileShare.Read))
+                using (BinaryReader f = new BinaryReader(fs))
+                {
+                    // 检查文件头标识
+                    byte[] firstFlag = f.ReadBytes(6);
+
+                    // AA 47 49 02 8C 07 Kart
+                    if (firstFlag[0] == 0xAA && firstFlag[1] == 0x47 && firstFlag[2] == 0x49 && firstFlag[3] == 0x02 && firstFlag[4] == 0x8C && firstFlag[5] == 0x07)
+                    {
+                        return FileType.Kart;
+                    }
+                    // AA 47 12 02 6E 07 Flying Pet
+                    if (firstFlag[0] == 0xAA && firstFlag[1] == 0x47 && firstFlag[2] == 0x12 && firstFlag[3] == 0x02 && firstFlag[4] == 0x6E && firstFlag[5] == 0x07)
+                    {
+                        return FileType.Character;
+                    }
+                    // AA 47 3C 03 07 0E effect
+                    // AA 47 44 04 6F 18 Char
+                    if (firstFlag[0] == 0xAA && firstFlag[1] == 0x47 && firstFlag[2] == 0x44 && firstFlag[3] == 0x04 && firstFlag[4] == 0x6F && firstFlag[5] == 0x18)
+                    {
+                        return FileType.Character;
+                    }
+                    // AA 47 B7 04 BB 1D Char Animation
+                    // AA 47 CB 04 8A 1E Kart Animation
+                    // AA 47 98 05 F9 28 Track
+                    if (firstFlag[0] == 0xAA && firstFlag[1] == 0x47 && firstFlag[2] == 0x98 && firstFlag[3] == 0x05 && firstFlag[4] == 0xF9 && firstFlag[5] == 0x28)
+                    {
+                        return FileType.Character;
+                    }
+
+
+                    return FileType.Unknown;
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"检测文件类型时出错: {ex.Message}");
+                return FileType.Unknown;
+            }
+        }
+
+        // 读取Character文件的主函数
+        public static void ReadCharacter(string filepath)
+        {
+            using (FileStream fs = new FileStream(filepath, FileMode.Open, FileAccess.Read, FileShare.Read))
+            using (BinaryReader f = new BinaryReader(fs))
+            {
+                f.BaseStream.Seek(0xC, SeekOrigin.Begin);
+                int numOfObjs = f.ReadInt32();
+                List<PartObj> objs = new List<PartObj>();
+                
+                for (int i = 0; i < numOfObjs; i++)
+                {
+                    Console.WriteLine(f.BaseStream.Position);
+                    byte[] flag = f.ReadBytes(6);
+                    
+                    if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x46 && flag[3] == 0x04 && flag[4] == 0x2A && flag[5] == 0x19)
+                    {
+                        // Regular mesh
+                        objs.Add(ReadMesh(f, false, true));
+                    }
+                    else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x3C && flag[3] == 0x03 && flag[4] == 0x07 && flag[5] == 0x0E)
+                    {
+                        // Dummy object
+                        objs.Add(ReadDummy(f, true));
+                    }
+                    else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x23 && flag[3] == 0x05 && flag[4] == 0x33 && flag[5] == 0x23)
+                    {
+                        // Character body
+                        objs.Add(ReadMesh(f, true, true));
+                        
+                        // Character body has additional data after mesh
+                        int count = f.ReadInt32();
+                        for (int j = 0; j < count; j++)
+                        {
+                            f.ReadBytes(0x64); // Skip 100 bytes for each additional entry
+                        }
+                        f.ReadBytes(1); // Skip 1 byte
+                    }
+                }
+                
+                foreach (PartObj obj in objs)
+                {
+                    WriteObj(obj, false);
+                }
             }
         }
 
@@ -108,19 +257,19 @@ namespace Trv2Obj
                 {
                     flag = f.ReadBytes(6);
                     // AA 47 46 04 2A 19
-                    if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x46 && flag[3] == 0x04 && flag[4] == 0x2A && flag[5] == 0x19) //kart mesh
+                    if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x46 && flag[3] == 0x04 && flag[4] == 0x2A && flag[5] == 0x19) //kart dummy子
                     {
-                        objs.Add(ReadMesh(f));
+                        objs.Add(ReadMesh(f, false, false)); // isbody=false, isCharacterFormat=false for kart files
                     }
                     // AA 47 3C 03 07 0E
-                    else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x3C && flag[3] == 0x03 && flag[4] == 0x07 && flag[5] == 0x0E) //dummy
+                    else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x3C && flag[3] == 0x03 && flag[4] == 0x07 && flag[5] == 0x0E) //dummy組
                     {
-                        objs.Add(ReadDummy(f));
+                        objs.Add(ReadDummy(f, false)); // isCharacterFormat=false for kart files
                     }
                     // AA 47 23 05 33 23
                     else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x23 && flag[3] == 0x05 && flag[4] == 0x33 && flag[5] == 0x23) //character body
                     {
-                        objs.Add(ReadMesh(f, 1));
+                        objs.Add(ReadMesh(f, true, false)); // isbody=true, isCharacterFormat=false (for kart files)
                         // Character body has additional data after mesh
                         int count = f.ReadInt32();
                         for (int j = 0; j < count; j++)
@@ -134,6 +283,30 @@ namespace Trv2Obj
                     {
                         objs.Add(ReadTrackDummy(f));
                     }
+                    else
+                    {
+                        // 未知对象类型，输出警告信息
+                        Console.WriteLine($"未知对象类型: {flag[0]:X2} {flag[1]:X2} {flag[2]:X2} {flag[3]:X2} {flag[4]:X2} {flag[5]:X2} at position {f.BaseStream.Position - 6}");
+                        // 尝试跳过到下一个可能的对象标志
+                        f.BaseStream.Seek(-6, SeekOrigin.Current);
+                        bool found = false;
+                        while (f.BaseStream.Position < f.BaseStream.Length - 6)
+                        {
+                            if (f.ReadByte() == 0xAA && f.ReadByte() == 0x47)
+                            {
+                                f.BaseStream.Seek(-2, SeekOrigin.Current);
+                                found = true;
+                                break;
+                            }
+                            f.BaseStream.Seek(-1, SeekOrigin.Current);
+                        }
+                        if (!found)
+                        {
+                            Console.WriteLine("无法找到下一个对象标志，跳出循环");
+                            break;
+                        }
+                        i--; // 重新处理当前对象
+                    }
                 }
                 foreach (PartObj obj in objs)
                 {
@@ -142,14 +315,26 @@ namespace Trv2Obj
             }
         }
 
-        // 读取dummy对象
-        public static PartObj ReadDummy(BinaryReader f)
+        // 读取dummy对象 - 兼容Kart和Character格式
+        public static PartObj ReadDummy(BinaryReader f, bool isCharacterFormat = false)
         {
             Console.WriteLine(f.BaseStream.Position);
             PartObj obj = new PartObj();
             short id = f.ReadInt16();
             int namecount = f.ReadInt32();
-            string name = Encoding.Unicode.GetString(f.ReadBytes(namecount * 2)).Replace("\0", "");
+            
+            string name;
+            if (isCharacterFormat)
+            {
+                // Character格式：去掉空字节并使用UTF-8解码
+                name = Encoding.Unicode.GetString(f.ReadBytes(namecount * 2)).Replace("\0", "");
+            }
+            else
+            {
+                // Kart格式：使用Unicode解码
+                name = Encoding.Unicode.GetString(f.ReadBytes(namecount * 2)).Replace("\0", "");
+            }
+            
             obj.Name = name;
             Console.WriteLine(name);
 
@@ -161,28 +346,28 @@ namespace Trv2Obj
                 {
                     if (numberOfChild == 1)
                     {
-                        obj = ReadMesh(f);
+                        obj = ReadMesh(f, false, isCharacterFormat);
                         obj.Name = name;
                     }
                     else
                     {
-                        obj.Child.Add(ReadMesh(f));
+                        obj.Child.Add(ReadMesh(f, false, isCharacterFormat));
                     }
                 }
-                else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x3C && flag[3] == 0x03 && flag[4] == 0x07 && flag[5] == 0x0E)
+                else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x3C && flag[3] == 0x03 && flag[4] == 0x07 && flag[5] == 0x0E) //dummy2
                 {
-                    obj.Child.Add(ReadDummy(f));
+                    obj.Child.Add(ReadDummy(f, isCharacterFormat));
                 }
                 else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x23 && flag[3] == 0x05 && flag[4] == 0x33 && flag[5] == 0x23)
                 {
                     if (numberOfChild == 1)
                     {
-                        obj = ReadMesh(f, 1);
+                        obj = ReadMesh(f, true, isCharacterFormat);
                         obj.Name = name;
                     }
                     else
                     {
-                        obj.Child.Add(ReadMesh(f, 1));
+                        obj.Child.Add(ReadMesh(f, true, isCharacterFormat));
                     }
                 }
                 //AA 47 00 03 F2 0C CAMREA
@@ -210,50 +395,68 @@ namespace Trv2Obj
                     }
 
                 }
+                //AA 47 F8 03 FC 14 track二級
+                else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xF8 && flag[3] == 0x03 && flag[4] == 0xFC && flag[5] == 0x14)
+                {
+                    if (numberOfChild == 1)
+                    {
+                        obj = ReadTrackMesh(f);
+                        obj.Name = name;
+                        return obj;
+                    }
+                    else
+                    {
+                        obj.Child.Add(ReadTrackMesh(f));
+                        return obj;
+                    }
+                }
                 else
                 {
                     //暴力跳過
                     var length = f.BaseStream.Length - f.BaseStream.Position;
-                    while (f.BaseStream.Position < length - 1) // -1 避免越界
-                    {
-                        if (f.ReadByte() == 0x00)
-                        {
-                            if (f.ReadByte() == 0xAA)
-                            {
-                                if (f.ReadByte() == 0x27)
-                                {
-                                    obj.Child.Add(ReadTrackMesh(f));
-                                    return obj;
-                                }
-                                else
-                                {
-                                    f.BaseStream.Seek(-2, SeekOrigin.Current);
-                                }
-                            }
-                            else
-                            {
-                                f.BaseStream.Seek(-1, SeekOrigin.Current);
-                            }
-                        }
-                    }
+                    //while (f.BaseStream.Position < length - 1) // -1 避免越界
+                    //{
+                    //    if (f.ReadByte() == 0x00)
+                    //    {
+                    //        if (f.ReadByte() == 0xAA)
+                    //        {
+                    //            if (f.ReadByte() == 0x27)
+                    //            {
+                    //                obj.Child.Add(ReadTrackMesh(f));
+                    //                return obj;
+                    //            }
+                    //            else
+                    //            {
+                    //                f.BaseStream.Seek(-2, SeekOrigin.Current);
+                    //            }
+                    //        }
+                    //        else
+                    //        {
+                    //            f.BaseStream.Seek(-1, SeekOrigin.Current);
+                    //        }
+                    //    }
+                    //}
                 }
             }
 
+            if (isCharacterFormat)
+            {
+                // Character格式的坐标和变换处理
             f.ReadBytes(0x20); // 跳过32字节
             f.ReadBytes(4); // 跳过4字节
+                Console.WriteLine(f.BaseStream.Position);
 
-            // Character format has different coordinate structure
             float z = f.ReadSingle();
             float y = f.ReadSingle() * -1; // Y is inverted
             float x = 0; // X is always 0
             f.ReadBytes(4); // 跳过4字节
             obj.Coord = new float[] { x, y, z };
 
-            // Scale values
+                // Scale values (Character格式使用Scale而非ScaleWhat)
             x = f.ReadSingle();
             y = f.ReadSingle();
             z = f.ReadSingle();
-            obj.ScaleWhat = new float[] { x, y, z };
+                obj.Scale = new float[] { x, y, z };
 
             // Bounding box min
             x = f.ReadSingle();
@@ -267,8 +470,32 @@ namespace Trv2Obj
             z = f.ReadSingle();
             obj.Bbmax = new float[] { x, y, z };
 
-
             f.ReadBytes(0x2E); // 跳过46字节
+            }
+            else
+            {
+                // Kart格式的坐标和变换处理（原有逻辑）
+                Vector3 scaleX = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
+                Vector3 scaleY = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
+                Vector3 scaleZ = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
+                obj.ScaleBase = new Vector3[] { scaleX, scaleY, scaleZ };
+                obj.Coord = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+                obj.ScaleWhat = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+                obj.Bbmin = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+                obj.Bbmax = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+                f.ReadBytes(0x2E); // 跳过46字节
+            }
+            
+            // 确保ScaleBase有默认值（单位矩阵）
+            if (obj.ScaleBase == null || obj.ScaleBase.Length == 0)
+            {
+                obj.ScaleBase = new Vector3[] { 
+                    new Vector3(1, 0, 0), 
+                    new Vector3(0, 1, 0), 
+                    new Vector3(0, 0, 1) 
+                };
+            }
+            
             return obj;
         }
 
@@ -289,28 +516,28 @@ namespace Trv2Obj
                 {
                     if (numberOfChild == 1)
                     {
-                        obj = ReadMesh(f);
+                        obj = ReadMesh(f, false, false); // ReadTrackDummy is only for Kart format
                         obj.Name = name;
                     }
                     else
                     {
-                        obj.Child.Add(ReadMesh(f));
+                        obj.Child.Add(ReadMesh(f, false, false)); // ReadTrackDummy is only for Kart format
                     }
                 }
                 else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x3C && flag[3] == 0x03 && flag[4] == 0x07 && flag[5] == 0x0E)
                 {
-                    obj.Child.Add(ReadDummy(f));
+                    obj.Child.Add(ReadDummy(f, false)); // ReadTrackDummy is only for Kart format
                 }
                 else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x23 && flag[3] == 0x05 && flag[4] == 0x33 && flag[5] == 0x23)
                 {
                     if (numberOfChild == 1)
                     {
-                        obj = ReadMesh(f, 1);
+                        obj = ReadMesh(f, true, false); // isbody=true, isCharacterFormat=false (for kart files)
                         obj.Name = name;
                     }
                     else
                     {
-                        obj.Child.Add(ReadMesh(f, 1));
+                        obj.Child.Add(ReadMesh(f, true, false)); // isbody=true, isCharacterFormat=false (for kart files)
                     }
                 }
                 //AA 47 F8 03 FC 14 track.2
@@ -347,7 +574,6 @@ namespace Trv2Obj
                 }
             }
 
-            Console.WriteLine(name);
             f.ReadBytes(0x20); // 跳过32字节
             f.ReadBytes(4); // 跳过4字节
 
@@ -409,7 +635,8 @@ namespace Trv2Obj
             }
             else
             {
-                //嘗試詳細解析
+                //嘗試詳細解析 - 这段代码暂时不使用
+                /*
                 f.ReadBytes(0x25);
                 //if (f.ReadBoolean())
                 //{
@@ -439,6 +666,7 @@ namespace Trv2Obj
 
                 }
                 f.ReadBytes(0x14);// to mesh
+                */
             }
             return obj;
         }
@@ -446,8 +674,46 @@ namespace Trv2Obj
         public static PartObj ReadTrackMesh(BinaryReader f)
         {
             PartObj obj = new PartObj();
+
             short id = f.ReadInt16();
-            float x, y, z;
+            string name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
+            Console.WriteLine($"Name: {name} id: {id} Pos: {f.BaseStream.Position}");
+            f.ReadBytes(0x4); // 跳过4字节
+            Vector3 scaleX = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
+            Vector3 scaleY = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
+            Vector3 scaleZ = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
+            obj.ScaleBase = new Vector3[] { scaleX, scaleY, scaleZ };
+            obj.Coord = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+            obj.ScaleWhat = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+            obj.Bbmin = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+            obj.Bbmax = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+
+            //f.ReadBytes(0x32); // 跳过50字节
+            //暴力跳過
+            while (f.BaseStream.Position < f.BaseStream.Length - f.BaseStream.Position - 1) // -1 避免越界
+            {
+                if (f.ReadByte() == 0x00)
+                {
+                    if (f.ReadByte() == 0xAA)
+                    {
+                        if (f.ReadByte() == 0x27)
+                        {
+                            id = f.ReadInt16(); //01 00
+                            break;
+                        }
+                        else
+                        {
+                            f.BaseStream.Seek(-2, SeekOrigin.Current);
+                        }
+                    }
+                    else
+                    {
+                        f.BaseStream.Seek(-1, SeekOrigin.Current);
+                    }
+                }
+            }
+
+            // 移除未使用的变量声明
             List<float[]> vertices = new List<float[]>();
             List<float[]> normals = new List<float[]>();
             List<float[]> uvs = new List<float[]>();
@@ -518,11 +784,10 @@ namespace Trv2Obj
                 Console.WriteLine($"ERR: FacesLen: {FacesLen} Pos: {facesSeek}");
             }
 
-            // 讀取所有索引
+            // 讀取所有索引（并转换为1基）
             ushort[] indices = new ushort[FacesLen];
             for (int i = 0; i < FacesLen; i++)
-                indices[i] = f.ReadUInt16();
-
+                indices[i] = (ushort)(f.ReadUInt16() + 1);
 
             // ---------------------------
             // 自動判斷算法
@@ -594,8 +859,8 @@ namespace Trv2Obj
             obj.Uvs = uvs;
             obj.Indices = faces;
 
-            var length = f.BaseStream.Length - f.BaseStream.Position;
-            while (f.BaseStream.Position < length - 1) // -1 避免越界
+            //暴力尋址 跳到正確位置
+            while (f.BaseStream.Position < f.BaseStream.Length - f.BaseStream.Position - 1) // -1 避免越界
             {
                 if (f.ReadByte() == 0xAA)
                 {
@@ -609,7 +874,6 @@ namespace Trv2Obj
                                 {
                                     if (f.ReadByte() == 0x0E)
                                     {
-                                        // 回退 2 bytes，讓後面解析能從 0xAA 開始讀
                                         f.BaseStream.Seek(-6, SeekOrigin.Current);
                                         return obj;
                                     }
@@ -618,26 +882,54 @@ namespace Trv2Obj
                                         f.BaseStream.Seek(-5, SeekOrigin.Current);
                                     }
                                 }
+                                else
+                                {
+                                    f.BaseStream.Seek(-4, SeekOrigin.Current);
+                                }
+                            }
+                            else
+                            {
+                                f.BaseStream.Seek(-3, SeekOrigin.Current);
                             }
                         }
+                        else
+                        {
+                            f.BaseStream.Seek(-2, SeekOrigin.Current);
+                        }
+                    }
+                    else
+                    {
+                        f.BaseStream.Seek(-1, SeekOrigin.Current);
                     }
                 }
             }
             return obj;
         }
 
-        // 读取mesh对象
-        public static PartObj ReadMesh(BinaryReader f, int type = 0)
+        // 读取mesh对象 - 兼容Kart和Character格式
+        public static PartObj ReadMesh(BinaryReader f, bool isbody = false, bool isCharacterFormat = false)
         {
             PartObj obj = new PartObj();
             short id = f.ReadInt16();
             int namecount = f.ReadInt32();
-            string name = Encoding.Unicode.GetString(f.ReadBytes(namecount * 2)).Replace("\0", "");
+            
+            string name;
+            if (isCharacterFormat)
+            {
+                // Character格式：去掉空字节
+                name = Encoding.Unicode.GetString(f.ReadBytes(namecount * 2)).Replace("\0", "");
+            }
+            else
+            {
+                // Kart格式：使用Unicode解码
+                name = Encoding.Unicode.GetString(f.ReadBytes(namecount * 2)).Replace("\0", "");
+            }
+            
             f.ReadBytes(4); // 跳过4字节
 
-            if (type == 1) // Character body format
+            if (isCharacterFormat && !isbody) // Character non-body format
             {
-                // Character body has different header structure
+                // Character non-body format - matches Python character processing
                 float scaleX = f.ReadSingle();
                 f.ReadBytes(0xC); // 跳过12字节
                 float scaleY = f.ReadSingle();
@@ -645,7 +937,8 @@ namespace Trv2Obj
                 float rotY = f.ReadSingle() * -1; // Y rotation is inverted
                 float rotZ = f.ReadSingle();
                 float scaleZ = f.ReadSingle();
-                obj.ScaleWhat = new float[] { scaleX, scaleY, scaleZ };
+                obj.Scale = new float[] { scaleX, scaleY, scaleZ };
+                obj.Rotation = new float[] { rotX, rotY, rotZ };
 
                 // Position
                 float x = f.ReadSingle();
@@ -657,7 +950,7 @@ namespace Trv2Obj
                 x = f.ReadSingle();
                 y = f.ReadSingle();
                 z = f.ReadSingle();
-                // Store as additional scale info
+                obj.ScaleBefore = new float[] { x, y, z };
 
                 // Bounding box min
                 x = f.ReadSingle();
@@ -673,7 +966,48 @@ namespace Trv2Obj
 
                 f.ReadBytes(0x32); // 跳过50字节
             }
-            else // Kart format (type 0)
+            else if (isbody && isCharacterFormat) // Character body format
+            {
+                // Character body has different header structure - matches Import_Charater.py
+                float scaleX = f.ReadSingle();
+                f.ReadBytes(0xC); // 跳过12字节
+                float scaleY = f.ReadSingle();
+                float rotX = f.ReadSingle();
+                float rotY = f.ReadSingle() * -1; // Y rotation is inverted
+                float rotZ = f.ReadSingle();
+                float scaleZ = f.ReadSingle();
+                
+                // Store scale and rotation like Python script
+                obj.Scale = new float[] { scaleX, scaleY, scaleZ };
+                obj.Rotation = new float[] { rotX, rotY, rotZ };
+
+                // Position
+                float x = f.ReadSingle();
+                float y = f.ReadSingle();
+                float z = f.ReadSingle();
+                obj.Coord = new float[] { x, y, z };
+
+                // Scale before (additional scale)
+                x = f.ReadSingle();
+                y = f.ReadSingle();
+                z = f.ReadSingle();
+                obj.ScaleBefore = new float[] { x, y, z };
+
+                // Bounding box min
+                x = f.ReadSingle();
+                y = f.ReadSingle();
+                z = f.ReadSingle();
+                obj.Bbmin = new float[] { x, y, z };
+
+                // Bounding box max
+                x = f.ReadSingle();
+                y = f.ReadSingle();
+                z = f.ReadSingle();
+                obj.Bbmax = new float[] { x, y, z };
+
+                f.ReadBytes(0x32); // 跳过50字节
+            }
+            else // Kart format
             {
                 Vector3 scaleX = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
                 Vector3 scaleY = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
@@ -703,9 +1037,9 @@ namespace Trv2Obj
                 Console.WriteLine($"vertices: {f.BaseStream.Position}");
                 int verticescount = f.ReadInt32();
 
-                if (type == 1) // Character body format
+                if (isbody && isCharacterFormat) // Character body format
                 {
-                    // Character body has different vertex structure
+                    // Character body has different vertex structure - matches Python isbody=True
                     long vertexOffset = f.BaseStream.Position;
                     f.BaseStream.Seek(vertexOffset, SeekOrigin.Begin);
 
@@ -718,6 +1052,7 @@ namespace Trv2Obj
                         f.ReadBytes(0x18); // Skip 24 bytes after each vertex
                     }
 
+                    // Normals
                     f.BaseStream.Seek(vertexOffset + 12, SeekOrigin.Begin);
                     for (int i = 0; i < verticescount; i++)
                     {
@@ -729,9 +1064,28 @@ namespace Trv2Obj
                     }
 
                     f.BaseStream.Seek(-12, SeekOrigin.Current); // Go back 12 bytes
-
                 }
-                else // Kart format (type 0)
+                else if (isCharacterFormat && !isbody) // Character non-body format
+                {
+                    // Character non-body format - matches Python isbody=False
+                    for (int i = 0; i < verticescount; i++)
+                    {
+                        float x = f.ReadSingle();
+                        float y = f.ReadSingle();
+                        float z = f.ReadSingle();
+                        vertices.Add(new float[] { x, y, z });
+                    }
+
+                    int normalcount = f.ReadInt32();
+                    for (int i = 0; i < normalcount; i++)
+                    {
+                        float x = f.ReadSingle();
+                        float y = f.ReadSingle();
+                        float z = f.ReadSingle();
+                        normals.Add(new float[] { x, y, z });
+                    }
+                }
+                else // Kart format
                 {
                     for (int i = 0; i < verticescount; i++)
                     {
@@ -758,9 +1112,9 @@ namespace Trv2Obj
                     float y = (float)Math.Round(1 - f.ReadSingle(), 4);
                     uvs.Add(new float[] { x, y });
 
-                    if (type == 1) // Character body format
+                    if (isCharacterFormat) // Character format (both body and non-body)
                     {
-                        f.ReadBytes(4); // Skip 4 bytes for character body
+                        f.ReadBytes(4); // Skip 4 bytes for character format
                     }
                     else // Kart format
                     {
@@ -803,7 +1157,7 @@ namespace Trv2Obj
                 obj.Indices = indices;
                 obj.Uvindices = uvindices;
                 obj.Normals = normals;
-                obj.Normalindice = normalindices.ToArray();
+                obj.Normalindice = normalindices;
             }
             return obj;
         }
@@ -821,18 +1175,70 @@ namespace Trv2Obj
                 //子節點合併到父節點
                 if (obj.Vertices.Count == 0 && obj.Child.Count > 0)
                 {
-                    obj.Vertices = new List<float[]>();
-                    obj.Normals = new List<float[]>();
-                    obj.Uvs = new List<float[]>();
-                    obj.Indices = new List<int[]>();
+                    var mergedVertices = new List<float[]>();
+                    var mergedNormals = new List<float[]>();
+                    var mergedUvs = new List<float[]>();
+                    var mergedIndices = new List<int[]>();
+                    var mergedUvindices = new List<int[]>();
+
+                    int vertexBase = 0;
+                    int uvBase = 0;
+                    int normalBase = 0;
 
                     foreach (var child in obj.Child)
                     {
-                        obj.Vertices.AddRange(child.Vertices);
-                        obj.Normals.AddRange(child.Normals);
-                        obj.Uvs.AddRange(child.Uvs);
-                        obj.Indices.AddRange(child.Indices);
+                        // 应用子对象的变换，然后再应用父对象的变换
+                        foreach (var vertex in child.Vertices)
+                        {
+                            // 先应用子对象的变换
+                            float[] childTransformed = ApplyTransform(vertex, child);
+                            // 再应用父对象的变换（相对变换）
+                            float[] finalVertex = ApplyParentTransform(childTransformed, obj);
+                            mergedVertices.Add(finalVertex);
+                        }
+
+                        // 法线也需要累积变换
+                        foreach (var normal in child.Normals)
+                        {
+                            float[] childTransformed = ApplyNormalTransform(normal, child);
+                            float[] finalNormal = ApplyParentNormalTransform(childTransformed, obj);
+                            mergedNormals.Add(finalNormal);
+                        }
+
+                        // UV坐标不需要变换
+                        mergedUvs.AddRange(child.Uvs);
+
+                        // 顶点索引（1基），需要按基数偏移
+                        if (child.Indices != null)
+                        {
+                            foreach (var tri in child.Indices)
+                            {
+                                mergedIndices.Add(new int[] { tri[0] + vertexBase, tri[1] + vertexBase, tri[2] + vertexBase });
+                            }
+                        }
+
+                        // UV 索引（0基），写出时会 +1，这里先做基数偏移
+                        if (child.Uvindices != null && child.Uvindices.Count > 0)
+                        {
+                            foreach (var tri in child.Uvindices)
+                            {
+                                mergedUvindices.Add(new int[] { tri[0] + uvBase, tri[1] + uvBase, tri[2] + uvBase });
+                            }
+                        }
+
+                        vertexBase += child.Vertices?.Count ?? 0;
+                        normalBase += child.Normals?.Count ?? 0;
+                        uvBase += child.Uvs?.Count ?? 0;
                     }
+
+                    obj.Vertices = mergedVertices;
+                    obj.Normals = mergedNormals;
+                    obj.Uvs = mergedUvs;
+                    obj.Indices = mergedIndices;
+                    obj.Uvindices = mergedUvindices;
+                    
+                    // 标记这个对象的顶点已经应用了变换，避免重复变换
+                    obj.IsTransformApplied = true;
                 }
 
 
@@ -882,62 +1288,22 @@ namespace Trv2Obj
             writer.WriteLine();
         }
 
-        // 写入几何数据
-        private static void WriteGeometryData1(StreamWriter writer, PartObj obj)
-        {
-            // 写入顶点数据（应用变换）
-            foreach (float[] vertex in obj.Vertices)
-            {
-                float[] transformedVertex = ApplyTransform(vertex, obj);
-                writer.WriteLine($"v {transformedVertex[0]:F6} {transformedVertex[1]:F6} {transformedVertex[2]:F6}");
-            }
-            writer.WriteLine();
-
-            // 写入UV坐标数据
-            foreach (float[] uv in obj.Uvs)
-            {
-                writer.WriteLine($"vt {uv[0]:F6} {uv[1]:F6}");
-            }
-            writer.WriteLine();
-
-            // 写入法线数据（应用变换）
-            foreach (float[] normal in obj.Normals)
-            {
-                float[] transformedNormal = ApplyNormalTransform(normal, obj);
-                writer.WriteLine($"vn {transformedNormal[0]:F6} {transformedNormal[1]:F6} {transformedNormal[2]:F6}");
-            }
-            writer.WriteLine();
-
-            // 写入面数据
-            writer.WriteLine($"g {obj.Name}");
-            for (int i = 0; i < obj.Indices.Count; i++)
-            {
-                int[] vertexIndices = obj.Indices[i];
-                int[] uvIndices = obj.Uvindices[i];
-
-                // OBJ格式: f v1/vt1/vn1 v2/vt2/vn2 v3/vt3/vn3
-                writer.Write("f ");
-                for (int j = 0; j < 3; j++)
-                {
-                    int vIdx = vertexIndices[j];
-                    int vtIdx = uvIndices[j] + 1; // OBJ索引从1开始
-                    // 法线索引：如果法线数量足够，使用对应的法线索引，否则使用1
-                    int vnIdx = obj.Normals.Count > 0 ? Math.Min(vIdx, obj.Normals.Count) : 1;
-
-                    writer.Write($"{vIdx}/{vtIdx}/{vnIdx}");
-                    if (j < 2) writer.Write(" ");
-                }
-                writer.WriteLine();
-            }
-            writer.WriteLine();
-        }
         private static void WriteGeometryData(StreamWriter writer, PartObj obj)
         {
-            // 写入顶点数据（应用变换）
+            // 写入顶点数据
             foreach (float[] vertex in obj.Vertices)
             {
-                float[] transformedVertex = ApplyTransform(vertex, obj);
-                writer.WriteLine($"v {transformedVertex[0]:F6} {transformedVertex[1]:F6} {transformedVertex[2]:F6}");
+                if (obj.IsTransformApplied)
+                {
+                    // 顶点已经应用了变换（来自子对象合并），直接输出
+                    writer.WriteLine($"v {vertex[0]:F6} {vertex[1]:F6} {vertex[2]:F6}");
+                }
+                else
+                {
+                    // 应用变换以获得正确位置
+                    float[] transformedVertex = ApplyTransform(vertex, obj);
+                    writer.WriteLine($"v {transformedVertex[0]:F6} {transformedVertex[1]:F6} {transformedVertex[2]:F6}");
+                }
             }
             writer.WriteLine();
 
@@ -956,8 +1322,17 @@ namespace Trv2Obj
             {
                 foreach (float[] normal in obj.Normals)
                 {
-                    float[] transformedNormal = ApplyNormalTransform(normal, obj);
-                    writer.WriteLine($"vn {transformedNormal[0]:F6} {transformedNormal[1]:F6} {transformedNormal[2]:F6}");
+                    if (obj.IsTransformApplied)
+                    {
+                        // 法线已经应用了变换，直接输出
+                        writer.WriteLine($"vn {normal[0]:F6} {normal[1]:F6} {normal[2]:F6}");
+                    }
+                    else
+                    {
+                        // 应用法线变换
+                        float[] transformedNormal = ApplyNormalTransform(normal, obj);
+                        writer.WriteLine($"vn {transformedNormal[0]:F6} {transformedNormal[1]:F6} {transformedNormal[2]:F6}");
+                    }
                 }
                 writer.WriteLine();
             }
@@ -973,7 +1348,7 @@ namespace Trv2Obj
                 writer.Write("f ");
                 for (int j = 0; j < 3; j++)
                 {
-                    int vIdx = vertexIndices[j] + 1; // OBJ索引从1开始
+                    int vIdx = vertexIndices[j]; // 现已保证为1基
 
                     string faceElement;
                     if (uvIndices != null && uvIndices.Length > j && obj.Uvs.Count > 0)
@@ -993,7 +1368,7 @@ namespace Trv2Obj
                         if (vnIdx > 0)
                             faceElement = $"{vIdx}//{vnIdx}";
                         else
-                            faceElement = $"{vIdx}/{vIdx}";
+                            faceElement = $"{vIdx}";
                     }
 
                     writer.Write(faceElement);
@@ -1105,23 +1480,66 @@ namespace Trv2Obj
             writer.WriteLine();
         }
 
-        // 应用顶点变换
+        // 应用顶点变换 - 支持Kart和Character格式
         private static float[] ApplyTransform(float[] vertex, PartObj obj)
         {
-            // 1. 应用缩放矩阵变换
-            float x = vertex[0] * obj.ScaleBase[0].X + vertex[1] * obj.ScaleBase[0].Y + vertex[2] * obj.ScaleBase[0].Z;
-            float y = vertex[0] * obj.ScaleBase[1].X + vertex[1] * obj.ScaleBase[1].Y + vertex[2] * obj.ScaleBase[1].Z;
-            float z = vertex[0] * obj.ScaleBase[2].X + vertex[1] * obj.ScaleBase[2].Y + vertex[2] * obj.ScaleBase[2].Z;
+            float x = vertex[0];
+            float y = vertex[1]; 
+            float z = vertex[2];
 
-            // 2. 应用缩放因子
-            x *= obj.ScaleWhat[0];
-            y *= obj.ScaleWhat[1];
-            z *= obj.ScaleWhat[2];
+            // 检查是否是Character格式（有Scale属性且非空）还是Kart格式（有ScaleBase矩阵）
+            if (obj.Scale != null && obj.Scale.Length == 3 && 
+                (obj.ScaleBase == null || obj.ScaleBase.All(v => v.X == 0 && v.Y == 0 && v.Z == 0) ||
+                 (obj.ScaleBase[0].X == 1 && obj.ScaleBase[0].Y == 0 && obj.ScaleBase[0].Z == 0 &&
+                  obj.ScaleBase[1].X == 0 && obj.ScaleBase[1].Y == 1 && obj.ScaleBase[1].Z == 0 &&
+                  obj.ScaleBase[2].X == 0 && obj.ScaleBase[2].Y == 0 && obj.ScaleBase[2].Z == 1)))
+            {
+                // Character格式：简单的缩放 + 位移
+                // 1. 应用缩放
+                x *= obj.Scale[0];
+                y *= obj.Scale[1];
+                z *= obj.Scale[2];
 
-            // 3. 应用位置偏移
-            x += obj.Coord[0];
-            y += obj.Coord[1];
-            z += obj.Coord[2];
+                // 2. 应用位置偏移
+                x += obj.Coord[0];
+                y += obj.Coord[1];
+                z += obj.Coord[2];
+            }
+            else if (obj.ScaleBase != null && obj.ScaleBase.Length == 3)
+            {
+                // Kart格式：矩阵变换 + 缩放 + 位移
+                // 1. 应用缩放矩阵变换
+                float newX = vertex[0] * obj.ScaleBase[0].X + vertex[1] * obj.ScaleBase[0].Y + vertex[2] * obj.ScaleBase[0].Z;
+                float newY = vertex[0] * obj.ScaleBase[1].X + vertex[1] * obj.ScaleBase[1].Y + vertex[2] * obj.ScaleBase[1].Z;
+                float newZ = vertex[0] * obj.ScaleBase[2].X + vertex[1] * obj.ScaleBase[2].Y + vertex[2] * obj.ScaleBase[2].Z;
+
+                // 2. 应用缩放因子
+                x = newX * obj.ScaleWhat[0];
+                y = newY * obj.ScaleWhat[1];
+                z = newZ * obj.ScaleWhat[2];
+
+                // 3. 应用位置偏移
+                x += obj.Coord[0];
+                y += obj.Coord[1];
+                z += obj.Coord[2];
+            }
+            else
+            {
+                // 回退到简单的缩放和位移
+                if (obj.ScaleWhat != null && obj.ScaleWhat.Length == 3)
+                {
+                    x *= obj.ScaleWhat[0];
+                    y *= obj.ScaleWhat[1];
+                    z *= obj.ScaleWhat[2];
+                }
+                
+                if (obj.Coord != null && obj.Coord.Length == 3)
+                {
+                    x += obj.Coord[0];
+                    y += obj.Coord[1];
+                    z += obj.Coord[2];
+                }
+            }
 
             return new float[] { x, y, z };
         }
@@ -1129,10 +1547,131 @@ namespace Trv2Obj
         // 应用法线变换（只应用旋转，不应用缩放和位移）
         private static float[] ApplyNormalTransform(float[] normal, PartObj obj)
         {
-            // 法线只应用旋转矩阵变换
-            float x = normal[0] * obj.ScaleBase[0].X + normal[1] * obj.ScaleBase[0].Y + normal[2] * obj.ScaleBase[0].Z;
-            float y = normal[0] * obj.ScaleBase[1].X + normal[1] * obj.ScaleBase[1].Y + normal[2] * obj.ScaleBase[1].Z;
-            float z = normal[0] * obj.ScaleBase[2].X + normal[1] * obj.ScaleBase[2].Y + normal[2] * obj.ScaleBase[2].Z;
+            float x = normal[0];
+            float y = normal[1];
+            float z = normal[2];
+
+            // 检查是否是Character格式还是Kart格式
+            if (obj.Scale != null && obj.Scale.Length == 3 && 
+                (obj.ScaleBase == null || obj.ScaleBase.All(v => v.X == 0 && v.Y == 0 && v.Z == 0) ||
+                 (obj.ScaleBase[0].X == 1 && obj.ScaleBase[0].Y == 0 && obj.ScaleBase[0].Z == 0 &&
+                  obj.ScaleBase[1].X == 0 && obj.ScaleBase[1].Y == 1 && obj.ScaleBase[1].Z == 0 &&
+                  obj.ScaleBase[2].X == 0 && obj.ScaleBase[2].Y == 0 && obj.ScaleBase[2].Z == 1)))
+            {
+                // Character格式：法线通常不需要变换，保持原样
+                // Python脚本中Character格式不对法线做特殊处理
+            }
+            else if (obj.ScaleBase != null && obj.ScaleBase.Length == 3)
+            {
+                // Kart格式：应用旋转矩阵变换
+                float newX = normal[0] * obj.ScaleBase[0].X + normal[1] * obj.ScaleBase[0].Y + normal[2] * obj.ScaleBase[0].Z;
+                float newY = normal[0] * obj.ScaleBase[1].X + normal[1] * obj.ScaleBase[1].Y + normal[2] * obj.ScaleBase[1].Z;
+                float newZ = normal[0] * obj.ScaleBase[2].X + normal[1] * obj.ScaleBase[2].Y + normal[2] * obj.ScaleBase[2].Z;
+                
+                x = newX;
+                y = newY;
+                z = newZ;
+            }
+
+            // 归一化法线
+            float length = (float)Math.Sqrt(x * x + y * y + z * z);
+            if (length > 0)
+            {
+                x /= length;
+                y /= length;
+                z /= length;
+            }
+
+            return new float[] { x, y, z };
+        }
+
+        // 应用父对象的变换到已经变换过的子对象顶点
+        private static float[] ApplyParentTransform(float[] transformedVertex, PartObj parentObj)
+        {
+            float x = transformedVertex[0];
+            float y = transformedVertex[1];
+            float z = transformedVertex[2];
+
+            // 检查父对象的变换类型
+            if (parentObj.Scale != null && parentObj.Scale.Length == 3 && 
+                (parentObj.ScaleBase == null || parentObj.ScaleBase.All(v => v.X == 0 && v.Y == 0 && v.Z == 0) ||
+                 (parentObj.ScaleBase[0].X == 1 && parentObj.ScaleBase[0].Y == 0 && parentObj.ScaleBase[0].Z == 0 &&
+                  parentObj.ScaleBase[1].X == 0 && parentObj.ScaleBase[1].Y == 1 && parentObj.ScaleBase[1].Z == 0 &&
+                  parentObj.ScaleBase[2].X == 0 && parentObj.ScaleBase[2].Y == 0 && parentObj.ScaleBase[2].Z == 1)))
+            {
+                // Character格式：简单的缩放 + 位移
+                x *= parentObj.Scale[0];
+                y *= parentObj.Scale[1];
+                z *= parentObj.Scale[2];
+
+                x += parentObj.Coord[0];
+                y += parentObj.Coord[1];
+                z += parentObj.Coord[2];
+            }
+            else if (parentObj.ScaleBase != null && parentObj.ScaleBase.Length == 3)
+            {
+                // Kart格式：矩阵变换 + 缩放 + 位移
+                float newX = x * parentObj.ScaleBase[0].X + y * parentObj.ScaleBase[0].Y + z * parentObj.ScaleBase[0].Z;
+                float newY = x * parentObj.ScaleBase[1].X + y * parentObj.ScaleBase[1].Y + z * parentObj.ScaleBase[1].Z;
+                float newZ = x * parentObj.ScaleBase[2].X + y * parentObj.ScaleBase[2].Y + z * parentObj.ScaleBase[2].Z;
+
+                x = newX * parentObj.ScaleWhat[0];
+                y = newY * parentObj.ScaleWhat[1];
+                z = newZ * parentObj.ScaleWhat[2];
+
+                x += parentObj.Coord[0];
+                y += parentObj.Coord[1];
+                z += parentObj.Coord[2];
+            }
+            else
+            {
+                // 回退处理
+                if (parentObj.ScaleWhat != null && parentObj.ScaleWhat.Length == 3)
+                {
+                    x *= parentObj.ScaleWhat[0];
+                    y *= parentObj.ScaleWhat[1];
+                    z *= parentObj.ScaleWhat[2];
+                }
+                
+                if (parentObj.Coord != null && parentObj.Coord.Length == 3)
+                {
+                    x += parentObj.Coord[0];
+                    y += parentObj.Coord[1];
+                    z += parentObj.Coord[2];
+                }
+            }
+
+            return new float[] { x, y, z };
+        }
+
+        // 应用父对象的法线变换到已经变换过的子对象法线
+        private static float[] ApplyParentNormalTransform(float[] transformedNormal, PartObj parentObj)
+        {
+            float x = transformedNormal[0];
+            float y = transformedNormal[1];
+            float z = transformedNormal[2];
+
+            // 检查父对象的变换类型
+            if (parentObj.Scale != null && parentObj.Scale.Length == 3 && 
+                (parentObj.ScaleBase == null || parentObj.ScaleBase.All(v => v.X == 0 && v.Y == 0 && v.Z == 0) ||
+                 (parentObj.ScaleBase[0].X == 1 && parentObj.ScaleBase[0].Y == 0 && parentObj.ScaleBase[0].Z == 0 &&
+                  parentObj.ScaleBase[1].X == 0 && parentObj.ScaleBase[1].Y == 1 && parentObj.ScaleBase[1].Z == 0 &&
+                  parentObj.ScaleBase[2].X == 0 && parentObj.ScaleBase[2].Y == 0 && parentObj.ScaleBase[2].Z == 1)))
+            {
+                // Character格式：法线通常不需要额外变换
+                // 保持原样
+            }
+            else if (parentObj.ScaleBase != null && parentObj.ScaleBase.Length == 3)
+            {
+                // Kart格式：应用旋转矩阵变换
+                float newX = x * parentObj.ScaleBase[0].X + y * parentObj.ScaleBase[0].Y + z * parentObj.ScaleBase[0].Z;
+                float newY = x * parentObj.ScaleBase[1].X + y * parentObj.ScaleBase[1].Y + z * parentObj.ScaleBase[1].Z;
+                float newZ = x * parentObj.ScaleBase[2].X + y * parentObj.ScaleBase[2].Y + z * parentObj.ScaleBase[2].Z;
+
+                x = newX;
+                y = newY;
+                z = newZ;
+            }
 
             // 归一化法线
             float length = (float)Math.Sqrt(x * x + y * y + z * z);

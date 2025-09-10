@@ -2,11 +2,11 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Security.Policy;
 using System.Text;
 
 namespace _1S2Obj
 {
-    // Vector3类替代Python的mathutils.Vector
     public class Vector3
     {
         public float X { get; set; }
@@ -31,7 +31,6 @@ namespace _1S2Obj
         }
     }
 
-    // PartObj类 - 兼容Kart和Character格式
     public class PartObj
     {
         public string Name { get; set; }
@@ -86,10 +85,9 @@ namespace _1S2Obj
 
     public class ImportKart
     {
-        // 主程序入口 - 自动检测文件类型
         public static void Main(string[] args)
         {
-            Console.Title = "1S to Obj By LuoHui v1.2.0 - 支持Kart和Character格式";
+            Console.Title = "1S to Obj By LuoHui v1.2.0";
             
             string filepath = "";
             if (args.Length > 0)
@@ -99,7 +97,8 @@ namespace _1S2Obj
             else
             {
                 // 默认测试文件路径
-                filepath = @"C:\Users\Administrator\Desktop\kartrider\Data\_rhoOut\character\bazzi\model.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kartrider\Data\_rhoOut\track\village_F01_old\track.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kartrider\Data\_rhoOut\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\Data\_rho5Out\kart_\beatX\model.1s";
             }
 
@@ -111,10 +110,6 @@ namespace _1S2Obj
 
             // 自动检测文件类型
             FileType fileType = DetectFileType(filepath);
-            
-            Console.WriteLine($"检测到文件类型: {fileType}");
-            Console.WriteLine($"处理文件: {filepath}");
-            
             switch (fileType)
             {
                 case FileType.Kart:
@@ -123,9 +118,12 @@ namespace _1S2Obj
                 case FileType.Character:
                     ReadCharacter(filepath);
                     break;
+                case FileType.Track:
+                    ReadTrack(filepath);
+                    break;
                 default:
-                    Console.WriteLine("未知文件类型，尝试使用Kart格式处理");
-                    ReadKart(filepath);
+                    Console.WriteLine($"未知文件类型: {fileType}");
+                    //ReadKart(filepath);
                     break;
             }
             
@@ -137,7 +135,9 @@ namespace _1S2Obj
         {
             Unknown,
             Kart,
-            Character
+            Character,
+            Track,
+            Effect
         }
 
         // 检测文件类型
@@ -172,7 +172,7 @@ namespace _1S2Obj
                     // AA 47 98 05 F9 28 Track
                     if (firstFlag[0] == 0xAA && firstFlag[1] == 0x47 && firstFlag[2] == 0x98 && firstFlag[3] == 0x05 && firstFlag[4] == 0xF9 && firstFlag[5] == 0x28)
                     {
-                        return FileType.Character;
+                        return FileType.Track;
                     }
 
 
@@ -240,22 +240,11 @@ namespace _1S2Obj
             using (BinaryReader f = new BinaryReader(fs))
             {
                 f.BaseStream.Seek(0xC, SeekOrigin.Begin);
-                byte[] flag = f.ReadBytes(6);
-                if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x3C && flag[3] == 0x03 && flag[4] == 0x07 && flag[5] == 0x0E) //track
-                {
-                    f.ReadBytes(0x42);
-
-                }
-                else
-                {
-                    f.BaseStream.Seek(-6, SeekOrigin.Current);
-                }
-
                 int numOfObjs = f.ReadInt32();
                 List<PartObj> objs = new List<PartObj>();
                 for (int i = 0; i < numOfObjs; i++)
                 {
-                    flag = f.ReadBytes(6);
+                    byte[] flag = f.ReadBytes(6);
                     // AA 47 46 04 2A 19
                     if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x46 && flag[3] == 0x04 && flag[4] == 0x2A && flag[5] == 0x19) //kart dummy子
                     {
@@ -314,6 +303,62 @@ namespace _1S2Obj
                 }
             }
         }
+        public static void ReadTrack(string filepath)
+        {
+            using (FileStream fs = new FileStream(filepath, FileMode.Open, FileAccess.Read, FileShare.Read))
+            using (BinaryReader f = new BinaryReader(fs))
+            {
+                f.BaseStream.Seek(0xC, SeekOrigin.Begin); //head
+                f.ReadBytes(0x48); // 基本固定的組名
+
+                int numOfObjs = f.ReadInt32();
+                List<PartObj> objs = new List<PartObj>();
+                for (int i = 0; i < numOfObjs; i++)
+                {
+                    byte[] flag = f.ReadBytes(6);
+                    // AA 47 3C 03 07 0E
+                    if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x3C && flag[3] == 0x03 && flag[4] == 0x07 && flag[5] == 0x0E) //dummy組
+                    {
+                        objs.Add(ReadDummy(f, false)); // isCharacterFormat=false for kart files
+                    }
+                    // AA 47 F8 03 FC 14
+                    else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xF8 && flag[3] == 0x03 && flag[4] == 0xFC && flag[5] == 0x14) //track dummy
+                    {
+                        objs.Add(ReadTrackDummy(f));
+                    }
+                    //AA 47 82 03 D4 10 有碰撞 ?
+                    //AA 47 F8 03 FC 14 無碰撞 ?
+                    else
+                    {
+                        // 未知对象类型，输出警告信息
+                        Console.WriteLine($"未知对象类型: {flag[0]:X2} {flag[1]:X2} {flag[2]:X2} {flag[3]:X2} {flag[4]:X2} {flag[5]:X2} at position {f.BaseStream.Position - 6}");
+                        // 尝试跳过到下一个可能的对象标志
+                        f.BaseStream.Seek(-6, SeekOrigin.Current);
+                        bool found = false;
+                        while (f.BaseStream.Position < f.BaseStream.Length - 6)
+                        {
+                            if (f.ReadByte() == 0xAA && f.ReadByte() == 0x47)
+                            {
+                                f.BaseStream.Seek(-2, SeekOrigin.Current);
+                                found = true;
+                                break;
+                            }
+                            f.BaseStream.Seek(-1, SeekOrigin.Current);
+                        }
+                        if (!found)
+                        {
+                            Console.WriteLine("无法找到下一个对象标志，跳出循环");
+                            break;
+                        }
+                        i--; // 重新处理当前对象
+                    }
+                }
+                foreach (PartObj obj in objs)
+                {
+                    WriteObj(obj, false);
+                }
+            }
+        }
 
         // 读取dummy对象 - 兼容Kart和Character格式
         public static PartObj ReadDummy(BinaryReader f, bool isCharacterFormat = false)
@@ -321,20 +366,7 @@ namespace _1S2Obj
             Console.WriteLine(f.BaseStream.Position);
             PartObj obj = new PartObj();
             short id = f.ReadInt16();
-            int namecount = f.ReadInt32();
-            
-            string name;
-            if (isCharacterFormat)
-            {
-                // Character格式：去掉空字节并使用UTF-8解码
-                name = Encoding.Unicode.GetString(f.ReadBytes(namecount * 2)).Replace("\0", "");
-            }
-            else
-            {
-                // Kart格式：使用Unicode解码
-                name = Encoding.Unicode.GetString(f.ReadBytes(namecount * 2)).Replace("\0", "");
-            }
-            
+            string name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
             obj.Name = name;
             Console.WriteLine(name);
 
@@ -395,7 +427,7 @@ namespace _1S2Obj
                     }
 
                 }
-                //AA 47 F8 03 FC 14 track二級
+                //AA 47 F8 03 FC 14 track.Geom
                 else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xF8 && flag[3] == 0x03 && flag[4] == 0xFC && flag[5] == 0x14)
                 {
                     if (numberOfChild == 1)
@@ -682,6 +714,7 @@ namespace _1S2Obj
             Vector3 scaleX = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
             Vector3 scaleY = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
             Vector3 scaleZ = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
+            obj.Name = name;
             obj.ScaleBase = new Vector3[] { scaleX, scaleY, scaleZ };
             obj.Coord = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
             obj.ScaleWhat = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
@@ -698,7 +731,7 @@ namespace _1S2Obj
                     {
                         if (f.ReadByte() == 0x27)
                         {
-                            id = f.ReadInt16(); //01 00
+                            f.ReadInt16(); //01 00
                             break;
                         }
                         else
@@ -858,52 +891,72 @@ namespace _1S2Obj
             obj.Normals = normals;
             obj.Uvs = uvs;
             obj.Indices = faces;
-
-            //暴力尋址 跳到正確位置
-            while (f.BaseStream.Position < f.BaseStream.Length - f.BaseStream.Position - 1) // -1 避免越界
+            // 寻找下一个对象标志 - 使用更优雅的方法
+            byte[][] patterns = new byte[][]
             {
-                if (f.ReadByte() == 0xAA)
-                {
-                    if (f.ReadByte() == 0x47)
-                    {
-                        if (f.ReadByte() == 0x3C)
-                        {
-                            if (f.ReadByte() == 0x03)
-                            {
-                                if (f.ReadByte() == 0x07)
-                                {
-                                    if (f.ReadByte() == 0x0E)
-                                    {
-                                        f.BaseStream.Seek(-6, SeekOrigin.Current);
-                                        return obj;
-                                    }
-                                    else
-                                    {
-                                        f.BaseStream.Seek(-5, SeekOrigin.Current);
-                                    }
-                                }
-                                else
-                                {
-                                    f.BaseStream.Seek(-4, SeekOrigin.Current);
-                                }
-                            }
-                            else
-                            {
-                                f.BaseStream.Seek(-3, SeekOrigin.Current);
-                            }
-                        }
-                        else
-                        {
-                            f.BaseStream.Seek(-2, SeekOrigin.Current);
-                        }
-                    }
-                    else
-                    {
-                        f.BaseStream.Seek(-1, SeekOrigin.Current);
-                    }
-                }
+                new byte[] { 0xAA, 0x47, 0x3C, 0x03, 0x07, 0x0E }, // 标准对象标志
+                new byte[] { 0xAA, 0x47, 0x82, 0x03, 0xD4, 0x10 }  // 碰撞对象标志
+            };
+
+            bool MoveSeekTo = SeekToPattern(f, patterns);
+            if (!MoveSeekTo)
+            {
+                Console.WriteLine("MoveSeekTo Failed");
             }
             return obj;
+        }
+
+        // 通用的模式匹配方法
+        private static bool SeekToPattern(BinaryReader f, byte[][] patterns)
+        {
+            const int bufferSize = 1024;
+            byte[] buffer = new byte[bufferSize];
+            long startPosition = f.BaseStream.Position;
+            
+            while (f.BaseStream.Position < f.BaseStream.Length)
+            {
+                // 读取缓冲区
+                long currentPos = f.BaseStream.Position;
+                int bytesRead = f.Read(buffer, 0, Math.Min(bufferSize, (int)(f.BaseStream.Length - currentPos)));
+                
+                if (bytesRead == 0) break;
+
+                // 在缓冲区中查找模式
+                for (int i = 0; i <= bytesRead - 6; i++) // 至少需要6字节的模式
+                {
+                    foreach (var pattern in patterns)
+                    {
+                        if (MatchPattern(buffer, i, pattern))
+                        {
+                            // 找到匹配，定位到模式开始位置
+                            f.BaseStream.Seek(currentPos + i, SeekOrigin.Begin);
+                            return true;
+                        }
+                    }
+                }
+
+                // 回退一些字节以避免跨缓冲区边界的模式被遗漏
+                if (f.BaseStream.Position < f.BaseStream.Length)
+                {
+                    f.BaseStream.Seek(-5, SeekOrigin.Current); // 回退5字节（模式长度-1）
+                }
+            }
+
+            return false; // 未找到任何模式
+        }
+
+        // 检查缓冲区中指定位置是否匹配模式
+        private static bool MatchPattern(byte[] buffer, int startIndex, byte[] pattern)
+        {
+            if (startIndex + pattern.Length > buffer.Length)
+                return false;
+
+            for (int i = 0; i < pattern.Length; i++)
+            {
+                if (buffer[startIndex + i] != pattern[i])
+                    return false;
+            }
+            return true;
         }
 
         // 读取mesh对象 - 兼容Kart和Character格式
@@ -1161,7 +1214,6 @@ namespace _1S2Obj
             }
             return obj;
         }
-
         // 导出OBJ文件
         public static void WriteObj(PartObj obj, bool isChild = false)
         {
@@ -1273,7 +1325,6 @@ namespace _1S2Obj
 
             Console.WriteLine($"已导出OBJ文件: {filepath}");
         }
-
         // 写入对象信息
         private static void WriteObjectInfo(StreamWriter writer, PartObj obj, bool isChild)
         {
@@ -1379,7 +1430,6 @@ namespace _1S2Obj
 
             writer.WriteLine();
         }
-
 
         // 为空的dummy对象创建小立方体几何体
         private static void CreateEmptyDummyGeometry(StreamWriter writer, PartObj obj)

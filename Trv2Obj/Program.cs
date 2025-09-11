@@ -294,11 +294,6 @@ namespace _1S2Obj
                     {
                         objs.Add(ReadDummy(f, false)); // isCharacterFormat=false for kart files
                     }
-                    // AA 47 F8 03 FC 14
-                    else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xF8 && flag[3] == 0x03 && flag[4] == 0xFC && flag[5] == 0x14) //track 無碰撞 ?
-                    {
-                        objs.Add(ReadTrackDummy(f));
-                    }
                     //AA 47 82 03 D4 10
                     else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x82 && flag[3] == 0x03 && flag[4] == 0xD4 && flag[5] == 0x10) //track 有碰撞 ?
                     {

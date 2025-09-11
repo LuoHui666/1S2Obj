@@ -87,8 +87,9 @@ namespace _1S2Obj
     {
         public static void Main(string[] args)
         {
-            Console.Title = "1S to Obj By LuoHui v1.2.0";
-            
+            Console.Title = "1S to Obj By LuoHui v1.2.2";
+            Console.OutputEncoding = Encoding.UTF8;
+
             string filepath = "";
             if (args.Length > 0)
             {
@@ -198,7 +199,7 @@ namespace _1S2Obj
                 
                 for (int i = 0; i < numOfObjs; i++)
                 {
-                    Console.WriteLine(f.BaseStream.Position);
+                    var pos = f.BaseStream.Position;
                     byte[] flag = f.ReadBytes(6);
                     // AA 47 46 04 2A 19
                     if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x46 && flag[3] == 0x04 && flag[4] == 0x2A && flag[5] == 0x19)
@@ -289,39 +290,32 @@ namespace _1S2Obj
                 for (int i = 0; i < numOfObjs; i++)
                 {
                     byte[] flag = f.ReadBytes(6);
+                    //檢查指針是否到最後
+                    if (f.BaseStream.Length <= f.BaseStream.Position)
+                    {
+                        //Console.WriteLine();
+                        break;
+                    }
                     // AA 47 3C 03 07 0E
                     if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x3C && flag[3] == 0x03 && flag[4] == 0x07 && flag[5] == 0x0E) //dummy組
                     {
                         objs.Add(ReadDummy(f, false)); // isCharacterFormat=false for kart files
                     }
+                    // AA 47 F8 03 FC 14
+                    else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xF8 && flag[3] == 0x03 && flag[4] == 0xFC && flag[5] == 0x14) //track 無碰撞 ?
+                    {
+                        objs.Add(ReadTrackMesh(f));
+                    }
                     //AA 47 82 03 D4 10
                     else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x82 && flag[3] == 0x03 && flag[4] == 0xD4 && flag[5] == 0x10) //track 有碰撞 ?
                     {
-                        objs.Add(ReadTrackDummy(f));
+                        objs.Add(ReadTrackMesh(f));
                     }
                     else
                     {
                         // 未知对象类型，输出警告信息
                         Console.WriteLine($"未知对象类型: {flag[0]:X2} {flag[1]:X2} {flag[2]:X2} {flag[3]:X2} {flag[4]:X2} {flag[5]:X2} at position {f.BaseStream.Position - 6}");
-                        // 尝试跳过到下一个可能的对象标志
-                        f.BaseStream.Seek(-6, SeekOrigin.Current);
-                        bool found = false;
-                        while (f.BaseStream.Position < f.BaseStream.Length - 6)
-                        {
-                            if (f.ReadByte() == 0xAA && f.ReadByte() == 0x47)
-                            {
-                                f.BaseStream.Seek(-2, SeekOrigin.Current);
-                                found = true;
-                                break;
-                            }
-                            f.BaseStream.Seek(-1, SeekOrigin.Current);
-                        }
-                        if (!found)
-                        {
-                            Console.WriteLine("无法找到下一个对象标志，跳出循环");
-                            break;
-                        }
-                        i--; // 重新处理当前对象
+                        break;
                     }
                 }
                 foreach (PartObj obj in objs)
@@ -334,7 +328,7 @@ namespace _1S2Obj
         // 读取dummy对象 - 兼容Kart和Character格式
         public static PartObj ReadDummy(BinaryReader f, bool isCharacterFormat = false)
         {
-            Console.WriteLine(f.BaseStream.Position);
+            var pos = f.BaseStream.Position;
             PartObj obj = new PartObj();
             short id = f.ReadInt16();
             string name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
@@ -379,24 +373,16 @@ namespace _1S2Obj
                     //obj.Child.Add(ReadDummy(f));
                     //string CamName = Encoding.Unicode.GetString(f.ReadBytes(namecount * 2)).Replace("\0", "");
                     //暴力跳過 自動進步跳過CAMREA
-                    var length = f.BaseStream.Length - f.BaseStream.Position;
-                    while (f.BaseStream.Position < length - 1) // -1 避免越界
+                    byte[][] patterns = new byte[][]
                     {
-                        if (f.ReadByte() == 0xAA)
-                        {
-                            if (f.ReadByte() == 0x47)
-                            {
-                                // 回退 2 bytes，讓後面解析能從 0xAA 開始讀
-                                f.BaseStream.Seek(-2, SeekOrigin.Current);
-                                return obj;
-                            }
-                            else
-                            {
-                                f.BaseStream.Seek(-1, SeekOrigin.Current);
-                            }
-                        }
-                    }
+                        new byte[] {0xAA, 0x47}, // 指針移動到mesh 跳過dummy參數
+                    };
 
+                    if (!SeekToPattern(f, patterns))
+                    {
+                        Console.WriteLine("MoveSeekTo Failed");
+                    }
+                    return obj;
                 }
                 //AA 47 F8 03 FC 14 track.Geom
                 else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xF8 && flag[3] == 0x03 && flag[4] == 0xFC && flag[5] == 0x14)
@@ -415,65 +401,44 @@ namespace _1S2Obj
                 }
                 else
                 {
-                    //暴力跳過
-                    var length = f.BaseStream.Length - f.BaseStream.Position;
-                    //while (f.BaseStream.Position < length - 1) // -1 避免越界
-                    //{
-                    //    if (f.ReadByte() == 0x00)
-                    //    {
-                    //        if (f.ReadByte() == 0xAA)
-                    //        {
-                    //            if (f.ReadByte() == 0x27)
-                    //            {
-                    //                obj.Child.Add(ReadTrackMesh(f));
-                    //                return obj;
-                    //            }
-                    //            else
-                    //            {
-                    //                f.BaseStream.Seek(-2, SeekOrigin.Current);
-                    //            }
-                    //        }
-                    //        else
-                    //        {
-                    //            f.BaseStream.Seek(-1, SeekOrigin.Current);
-                    //        }
-                    //    }
-                    //}
+                    // 未知对象类型，输出警告信息
+                    Console.WriteLine($"未知对象类型: {flag[0]:X2} {flag[1]:X2} {flag[2]:X2} {flag[3]:X2} {flag[4]:X2} {flag[5]:X2} at position {f.BaseStream.Position - 6}");
+                    return obj;
                 }
             }
 
             if (isCharacterFormat)
             {
                 // Character格式的坐标和变换处理
-            f.ReadBytes(0x20); // 跳过32字节
-            f.ReadBytes(4); // 跳过4字节
-                Console.WriteLine(f.BaseStream.Position);
+                f.ReadBytes(0x20); // 跳过32字节
+                f.ReadBytes(4); // 跳过4字节
+                //Console.WriteLine(f.BaseStream.Position);
 
-            float z = f.ReadSingle();
-            float y = f.ReadSingle() * -1; // Y is inverted
-            float x = 0; // X is always 0
-            f.ReadBytes(4); // 跳过4字节
-            obj.Coord = new float[] { x, y, z };
+                float z = f.ReadSingle();
+                float y = f.ReadSingle() * -1; // Y is inverted
+                float x = 0; // X is always 0
+                f.ReadBytes(4); // 跳过4字节
+                obj.Coord = new float[] { x, y, z };
 
-                // Scale values (Character格式使用Scale而非ScaleWhat)
-            x = f.ReadSingle();
-            y = f.ReadSingle();
-            z = f.ReadSingle();
-                obj.Scale = new float[] { x, y, z };
+                    // Scale values (Character格式使用Scale而非ScaleWhat)
+                x = f.ReadSingle();
+                y = f.ReadSingle();
+                z = f.ReadSingle();
+                    obj.Scale = new float[] { x, y, z };
 
-            // Bounding box min
-            x = f.ReadSingle();
-            y = f.ReadSingle();
-            z = f.ReadSingle();
-            obj.Bbmin = new float[] { x, y, z };
+                // Bounding box min
+                x = f.ReadSingle();
+                y = f.ReadSingle();
+                z = f.ReadSingle();
+                obj.Bbmin = new float[] { x, y, z };
 
-            // Bounding box max
-            x = f.ReadSingle();
-            y = f.ReadSingle();
-            z = f.ReadSingle();
-            obj.Bbmax = new float[] { x, y, z };
+                // Bounding box max
+                x = f.ReadSingle();
+                y = f.ReadSingle();
+                z = f.ReadSingle();
+                obj.Bbmax = new float[] { x, y, z };
 
-            f.ReadBytes(0x2E); // 跳过46字节
+                f.ReadBytes(0x2E); // 跳过46字节
             }
             else
             {
@@ -504,182 +469,91 @@ namespace _1S2Obj
 
         public static PartObj ReadTrackDummy(BinaryReader f)
         {
-            Console.WriteLine(f.BaseStream.Position);
+            var pos = f.BaseStream.Position;
             PartObj obj = new PartObj();
             short id = f.ReadInt16();
-            int namecount = f.ReadInt32();
-            string name = Encoding.Unicode.GetString(f.ReadBytes(namecount * 2)).Replace("\0", "");
+            string name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
             obj.Name = name;
-
-            int numberOfChild = f.ReadInt32();
-            if (true)
+            int count = f.ReadInt32();
+            if (count == 0)
             {
-                obj = ReadTrackMesh(f); // ReadTrackDummy is only for Kart format
-                obj.Name = name;
-            }
-            else
-            {
-                for (int i = 0; i < numberOfChild; i++)
-                {
-                    byte[] flag = f.ReadBytes(6);
-                    if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x46 && flag[3] == 0x04 && flag[4] == 0x2A && flag[5] == 0x19)
-                    {
-                        if (numberOfChild == 1)
-                        {
-                            obj = ReadMesh(f, false, false); // ReadTrackDummy is only for Kart format
-                            obj.Name = name;
-                        }
-                        else
-                        {
-                            obj.Child.Add(ReadMesh(f, false, false)); // ReadTrackDummy is only for Kart format
-                        }
-                    }
-                    else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x3C && flag[3] == 0x03 && flag[4] == 0x07 && flag[5] == 0x0E)
-                    {
-                        obj.Child.Add(ReadDummy(f, false)); // ReadTrackDummy is only for Kart format
-                    }
-                    else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x23 && flag[3] == 0x05 && flag[4] == 0x33 && flag[5] == 0x23)
-                    {
-                        if (numberOfChild == 1)
-                        {
-                            obj = ReadMesh(f, true, false); // isbody=true, isCharacterFormat=false (for kart files)
-                            obj.Name = name;
-                        }
-                        else
-                        {
-                            obj.Child.Add(ReadMesh(f, true, false)); // isbody=true, isCharacterFormat=false (for kart files)
-                        }
-                    }
-                    //AA 47 F8 03 FC 14 track.2
-                    else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xF8 && flag[3] == 0x03 && flag[4] == 0xFC && flag[5] == 0x14)
-                    {
-                        obj.Child.Add(ReadTrackDummy(f));
-                        obj = ReadTrackMesh(f);
-                        obj.Name = name;
-                    }
-                    //AA 47 00 03 F2 0C CAMREA
-                    else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x00 && flag[3] == 0x03 && flag[4] == 0xF2 && flag[5] == 0x0C)
-                    {
-                        //obj.Child.Add(ReadDummy(f));
-                        //string CamName = Encoding.Unicode.GetString(f.ReadBytes(namecount * 2)).Replace("\0", "");
-                        //暴力跳過 自動進步跳過CAMREA
-                        var length = f.BaseStream.Length - f.BaseStream.Position;
-                        while (f.BaseStream.Position < length - 1) // -1 避免越界
-                        {
-                            if (f.ReadByte() == 0xAA)
-                            {
-                                if (f.ReadByte() == 0x47)
-                                {
-                                    // 回退 2 bytes，讓後面解析能從 0xAA 開始讀
-                                    f.BaseStream.Seek(-2, SeekOrigin.Current);
-                                    return obj;
-                                }
-                                else
-                                {
-                                    f.BaseStream.Seek(-1, SeekOrigin.Current);
-                                }
-                            }
-                        }
+                // Character格式的坐标和变换处理
+                f.ReadBytes(0x20); // 跳过32字节
+                f.ReadBytes(4); // 跳过4字节
+                //Console.WriteLine(f.BaseStream.Position);
 
-                    }
-                }
+                float z = f.ReadSingle();
+                float y = f.ReadSingle() * -1; // Y is inverted
+                float x = 0; // X is always 0
+                f.ReadBytes(4); // 跳过4字节
+                obj.Coord = new float[] { x, y, z };
 
-            }
+                // Scale values (Character格式使用Scale而非ScaleWhat)
+                x = f.ReadSingle();
+                y = f.ReadSingle();
+                z = f.ReadSingle();
+                obj.Scale = new float[] { x, y, z };
 
-            f.ReadBytes(0x20); // 跳过32字节
-            f.ReadBytes(4); // 跳过4字节
+                // Bounding box min
+                x = f.ReadSingle();
+                y = f.ReadSingle();
+                z = f.ReadSingle();
+                obj.Bbmin = new float[] { x, y, z };
 
-            // Character format has different coordinate structure
-            float z = f.ReadSingle();
-            float y = f.ReadSingle() * -1; // Y is inverted
-            float x = 0; // X is always 0
-            f.ReadBytes(4); // 跳过4字节
-            obj.Coord = new float[] { x, y, z };
+                // Bounding box max
+                x = f.ReadSingle();
+                y = f.ReadSingle();
+                z = f.ReadSingle();
+                obj.Bbmax = new float[] { x, y, z };
 
-            // Scale values
-            x = f.ReadSingle();
-            y = f.ReadSingle();
-            z = f.ReadSingle();
-            obj.ScaleWhat = new float[] { x, y, z };
-
-            // Bounding box min
-            x = f.ReadSingle();
-            y = f.ReadSingle();
-            z = f.ReadSingle();
-            obj.Bbmin = new float[] { x, y, z };
-
-            // Bounding box max
-            x = f.ReadSingle();
-            y = f.ReadSingle();
-            z = f.ReadSingle();
-            obj.Bbmax = new float[] { x, y, z };
-
-            if (true)
-            {
                 f.ReadBytes(0x2E); // 跳过46字节
-                // 暴力跳過更多未知參數到下一個節點 AA 47 3C 03 07 0E //兼容track
-                //var length = f.BaseStream.Length - f.BaseStream.Position;
-                //while (f.BaseStream.Position < length - 1) // -1 避免越界
-                //{
-                //    if (f.ReadByte() == 0xAA)
-                //    {
-                //        if (f.ReadByte() == 0x47)
-                //        {
-                //            if (f.ReadByte() == 0x3C)
-                //            {
-                //                if (f.ReadByte() == 0x03)
-                //                {
-                //                    if (f.ReadByte() == 0x07)
-                //                    {
-                //                        if (f.ReadByte() == 0x0E)
-                //                        {
-                //                            // 回退 2 bytes，讓後面解析能從 0xAA 開始讀
-                //                            f.BaseStream.Seek(-6, SeekOrigin.Current);
-                //                            return obj;
-                //                        }
-                //                    }
-                //                }
-                //            }
-                //        }
-                //    }
-                //}
-
             }
             else
             {
-                //嘗試詳細解析 - 这段代码暂时不使用
-                /*
-                f.ReadBytes(0x25);
-                //if (f.ReadBoolean())
-                //{
-                //    f.ReadBytes(0x23); //AA 47 2A 05 4B 22 0A 00 00 00
-                //}
-                if (f.ReadBoolean())
+                // Kart格式的坐标和变换处理（原有逻辑）
+                Vector3 scaleX = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
+                Vector3 scaleY = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
+                Vector3 scaleZ = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
+                obj.ScaleBase = new Vector3[] { scaleX, scaleY, scaleZ };
+                obj.Coord = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+                obj.ScaleWhat = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+                obj.Bbmin = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+                obj.Bbmax = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+                f.ReadBytes(0x2E); // 跳过46字节
+                byte[] flag = f.ReadBytes(0x2);
+                if (flag[0] == 0xAA && flag[1] == 0x47) //dummy是否有多餘參數
                 {
-                    f.ReadBytes(0x23); //AA 47 96 04 79 1A 05 00 04 00 00 00
+                    f.BaseStream.Seek(-2, SeekOrigin.Current);
                 }
-                f.ReadBytes(0x3); //padding?
-                if (f.ReadBoolean())
+                else
                 {
-                    f.ReadBytes(0xC); //AA 47 96 04 79 1A
-                }
-                if (f.ReadBoolean())
-                {
-                    f.ReadBytes(0x4); //AA 27 00 00
-                    name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
-                    f.ReadBytes(0x22); //01 00 00 00 01 00 00 00 02 00 00 00 02 00 00 00 02 00 00 00 01 00 00 00 00 00 00 00 00 00 00 80 3F 00
-                }
-                if (f.ReadBoolean())
-                {
-                    f.ReadBytes(0x4); //AA 27 01 00
-                    name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
-                    f.ReadBytes(0xC); //00 00 00 00 00 00 00 00 01 00 00 00
-                    name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
+                    f.BaseStream.Seek(-0x30, SeekOrigin.Current);
+
+                    byte[][] patterns = new byte[][]
+                    {
+                        new byte[] { 0x0, 0x0, 0xAA, 0x27 }, // 指針移動到mesh 跳過dummy參數
+                    };
+
+                    if (!SeekToPattern(f, patterns))
+                    {
+                        Console.WriteLine("MoveSeekTo Failed: ReadTrackDummy");
+                    }
+                    f.BaseStream.Seek(4, SeekOrigin.Current);
 
                 }
-                f.ReadBytes(0x14);// to mesh
-                */
+                obj = ReadTrackMesh(f);
             }
+
+            // 确保ScaleBase有默认值（单位矩阵）
+            if (obj.ScaleBase == null || obj.ScaleBase.Length == 0)
+            {
+                obj.ScaleBase = new Vector3[] {
+                    new Vector3(1, 0, 0),
+                    new Vector3(0, 1, 0),
+                    new Vector3(0, 0, 1)
+                };
+            }
+
             return obj;
         }
 
@@ -702,29 +576,18 @@ namespace _1S2Obj
             obj.Bbmax = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
 
             //f.ReadBytes(0x32); // 跳过50字节
-            //暴力跳過
-            while (f.BaseStream.Position < f.BaseStream.Length - f.BaseStream.Position - 1) // -1 避免越界
+            //暴力跳過 dummy未知參數
+            byte[][] patterns = new byte[][]
             {
-                if (f.ReadByte() == 0x00)
-                {
-                    if (f.ReadByte() == 0xAA)
-                    {
-                        if (f.ReadByte() == 0x27)
-                        {
-                            f.ReadInt16(); //01 00
-                            break;
-                        }
-                        else
-                        {
-                            f.BaseStream.Seek(-2, SeekOrigin.Current);
-                        }
-                    }
-                    else
-                    {
-                        f.BaseStream.Seek(-1, SeekOrigin.Current);
-                    }
-                }
+                new byte[] { 0x0, 0x0, 0xAA, 0x27 } // 指針移動到mesh 跳過dummy參數
+            };
+
+            if (!SeekToPattern(f, patterns))
+            {
+                Console.WriteLine("MoveSeekTo Failed: ReadTrackMesh");
+                return obj;
             }
+            f.ReadBytes(0x6); //指針移動00 00 AA 27 2A 00之後
 
             // 移除未使用的变量声明
             List<float[]> vertices = new List<float[]>();
@@ -871,18 +734,30 @@ namespace _1S2Obj
             obj.Normals = normals;
             obj.Uvs = uvs;
             obj.Indices = faces;
-            // 寻找下一个对象标志 - 使用更优雅的方法
-            byte[][] patterns = new byte[][]
-            {
-                new byte[] { 0xAA, 0x47, 0x3C, 0x03, 0x07, 0x0E }, // 标准对象标志
-                new byte[] { 0xAA, 0x47, 0x82, 0x03, 0xD4, 0x10 }  // 碰撞对象标志
-            };
 
-            bool MoveSeekTo = SeekToPattern(f, patterns);
-            if (!MoveSeekTo)
+            var End = f.ReadBytes(0x6); //結尾出現了直接是head 不是參數體
+            // AA 47 F8 03 FC 14
+            if (End[0] == 0xAA && End[1] == 0x47 && End[2] == 0xF8 && End[3] == 0x03 && End[4] == 0xFC && End[5] == 0x14)
             {
-                Console.WriteLine("MoveSeekTo Failed");
+                f.BaseStream.Seek(-0x6, SeekOrigin.Current);
             }
+            else
+            {
+                f.BaseStream.Seek(-0x6, SeekOrigin.Current);
+                // 寻找下一个对象标志 - 使用更优雅的方法
+                patterns = new byte[][]
+                {
+                new byte[] { 0xAA, 0x47, 0x3C, 0x03, 0x07, 0x0E }, // 标准对象标志
+                new byte[] { 0xAA, 0x47, 0x82, 0x03, 0xD4, 0x10 }, // 碰撞对象标志
+                };
+
+                bool MoveSeekTo = SeekToPattern(f, patterns);
+                if (!MoveSeekTo)
+                {
+                    Console.WriteLine("MoveSeekTo Failed: ReadTrackMesh2");
+                }
+            }
+                
             return obj;
         }
 
@@ -892,21 +767,24 @@ namespace _1S2Obj
             const int bufferSize = 1024;
             byte[] buffer = new byte[bufferSize];
             long startPosition = f.BaseStream.Position;
+            long maxPatternLength = patterns.Max(p => p.Length);
             
             while (f.BaseStream.Position < f.BaseStream.Length)
             {
                 // 读取缓冲区
                 long currentPos = f.BaseStream.Position;
-                int bytesRead = f.Read(buffer, 0, Math.Min(bufferSize, (int)(f.BaseStream.Length - currentPos)));
+                long remainingBytes = f.BaseStream.Length - currentPos;
+                int bytesToRead = (int)Math.Min(bufferSize, remainingBytes);
+                int bytesRead = f.Read(buffer, 0, bytesToRead);
                 
                 if (bytesRead == 0) break;
 
                 // 在缓冲区中查找模式
-                for (int i = 0; i <= bytesRead - 6; i++) // 至少需要6字节的模式
+                for (int i = 0; i <= bytesRead - maxPatternLength; i++)
                 {
                     foreach (var pattern in patterns)
                     {
-                        if (MatchPattern(buffer, i, pattern))
+                        if (i + pattern.Length <= bytesRead && MatchPattern(buffer, i, pattern))
                         {
                             // 找到匹配，定位到模式开始位置
                             f.BaseStream.Seek(currentPos + i, SeekOrigin.Begin);
@@ -915,10 +793,23 @@ namespace _1S2Obj
                     }
                 }
 
-                // 回退一些字节以避免跨缓冲区边界的模式被遗漏
-                if (f.BaseStream.Position < f.BaseStream.Length)
+                // 检查是否已经到达文件末尾
+                if (f.BaseStream.Position >= f.BaseStream.Length)
                 {
-                    f.BaseStream.Seek(-5, SeekOrigin.Current); // 回退5字节（模式长度-1）
+                    break;
+                }
+
+                // 回退一些字节以避免跨缓冲区边界的模式被遗漏
+                // 确保不会回退到起始位置之前，避免无限循环
+                long backtrackAmount = Math.Min(maxPatternLength - 1, f.BaseStream.Position - startPosition);
+                if (backtrackAmount > 0)
+                {
+                    f.BaseStream.Seek(-backtrackAmount, SeekOrigin.Current);
+                }
+                else
+                {
+                    // 如果无法回退，说明已经到达搜索区域的末尾
+                    break;
                 }
             }
 
@@ -1387,7 +1278,7 @@ namespace _1S2Obj
                         if (vnIdx > 0)
                             faceElement = $"{vIdx}//{vnIdx}";
                         else
-                            faceElement = $"{vIdx}";
+                            faceElement = $"{vIdx}/{vIdx}";
                     }
 
                     writer.Write(faceElement);

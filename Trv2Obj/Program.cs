@@ -99,9 +99,9 @@ namespace _1S2Obj
             else
             {
                 // 默认测试文件路径
-                //filepath = @"C:\Users\Administrator\Desktop\kartrider\Data\_rhoOut\track\village_F01_old\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kartrider\Data\_rhoOut\track\beach_I02\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\Data\_rhoOut\character\bazzi\model.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kartrider\Data\_rho5Out\kart_\beatX\model.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kartrider\Data\_rho5Out\kart_\beatX\model.1s";
                 SavePath = @"C:\Users\Administrator\Desktop\1";
             }
 
@@ -388,6 +388,21 @@ namespace _1S2Obj
                 }
                 //AA 47 F8 03 FC 14 track.Geom
                 else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xF8 && flag[3] == 0x03 && flag[4] == 0xFC && flag[5] == 0x14)
+                {
+                    if (numberOfChild == 1)
+                    {
+                        obj = ReadTrackMesh(f);
+                        obj.Name = name;
+                        return obj;
+                    }
+                    else
+                    {
+                        obj.Child.Add(ReadTrackMesh(f));
+                        return obj;
+                    }
+                }
+                //AA 47 82 03 D4 10
+                else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x82 && flag[3] == 0x03 && flag[4] == 0xD4 && flag[5] == 0x10)
                 {
                     if (numberOfChild == 1)
                     {
@@ -1095,6 +1110,7 @@ namespace _1S2Obj
                     {
                         case "Track":
                             Console.WriteLine("Track mtl");
+                            WriteGeometryData(writer, obj);
                             break;
                         case "Character":
                             if (File.Exists($@"{Path.GetDirectoryName(sourceFilePath)}\1.png")) File.Copy($@"{Path.GetDirectoryName(sourceFilePath)}\1.png", $@"{SavePath}\char_1.png", true);

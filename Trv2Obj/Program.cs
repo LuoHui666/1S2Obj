@@ -87,20 +87,22 @@ namespace _1S2Obj
     {
         public static void Main(string[] args)
         {
-            Console.Title = "1S to Obj By LuoHui v1.2.2";
+            Console.Title = "1S to Obj By LuoHui v1.2.3";
             Console.OutputEncoding = Encoding.UTF8;
 
-            string filepath = "";
+            string filepath = "",SavePath = "";
             if (args.Length > 0)
             {
                 filepath = args[0];
+                SavePath = args[1];
             }
             else
             {
                 // 默认测试文件路径
-                filepath = @"C:\Users\Administrator\Desktop\kartrider\Data\_rhoOut\track\village_F01_old\track.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kartrider\Data\_rhoOut\track\village_F01_old\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\Data\_rhoOut\character\bazzi\model.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kartrider\Data\_rho5Out\kart_\beatX\model.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kartrider\Data\_rho5Out\kart_\beatX\model.1s";
+                SavePath = @"C:\Users\Administrator\Desktop\1";
             }
 
             if (string.IsNullOrEmpty(filepath) || !File.Exists(filepath))
@@ -114,13 +116,13 @@ namespace _1S2Obj
             switch (fileType)
             {
                 case FileType.Kart:
-                    ReadKart(filepath);
+                    ReadKart(filepath, SavePath);
                     break;
                 case FileType.Character:
-                    ReadCharacter(filepath);
+                    ReadCharacter(filepath, SavePath);
                     break;
                 case FileType.Track:
-                    ReadTrack(filepath);
+                    ReadTrack(filepath, SavePath);
                     break;
                 default:
                     Console.WriteLine($"未知文件类型: {fileType}");
@@ -188,7 +190,7 @@ namespace _1S2Obj
         }
 
         // 读取Character文件的主函数
-        public static void ReadCharacter(string filepath)
+        public static void ReadCharacter(string filepath, string SavePath)
         {
             using (FileStream fs = new FileStream(filepath, FileMode.Open, FileAccess.Read, FileShare.Read))
             using (BinaryReader f = new BinaryReader(fs))
@@ -237,13 +239,13 @@ namespace _1S2Obj
                 
                 foreach (PartObj obj in objs)
                 {
-                    WriteObj(obj, false);
+                    WriteObj(obj, false, filepath , SavePath, "Character");
                 }
             }
         }
 
         // 主函数：读取kart文件
-        public static void ReadKart(string filepath)
+        public static void ReadKart(string filepath, string SavePath)
         {
             using (FileStream fs = new FileStream(filepath, FileMode.Open, FileAccess.Read, FileShare.Read))
             using (BinaryReader f = new BinaryReader(fs))
@@ -273,11 +275,11 @@ namespace _1S2Obj
                 }
                 foreach (PartObj obj in objs)
                 {
-                    WriteObj(obj, false);
+                    WriteObj(obj, false, filepath , SavePath , "Kart");
                 }
             }
         }
-        public static void ReadTrack(string filepath)
+        public static void ReadTrack(string filepath, string SavePath)
         {
             using (FileStream fs = new FileStream(filepath, FileMode.Open, FileAccess.Read, FileShare.Read))
             using (BinaryReader f = new BinaryReader(fs))
@@ -320,7 +322,7 @@ namespace _1S2Obj
                 }
                 foreach (PartObj obj in objs)
                 {
-                    WriteObj(obj, false);
+                    WriteObj(obj, false, filepath , SavePath , "Track");
                 }
             }
         }
@@ -464,96 +466,6 @@ namespace _1S2Obj
                 };
             }
             
-            return obj;
-        }
-
-        public static PartObj ReadTrackDummy(BinaryReader f)
-        {
-            var pos = f.BaseStream.Position;
-            PartObj obj = new PartObj();
-            short id = f.ReadInt16();
-            string name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
-            obj.Name = name;
-            int count = f.ReadInt32();
-            if (count == 0)
-            {
-                // Character格式的坐标和变换处理
-                f.ReadBytes(0x20); // 跳过32字节
-                f.ReadBytes(4); // 跳过4字节
-                //Console.WriteLine(f.BaseStream.Position);
-
-                float z = f.ReadSingle();
-                float y = f.ReadSingle() * -1; // Y is inverted
-                float x = 0; // X is always 0
-                f.ReadBytes(4); // 跳过4字节
-                obj.Coord = new float[] { x, y, z };
-
-                // Scale values (Character格式使用Scale而非ScaleWhat)
-                x = f.ReadSingle();
-                y = f.ReadSingle();
-                z = f.ReadSingle();
-                obj.Scale = new float[] { x, y, z };
-
-                // Bounding box min
-                x = f.ReadSingle();
-                y = f.ReadSingle();
-                z = f.ReadSingle();
-                obj.Bbmin = new float[] { x, y, z };
-
-                // Bounding box max
-                x = f.ReadSingle();
-                y = f.ReadSingle();
-                z = f.ReadSingle();
-                obj.Bbmax = new float[] { x, y, z };
-
-                f.ReadBytes(0x2E); // 跳过46字节
-            }
-            else
-            {
-                // Kart格式的坐标和变换处理（原有逻辑）
-                Vector3 scaleX = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
-                Vector3 scaleY = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
-                Vector3 scaleZ = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
-                obj.ScaleBase = new Vector3[] { scaleX, scaleY, scaleZ };
-                obj.Coord = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
-                obj.ScaleWhat = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
-                obj.Bbmin = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
-                obj.Bbmax = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
-                f.ReadBytes(0x2E); // 跳过46字节
-                byte[] flag = f.ReadBytes(0x2);
-                if (flag[0] == 0xAA && flag[1] == 0x47) //dummy是否有多餘參數
-                {
-                    f.BaseStream.Seek(-2, SeekOrigin.Current);
-                }
-                else
-                {
-                    f.BaseStream.Seek(-0x30, SeekOrigin.Current);
-
-                    byte[][] patterns = new byte[][]
-                    {
-                        new byte[] { 0x0, 0x0, 0xAA, 0x27 }, // 指針移動到mesh 跳過dummy參數
-                    };
-
-                    if (!SeekToPattern(f, patterns))
-                    {
-                        Console.WriteLine("MoveSeekTo Failed: ReadTrackDummy");
-                    }
-                    f.BaseStream.Seek(4, SeekOrigin.Current);
-
-                }
-                obj = ReadTrackMesh(f);
-            }
-
-            // 确保ScaleBase有默认值（单位矩阵）
-            if (obj.ScaleBase == null || obj.ScaleBase.Length == 0)
-            {
-                obj.ScaleBase = new Vector3[] {
-                    new Vector3(1, 0, 0),
-                    new Vector3(0, 1, 0),
-                    new Vector3(0, 0, 1)
-                };
-            }
-
             return obj;
         }
 
@@ -1074,15 +986,21 @@ namespace _1S2Obj
             return obj;
         }
         // 导出OBJ文件
-        public static void WriteObj(PartObj obj, bool isChild = false)
+        public static void WriteObj(PartObj obj, bool isChild = false, string sourceFilePath = "" , string SavePath = @"C:\Users\Administrator\Desktop\1" , string type = "default")
         {
-            string filename = obj.Name.Replace(" ", "_") + ".obj";
-            string filepath = @"C:\Users\Administrator\Desktop\1\" + filename;
+            string filename = $"{type}_{obj.Name.Replace(" ", "_")}.obj";
+            string filepath = $@"{SavePath}\{filename}";
+
+            // 创建MTL文件
+            string mtlFilename = $"{type}_{Path.GetFileName(sourceFilePath)}.mtl";
+            string mtlFilepath = $@"{SavePath}\{mtlFilename}";
+
+            List<string> DelFiles = new List<string>();
 
             using (StreamWriter writer = new StreamWriter(filepath, false, Encoding.UTF8))
             {
                 // 写入对象信息
-                WriteObjectInfo(writer, obj, false);
+                //WriteObjectInfo(writer, obj, false);
                 //子節點合併到父節點
                 if (obj.Vertices.Count == 0 && obj.Child.Count > 0)
                 {
@@ -1152,12 +1070,12 @@ namespace _1S2Obj
                     obj.IsTransformApplied = true;
                 }
 
-
                 // 检查对象类型并写入相应内容
                 if (obj.Vertices.Count == 0)
                 {
                     // 空对象 - 创建小立方体几何体
-                    CreateEmptyDummyGeometry(writer, obj);
+                    //CreateEmptyDummyGeometry(writer, obj); //用不到就不创建了
+                    DelFiles.Add(filepath);
                 }
                 else
                 {
@@ -1170,9 +1088,37 @@ namespace _1S2Obj
                     writer.WriteLine($"# 面数量: {obj.Indices.Count}");
                     writer.WriteLine($"# 原始位置: ({obj.Coord[0]:F6}, {obj.Coord[1]:F6}, {obj.Coord[2]:F6})");
                     writer.WriteLine($"# 原始缩放: ({obj.ScaleWhat[0]:F6}, {obj.ScaleWhat[1]:F6}, {obj.ScaleWhat[2]:F6})");
+                    writer.WriteLine($"mtllib {mtlFilename}");
                     writer.WriteLine();
 
-                    WriteGeometryData(writer, obj);
+                    switch (type)
+                    {
+                        case "Track":
+                            Console.WriteLine("Track mtl");
+                            break;
+                        case "Character":
+                            if (File.Exists($@"{Path.GetDirectoryName(sourceFilePath)}\1.png")) File.Copy($@"{Path.GetDirectoryName(sourceFilePath)}\1.png", $@"{SavePath}\char_1.png", true);
+                            if (File.Exists($@"{Path.GetDirectoryName(sourceFilePath)}\f00_1.png")) File.Copy($@"{Path.GetDirectoryName(sourceFilePath)}\f00_1.png", $@"{SavePath}\char_f00_1.png", true);
+                            //只導出name是 body和face
+                            if (obj.Name == "body" || obj.Name == "face")
+                            {
+                                WriteGeometryData(writer, obj);
+                                CreateMtlFile(mtlFilepath, obj.Name, type);
+                            }
+                            break;
+                        case "Kart":
+                            if (File.Exists($@"{Path.GetDirectoryName(sourceFilePath)}\1.png")) File.Copy($@"{Path.GetDirectoryName(sourceFilePath)}\1.png", $@"{SavePath}\kart_1.png" , true);
+                            if (obj.Name == "seat" || obj.Name == "handle" || obj.Name == "wheel0" || obj.Name == "wheel1" || obj.Name == "wheel2" || obj.Name == "wheel3" || obj.Name == "lamp0" || obj.Name == "lamp1")
+                            {
+                                WriteGeometryData(writer, obj);
+                                CreateMtlFile(mtlFilepath, obj.Name, type);
+                            }
+                            break;
+                        default:
+                            Console.WriteLine($"WriteObj: Unknow type: {type}");
+                            break;
+                    }
+                    Console.WriteLine($"已导出OBJ文件: {filepath}");
                 }
 
                 // 递归处理子对象 - 为每个子对象创建独立的OBJ文件
@@ -1182,7 +1128,57 @@ namespace _1S2Obj
                 //}
             }
 
-            Console.WriteLine($"已导出OBJ文件: {filepath}");
+            foreach (var DelFile in DelFiles)
+            {
+                File.Delete(DelFile);
+            }
+
+        }
+
+        // 创建MTL材质文件
+        private static void CreateMtlFile(string mtlFilepath, string materialName, string type)
+        {
+            using (StreamWriter writer = new StreamWriter(mtlFilepath, true, Encoding.UTF8))
+            {
+                writer.WriteLine($"# ===== Mtl对象: {type}_{materialName} =====");
+
+                string cleanMaterialName = materialName.Replace(" ", "_") + "_material";
+                writer.WriteLine($"newmtl {cleanMaterialName}");
+                //writer.WriteLine("# 材质属性");
+                //writer.WriteLine("Ka 1.000000 1.000000 1.000000"); // 环境光反射
+                //writer.WriteLine("Kd 0.800000 0.800000 0.800000"); // 漫反射
+                //writer.WriteLine("Ks 0.500000 0.500000 0.500000"); // 镜面反射
+                //writer.WriteLine("Ns 96.078431"); // 镜面反射指数
+                //writer.WriteLine("Ni 1.000000"); // 折射率
+                //writer.WriteLine("d 1.000000"); // 透明度
+                //writer.WriteLine("illum 2"); // 光照模型
+
+                switch (type)
+                {
+                    case "Character":
+                        if (materialName == "face")
+                        {
+                            writer.WriteLine("map_Kd char_f00_1.png"); // 漫反射贴图
+                            writer.WriteLine("map_Ka char_f00_1.png"); // 环境光贴图
+                        }
+                        else
+                        {
+                            writer.WriteLine("map_Kd char_1.png"); // 漫反射贴图
+                            writer.WriteLine("map_Ka char_1.png"); // 环境光贴图
+                        }
+                        break;
+                    case "Kart":
+                        writer.WriteLine("map_Kd kart_1.png"); // 漫反射贴图
+                        writer.WriteLine("map_Ka kart_1.png"); // 环境光贴图
+                        break;
+                    default:
+                        break;
+                }
+
+                writer.WriteLine();
+            }
+
+            Console.WriteLine($"已创建MTL文件: {mtlFilepath}");
         }
         // 写入对象信息
         private static void WriteObjectInfo(StreamWriter writer, PartObj obj, bool isChild)
@@ -1249,6 +1245,7 @@ namespace _1S2Obj
 
             // 写入面数据
             writer.WriteLine($"g {obj.Name}");
+            writer.WriteLine($"usemtl {obj.Name.Replace(" ", "_")}_material");
 
             for (int i = 0; i < obj.Indices.Count; i++)
             {

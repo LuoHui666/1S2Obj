@@ -2,8 +2,8 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Security.Policy;
 using System.Text;
+using Trv2Obj;
 
 namespace _1S2Obj
 {
@@ -340,9 +340,18 @@ namespace _1S2Obj
                 }
                 //foreach (PartObj obj in objs)
                 //{
-                //    WriteObj(obj, false, filepath, SavePath , "Track");
+                //    WriteObj(obj, false, filepath, SavePath, "Track");
                 //}
-                ObjPrinter.PrintObjTree(objs);
+                //ObjPrinter.PrintObjTree(objs);
+
+
+                // 遍历列表，导出每个 PartObj 的最底层子对象
+                foreach (var obj in objs)
+                {
+                    OBJExporter.ExportEachChildObj(obj, SavePath, "default");
+                }
+
+                Console.WriteLine("导出完成！");
             }
         }
 
@@ -589,23 +598,37 @@ namespace _1S2Obj
             //是否嘗試手動解析 要命
             if (true)
             {
-                //自動跳過未知參數
-                byte[][] patterns = new byte[][]
+                bool isFound = false;
+                while (!isFound)
                 {
+                    //自動跳過未知參數
+                    byte[][] patterns = new byte[][]
+                    {
                     new byte[] { 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xAA, 0x27 }, // 标准对象标志 00 00 00 00 00 00 00 00 AA 27
-                };
-
-                bool MoveSeekTo = SeekToPattern(f, patterns);
-                if (!MoveSeekTo)
-                {
-                    Console.WriteLine("MoveSeekTo Failed: ReadTrackMesh2");
+                    };
+                    bool MoveSeekTo = SeekToPattern(f, patterns);
+                    if (!MoveSeekTo)
+                    {
+                        Console.WriteLine("MoveSeekTo Failed: ReadTrackMesh2");
+                    }
+                    else
+                    {
+                        f.BaseStream.Seek(-0x8, SeekOrigin.Current);
+                        //00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 AA 27 跳過匹配這個
+                        byte[] bytes = f.ReadBytes(0x4);
+                        if (bytes[0] == 0x0 && bytes[1] == 0x0 && bytes[2] == 0x80 && bytes[3] == 0x3F)
+                        {
+                            f.ReadBytes(0xD);//移動到這裡繼續匹配下一個
+                            Console.WriteLine($"SeekToPattern: Pass:{f.BaseStream.Position}");
+                        }
+                        else
+                        {
+                            f.BaseStream.Seek(0xC, SeekOrigin.Current);
+                            isFound = true;
+                            Console.WriteLine($"SeekToPattern: {f.BaseStream.Position}");
+                        }
+                    }
                 }
-                else
-                {
-                    f.BaseStream.Seek(0x8, SeekOrigin.Current);
-                    Console.WriteLine($"SeekToPattern: {f.BaseStream.Position}");
-                }
-
             }
             else
             {
@@ -948,7 +971,7 @@ namespace _1S2Obj
             Console.WriteLine($"MeshName: Obj MeshId: {MeshId} VertLen: {VertLen} FacesLen: {FacesLen} Pos: {f.BaseStream.Position}");
             return obj;
         }
-
+        
         // 通用的模式匹配方法
         private static bool SeekToPattern(BinaryReader f, byte[][] patterns)
         {
@@ -1395,7 +1418,6 @@ namespace _1S2Obj
                             Console.WriteLine($"WriteObj: Unknow type: {type}");
                             break;
                     }
-                    Console.WriteLine($"已导出OBJ文件: {filepath}");
                 }
 
                 // 递归处理子对象 - 为每个子对象创建独立的OBJ文件

@@ -345,10 +345,10 @@ namespace _1S2Obj
                 //ObjPrinter.PrintObjTree(objs);
 
 
-                // 遍历列表，导出每个 PartObj 的最底层子对象
+                // 遍历列表，导出每个 PartObj 的最底层子对象（Track 使用 swapYZ=true）
                 foreach (var obj in objs)
                 {
-                    OBJExporter.ExportEachChildObj(obj, SavePath, "default");
+                    OBJExporter.ExportEachChildObj(obj, SavePath, "", swapYZ: false);
                 }
 
                 Console.WriteLine("导出完成！");

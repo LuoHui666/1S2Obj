@@ -14,15 +14,15 @@ namespace Trv2Obj
         /// <param name="root">根对象</param>
         /// <param name="savePath">保存路径</param>
         /// <param name="type">类型，可自定义</param>
-        public static void ExportEachChildObj(PartObj root, string savePath, string type = "default", bool swapYZ = false)
+        public static void ExportEachChildObj(PartObj root, string savePath, string type = "default")
         {
             if (!Directory.Exists(savePath)) Directory.CreateDirectory(savePath);
 
             var nameCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-            ExportChildObjRecursive(root, savePath, type, new TransformStack(), SanitizeName(root.Name), nameCounts, swapYZ);
+            ExportChildObjRecursive(root, savePath, type, new TransformStack(), SanitizeName(root.Name), nameCounts);
         }
 
-        private static void ExportChildObjRecursive(PartObj obj, string savePath, string type, TransformStack parentTransform, string hierarchyPath, Dictionary<string, int> nameCounts, bool swapYZ)
+        private static void ExportChildObjRecursive(PartObj obj, string savePath, string type, TransformStack parentTransform, string hierarchyPath, Dictionary<string, int> nameCounts)
         {
             // 累积变换
             TransformStack currentTransform = TransformStack.Combine(parentTransform, obj);
@@ -31,7 +31,7 @@ namespace Trv2Obj
             bool isLeaf = obj.Child == null || obj.Child.Count == 0;
             if (isLeaf && obj.Vertices != null && obj.Vertices.Count > 0)
             {
-                string baseName = $"{type}_{hierarchyPath}";
+                string baseName = BuildExportBaseName(type, hierarchyPath);
                 // 处理重名：第一次不加后缀，后续同名追加 __2, __3 ...
                 string uniqueBase = baseName;
                 if (nameCounts.TryGetValue(baseName, out int count))
@@ -54,12 +54,6 @@ namespace Trv2Obj
                 for (int i = 0; i < vCount; i++)
                 {
                     float[] tv = currentTransform.ApplyToVertex(obj.Vertices[i]);
-                    if (swapYZ)
-                    {
-                        float tmp = tv[1];
-                        tv[1] = tv[2];
-                        tv[2] = tmp;
-                    }
                     transformed[i] = tv;
                 }
 
@@ -85,23 +79,27 @@ namespace Trv2Obj
                 float ratio = (minE > 0f) ? (maxE / minE) : float.PositiveInfinity;
 
                 // 线性矩阵与行列式日志
-                float det = TransformStack.Determinant(currentTransform.M);
-                Console.WriteLine($"[LEAF] path={hierarchyPath} name={uniqueBase} v={obj.Vertices.Count} uv={(obj.Uvs==null?0:obj.Uvs.Count)} n={(obj.Normals==null?0:obj.Normals.Count)} f={obj.Indices.Count} swapYZ={swapYZ}");
-                Console.WriteLine($"       M=[[{currentTransform.M[0,0]:F6},{currentTransform.M[0,1]:F6},{currentTransform.M[0,2]:F6}],[{currentTransform.M[1,0]:F6},{currentTransform.M[1,1]:F6},{currentTransform.M[1,2]:F6}],[{currentTransform.M[2,0]:F6},{currentTransform.M[2,1]:F6},{currentTransform.M[2,2]:F6}]] T=[{currentTransform.T[0]:F6},{currentTransform.T[1]:F6},{currentTransform.T[2]:F6}] det={det:F6}");
-                if (obj.ScaleWhat != null && obj.ScaleWhat.Length == 3)
+                if (false)
                 {
-                    Console.WriteLine($"       ScaleWhat=[{obj.ScaleWhat[0]:F6},{obj.ScaleWhat[1]:F6},{obj.ScaleWhat[2]:F6}] Coord=[{(obj.Coord==null?0:obj.Coord[0]):F6},{(obj.Coord==null?0:obj.Coord[1]):F6},{(obj.Coord==null?0:obj.Coord[2]):F6}]");
+                    float det = TransformStack.Determinant(currentTransform.M);
+                    Console.WriteLine($"[LEAF] path={hierarchyPath} name={uniqueBase} v={obj.Vertices.Count} uv={(obj.Uvs == null ? 0 : obj.Uvs.Count)} n={(obj.Normals == null ? 0 : obj.Normals.Count)} f={obj.Indices.Count}");
+                    Console.WriteLine($"       M=[[{currentTransform.M[0, 0]:F6},{currentTransform.M[0, 1]:F6},{currentTransform.M[0, 2]:F6}],[{currentTransform.M[1, 0]:F6},{currentTransform.M[1, 1]:F6},{currentTransform.M[1, 2]:F6}],[{currentTransform.M[2, 0]:F6},{currentTransform.M[2, 1]:F6},{currentTransform.M[2, 2]:F6}]] T=[{currentTransform.T[0]:F6},{currentTransform.T[1]:F6},{currentTransform.T[2]:F6}] det={det:F6}");
+                    if (obj.ScaleWhat != null && obj.ScaleWhat.Length == 3)
+                    {
+                        Console.WriteLine($"       ScaleWhat=[{obj.ScaleWhat[0]:F6},{obj.ScaleWhat[1]:F6},{obj.ScaleWhat[2]:F6}] Coord=[{(obj.Coord == null ? 0 : obj.Coord[0]):F6},{(obj.Coord == null ? 0 : obj.Coord[1]):F6},{(obj.Coord == null ? 0 : obj.Coord[2]):F6}]");
+                    }
+                    if (obj.ScaleBase != null && obj.ScaleBase.Length == 3)
+                    {
+                        Console.WriteLine($"       ScaleBaseRows r0=[{obj.ScaleBase[0].X:F6},{obj.ScaleBase[0].Y:F6},{obj.ScaleBase[0].Z:F6}] r1=[{obj.ScaleBase[1].X:F6},{obj.ScaleBase[1].Y:F6},{obj.ScaleBase[1].Z:F6}] r2=[{obj.ScaleBase[2].X:F6},{obj.ScaleBase[2].Y:F6},{obj.ScaleBase[2].Z:F6}]");
+                    }
+                    Console.WriteLine($"       BBmin=[{bbmin[0]:F6},{bbmin[1]:F6},{bbmin[2]:F6}] BBmax=[{bbmax[0]:F6},{bbmax[1]:F6},{bbmax[2]:F6}] extent=[{ex:F6},{ey:F6},{ez:F6}] ratio={ratio:F2}");
                 }
-                if (obj.ScaleBase != null && obj.ScaleBase.Length == 3)
-                {
-                    Console.WriteLine($"       ScaleBaseRows r0=[{obj.ScaleBase[0].X:F6},{obj.ScaleBase[0].Y:F6},{obj.ScaleBase[0].Z:F6}] r1=[{obj.ScaleBase[1].X:F6},{obj.ScaleBase[1].Y:F6},{obj.ScaleBase[1].Z:F6}] r2=[{obj.ScaleBase[2].X:F6},{obj.ScaleBase[2].Y:F6},{obj.ScaleBase[2].Z:F6}]");
-                }
-                Console.WriteLine($"       BBmin=[{bbmin[0]:F6},{bbmin[1]:F6},{bbmin[2]:F6}] BBmax=[{bbmax[0]:F6},{bbmax[1]:F6},{bbmax[2]:F6}] extent=[{ex:F6},{ey:F6},{ez:F6}] ratio={ratio:F2}");
 
                 using (StreamWriter writer = new StreamWriter(objFile, false, Encoding.UTF8))
                 {
                     writer.WriteLine($"# OBJ for {obj.Name}");
                     writer.WriteLine($"mtllib {Path.GetFileName(mtlFile)}");
+                    writer.WriteLine($"g {obj.Name}");
 
                     // 写顶点（已应用世界变换）
                     for (int i = 0; i < transformed.Length; i++)
@@ -123,12 +121,6 @@ namespace Trv2Obj
                         foreach (var n in obj.Normals)
                         {
                             float[] tn = currentTransform.ApplyToNormal(n);
-                            if (swapYZ)
-                            {
-                                float tny = tn[1];
-                                tn[1] = tn[2];
-                                tn[2] = tny;
-                            }
                             writer.WriteLine($"vn {tn[0]:F6} {tn[1]:F6} {tn[2]:F6}");
                         }
                     }
@@ -170,11 +162,11 @@ namespace Trv2Obj
                 using (StreamWriter mtlWriter = new StreamWriter(mtlFile, false, Encoding.UTF8))
                 {
                     mtlWriter.WriteLine($"newmtl material_{obj.Name}");
-                    mtlWriter.WriteLine("Ka 1.0 1.0 1.0");
-                    mtlWriter.WriteLine("Kd 1.0 1.0 1.0");
-                    mtlWriter.WriteLine("Ks 0.0 0.0 0.0");
-                    mtlWriter.WriteLine("d 1.0");
-                    mtlWriter.WriteLine("illum 2");
+                    //mtlWriter.WriteLine("Ka 1.0 1.0 1.0");
+                    //mtlWriter.WriteLine("Kd 1.0 1.0 1.0");
+                    //mtlWriter.WriteLine("Ks 0.0 0.0 0.0");
+                    //mtlWriter.WriteLine("d 1.0");
+                    //mtlWriter.WriteLine("illum 2");
                 }
 
                 Console.WriteLine($"Exported OBJ: {objFile}");
@@ -184,7 +176,7 @@ namespace Trv2Obj
             foreach (var child in obj.Child)
             {
                 string childPath = hierarchyPath + "__" + SanitizeName(child.Name);
-                ExportChildObjRecursive(child, savePath, type, currentTransform, childPath, nameCounts, swapYZ);
+                ExportChildObjRecursive(child, savePath, type, currentTransform, childPath, nameCounts);
             }
         }
 
@@ -387,6 +379,37 @@ namespace Trv2Obj
                 replaced = replaced.Replace(c.ToString(), "_");
             }
             return replaced;
+        }
+
+        private static string BuildExportBaseName(string type, string hierarchyPath)
+        {
+            // 根据层级路径构建导出名：
+            // - 对于 track：去掉前两级（如 rootRelement、Scene_Root），其余保持
+            // - 其他类型：不做处理
+            string[] parts = hierarchyPath.Split(new string[] { "__" }, StringSplitOptions.RemoveEmptyEntries);
+
+            if (!string.IsNullOrEmpty(type) && type.Equals("track", StringComparison.OrdinalIgnoreCase))
+            {
+                if (parts.Length >= 3)
+                {
+                    parts = SubArray(parts, 2, parts.Length - 2);
+                }
+                else if (parts.Length > 0)
+                {
+                    // 层级不足两级，尽量保留最后一段
+                    parts = new string[] { parts[parts.Length - 1] };
+                }
+            }
+
+            string tail = parts.Length > 0 ? string.Join("__", parts) : hierarchyPath;
+            return string.IsNullOrEmpty(type) ? tail : ($"{type}_{tail}");
+        }
+
+        private static T[] SubArray<T>(T[] data, int index, int length)
+        {
+            T[] result = new T[length];
+            Array.Copy(data, index, result, 0, length);
+            return result;
         }
     }
 }

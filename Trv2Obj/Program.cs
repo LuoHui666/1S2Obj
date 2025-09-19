@@ -103,10 +103,10 @@ namespace _1S2Obj
             else
             {
                 // 默认测试文件路径
-                //filepath = @"C:\Users\Administrator\Desktop\kartrider\Data\_rhoOut\track\beach_R03\skydome.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kartrider\Data\_rhoOut\track\desert_I01\track.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\track_\beach_R03\skydome.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\track_\desert_I01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\Data\_rhoOut\character\bazzi\model.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kartrider\Data\_rho5Out\kart_\beatX\model.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\kart_\beatX\model.1s";
                 SavePath = @"C:\Users\Administrator\Desktop\1";
             }
 
@@ -348,7 +348,7 @@ namespace _1S2Obj
                 // 遍历列表，导出每个 PartObj 的最底层子对象（Track 使用 swapYZ=true）
                 foreach (var obj in objs)
                 {
-                    OBJExporter.ExportEachChildObj(obj, SavePath, "", swapYZ: false);
+                    OBJExporter.ExportEachChildObj(obj, SavePath, "track");
                 }
 
                 Console.WriteLine("导出完成！");

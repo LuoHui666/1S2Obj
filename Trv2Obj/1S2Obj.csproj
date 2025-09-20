@@ -48,8 +48,10 @@
     <None Include="App.config" />
   </ItemGroup>
   <ItemGroup>
+    <Content Include="Importer.py" />
     <Content Include="Import_Charater.py" />
     <Content Include="Import_Kart.py" />
+    <Content Include="Operator.py" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

@@ -1092,7 +1092,11 @@ namespace _1S2Obj
                                 MeshId = f.ReadInt16();
                                 f.ReadInt32();//03 00 00 00 / 00 00 00 00
                                 int count = f.ReadInt32();
-                                f.ReadBytes(0x20);//好像是固定的
+                                f.ReadBytes(0x20);//好像是固定的 有一些地圖是下面的???
+                                //for (int i = 0; i < count; i++)
+                                //{
+                                //    f.ReadBytes(0x8);
+                                //}
                             }
                             Console.WriteLine($"MeshName: {name} Id: {id} MeshId: {MeshId} Value: {null}");
                         }

@@ -164,7 +164,7 @@ namespace Trv2Obj
                 // 简单 MTL 文件
                 using (StreamWriter mtlWriter = new StreamWriter(mtlFile, false, Encoding.UTF8))
                 {
-                    mtlWriter.WriteLine($"# mtl for {obj.Name} By LuoHui");
+                    //mtlWriter.WriteLine($"# mtl for {obj.Name} By LuoHui");
                     mtlWriter.WriteLine($"newmtl material_{Regex.Replace(obj.Name, @"[^A-Za-z0-9_]", "_")}");
                     //mtlWriter.WriteLine("Ka 1.0 1.0 1.0");
                     //mtlWriter.WriteLine("Kd 1.0 1.0 1.0");
@@ -173,10 +173,12 @@ namespace Trv2Obj
                     if (obj.Properties.TryGetValue("TextureName", out var texName))
                     {
                         string objDir = Path.GetDirectoryName(filepath); //先從根目錄尋找貼圖
-                        string themeDir = Path.Combine(objDir, "..","..", "theme", "common", "texture"); //其次去theme\common\texture
+                        string themeName = Path.GetFileName(objDir).Split('_')[0]; //根據目錄獲得主題名字
+                        string themeDir = Path.Combine(objDir, "..", "..", "theme", themeName, "texture"); //去自己主題尋找貼圖
+                        string themeCommonDir = Path.Combine(objDir, "..", "..", "theme", "common", "texture"); //最後去theme\common\texture
                         string foundPath = null;
 
-                        foreach (var dir in new[] { objDir, themeDir })
+                        foreach (var dir in new[] { objDir, themeDir , themeCommonDir })
                         {
                             foreach (var ext in new[] { ".png", ".dds" })
                             {
@@ -190,6 +192,29 @@ namespace Trv2Obj
                             if (foundPath != null) break;
                         }
 
+                        if (foundPath == null)
+                        {
+                            // 通用貼圖: 遍歷所有主題資料夾尋找
+                            string themeRoot = Path.GetFullPath(Path.Combine(objDir, "..", "..", "theme"));
+                            if (Directory.Exists(themeRoot))
+                            {
+                                foreach (var themeSubDir in Directory.GetDirectories(themeRoot))
+                                {
+                                    string textureDir = Path.Combine(themeSubDir, "texture");
+                                    foreach (var ext in new[] { ".png", ".dds" })
+                                    {
+                                        string testPath = Path.Combine(textureDir, texName + ext);
+                                        if (File.Exists(testPath))
+                                        {
+                                            foundPath = testPath;
+                                            break;
+                                        }
+                                    }
+                                    if (foundPath != null) break;
+                                }
+                            }
+                        }
+
                         if (foundPath != null)
                         {
                             mtlWriter.WriteLine($"map_Kd {foundPath}");
@@ -197,6 +222,7 @@ namespace Trv2Obj
                         else
                         {
                             Console.WriteLine($"[警告] 貼圖 {texName} 不存在");
+                            Console.WriteLine();
                         }
                     }
 

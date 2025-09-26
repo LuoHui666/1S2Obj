@@ -5,6 +5,7 @@ using System.Linq;
 using System.Net.NetworkInformation;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 using Trv2Obj;
 
 namespace _1S2Obj
@@ -116,7 +117,7 @@ namespace _1S2Obj
                 filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\track_\village_R08\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\Data\_rhoOut\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\kart_\beatX\model.1s";
-                SavePath = @"C:\Users\Administrator\Desktop\1";
+                SavePath = @"C:\Users\Administrator\Desktop\1\";
             }
 
             if (string.IsNullOrEmpty(filepath) || !File.Exists(filepath))
@@ -148,8 +149,238 @@ namespace _1S2Obj
             }
             
             Console.WriteLine("处理完成！");
-        }
 
+            MergeExportedObjs(SavePath,$"{SavePath}test.mtl","test",1);
+
+        }
+        public static void MergeExportedObjs(string objFolder = ".", string outputMtl = "", string ansiName = "", int objCount = 1)
+        {
+            var objFiles = Directory.GetFiles(objFolder, "*.obj");
+            Array.Sort(objFiles);
+
+            var allVertices = new List<string>();
+            var allUVs = new List<string>();
+            var allGroupInfo = new List<(string groupName, string usemtl, List<string> faces, List<string> lines, string sourceFile)>();
+
+            int vOffset = 0, vtOffset = 0;
+
+            // 第一步：收集所有顶点、UV和组信息
+            foreach (var file in objFiles)
+            {
+                var lines = File.ReadAllLines(file, Encoding.Default);
+
+                var vertices = new List<string>();
+                var uvs = new List<string>();
+                var faceLines = new List<string>();
+                var lineLines = new List<string>();
+                var groupName = "";
+                var currentUsemtl = "";
+
+                foreach (var line in lines)
+                {
+                    if (line.StartsWith("v "))
+                    {
+                        vertices.Add(line);
+                    }
+                    else if (line.StartsWith("vt "))
+                    {
+                        uvs.Add(line);
+                    }
+                    else if (line.StartsWith("g "))
+                    {
+                        // 保存前一个组的信息
+                        if (faceLines.Count > 0 || lineLines.Count > 0)
+                        {
+                            allGroupInfo.Add((groupName, currentUsemtl, new List<string>(faceLines), new List<string>(lineLines), Path.GetFileName(file)));
+                            faceLines.Clear();
+                            lineLines.Clear();
+                        }
+                        groupName = line.Substring(2).Trim();
+                    }
+                    else if (line.StartsWith("usemtl "))
+                    {
+                        currentUsemtl = line;
+                    }
+                    else if (line.StartsWith("f "))
+                    {
+                        string adjustedFace = "f";
+                        var parts = line.Substring(2).Trim().Split(' ');
+
+                        foreach (var part in parts)
+                        {
+                            if (part.Contains("/"))
+                            {
+                                var sub = part.Split('/');
+                                string vStr = sub[0];
+                                string vtStr = sub.Length > 1 && sub[1] != "" ? sub[1] : null;
+
+                                int v = int.Parse(vStr) + vOffset;
+                                if (vtStr != null)
+                                {
+                                    int vt = int.Parse(vtStr) + vtOffset;
+                                    adjustedFace += $" {v}/{vt}";
+                                }
+                                else
+                                {
+                                    adjustedFace += $" {v}";
+                                }
+                            }
+                            else
+                            {
+                                int v = int.Parse(part) + vOffset;
+                                adjustedFace += $" {v}";
+                            }
+                        }
+                        faceLines.Add(adjustedFace);
+                    }
+                    else if (line.StartsWith("l "))
+                    {
+                        string adjustedLine = Regex.Replace(line, @"\d+", match =>
+                        {
+                            int v = int.Parse(match.Value) + vOffset;
+                            return v.ToString();
+                        });
+                        lineLines.Add(adjustedLine);
+                    }
+                }
+
+                // 保存最后一个组的信息
+                if (faceLines.Count > 0 || lineLines.Count > 0)
+                {
+                    allGroupInfo.Add((groupName, currentUsemtl, new List<string>(faceLines), new List<string>(lineLines), Path.GetFileName(file)));
+                }
+
+                allVertices.AddRange(vertices);
+                allUVs.AddRange(uvs);
+                vOffset = allVertices.Count;
+                vtOffset = allUVs.Count;
+            }
+
+            // 第二步：解决 g 冲突，为每个组生成唯一名称
+            var uniqueGroups = new List<(string uniqueGroupName, string usemtl, List<string> faces, List<string> lines)>();
+            var groupNameCounter = new Dictionary<string, int>();
+
+            foreach (var info in allGroupInfo)
+            {
+                string baseGroupName = info.groupName;
+                string uniqueGroupName = baseGroupName;
+
+                // 如果组名已存在，添加计数器后缀
+                if (groupNameCounter.ContainsKey(baseGroupName))
+                {
+                    groupNameCounter[baseGroupName]++;
+                    uniqueGroupName = $"{baseGroupName}_{groupNameCounter[baseGroupName]}";
+                }
+                else
+                {
+                    groupNameCounter[baseGroupName] = 0;
+                }
+
+                uniqueGroups.Add((uniqueGroupName, info.usemtl, info.faces, info.lines));
+            }
+
+            // 第三步：计算实际需要生成的文件数量
+            int totalGroups = uniqueGroups.Count;
+            int actualObjCount = Math.Min(objCount, totalGroups); // 确保不超过实际组数
+
+            if (actualObjCount <= 0)
+            {
+                actualObjCount = 1; // 至少生成一个文件
+            }
+
+            int groupsPerFile = (int)Math.Ceiling((double)totalGroups / actualObjCount);
+
+            //Console.WriteLine($"[INFO] 总共有 {totalGroups} 个独立组，将生成 {actualObjCount} 个 .obj 文件，每个文件约 {groupsPerFile} 个组");
+            Console.WriteLine($"[INFO] ObjGroupCount : {totalGroups}");
+
+            // 第四步：生成输出文件
+            for (int i = 0; i < actualObjCount; i++)
+            {
+                string outputObj;
+                if (actualObjCount == 1)
+                {
+                    outputObj = $"{objFolder}{ansiName}.obj";
+                }
+                else
+                {
+                    outputObj = $"{objFolder}{ansiName}_{i}.obj";
+                }
+
+                var mergedLines = new List<string>();
+                mergedLines.Add($"mtllib {Path.GetFileName(outputMtl)}");
+
+                // 添加所有顶点和UV（所有文件共享）
+                mergedLines.AddRange(allVertices);
+                mergedLines.AddRange(allUVs);
+
+                // 计算当前文件应包含的组范围
+                int start = i * groupsPerFile;
+                int end = Math.Min((i + 1) * groupsPerFile, totalGroups);
+
+                // 添加当前文件包含的组
+                for (int g = start; g < end; g++)
+                {
+                    var info = uniqueGroups[g];
+                    mergedLines.Add($"g {info.uniqueGroupName}");
+                    if (!string.IsNullOrEmpty(info.usemtl))
+                        mergedLines.Add(info.usemtl);
+                    mergedLines.AddRange(info.faces);
+                    mergedLines.AddRange(info.lines);
+                }
+
+                // 写入文件
+                using (var writer = new StreamWriter(outputObj, false, Encoding.Default))
+                {
+                    writer.WriteLine("#Export kartrider.1s to obj By LuoHui");
+                    foreach (var line in mergedLines)
+                        writer.WriteLine(line);
+                }
+
+                Console.WriteLine($"[INFO] Saved {outputObj}");
+            }
+
+            // 第五步：合并 MTL 文件
+            var mtlFiles = Directory.GetFiles(objFolder, "*.mtl");
+            var mtlSet = new HashSet<string>();
+            var mergedMtlLines = new List<string>();
+
+            foreach (var mtlFile in mtlFiles)
+            {
+                var lines = File.ReadAllLines(mtlFile, Encoding.Default);
+                var sb = new StringBuilder();
+
+                foreach (var line in lines)
+                {
+                    if (line.StartsWith("newmtl "))
+                    {
+                        if (sb.Length > 0)
+                        {
+                            string blockStr = sb.ToString();
+                            if (mtlSet.Add(blockStr))
+                                mergedMtlLines.Add(blockStr.TrimEnd());
+                            sb.Clear();
+                        }
+                    }
+                    sb.AppendLine(line);
+                }
+
+                if (sb.Length > 0)
+                {
+                    string blockStr = sb.ToString();
+                    if (mtlSet.Add(blockStr))
+                        mergedMtlLines.Add(blockStr.TrimEnd());
+                }
+            }
+
+            using (var writer = new StreamWriter(outputMtl, false, Encoding.UTF8))
+            {
+                writer.WriteLine("#Export kartrider.1s to obj By LuoHui");
+                foreach (var line in mergedMtlLines)
+                    writer.WriteLine(line);
+            }
+
+            //Console.WriteLine($"[INFO] 合并完成！总共生成了 {actualObjCount} 个 .obj 文件，包含 {totalGroups} 个独立组");
+        }
         // 文件类型枚举
         public enum FileType
         {
@@ -363,10 +594,10 @@ namespace _1S2Obj
                 // 遍历列表，导出每个 PartObj 的最底层子对象（Track 使用 swapYZ=true）
                 foreach (var obj in objs)
                 {
-                    OBJExporter.ExportEachChildObj(obj, SavePath, "track");
+                    OBJExporter.ExportEachChildObj(obj, SavePath, "track", filepath);
                 }
 
-                Console.WriteLine("导出完成！");
+                Console.WriteLine($"OBJ: 导出完成！{SavePath}");
             }
         }
 
@@ -833,8 +1064,9 @@ namespace _1S2Obj
                             else if (type[0] == 0xAA && type[1] == 0x27)
                             {
                                 MeshId = f.ReadInt16();
-                                var MeshName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //ad_ballon
-                                Console.WriteLine($"MeshName: {MeshName} Id: {id} MeshId: {MeshId} Pos: {f.BaseStream.Position} Value: {null}");
+                                var TextureName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //ad_ballon
+                                obj.Properties.Add("TextureName", TextureName);
+                                Console.WriteLine($"TextureName: {TextureName} Id: {id} MeshId: {MeshId} Pos: {f.BaseStream.Position} Value: {null}");
 
                             }
                             //01 00 00 00 01 00 00 00 02 00 00 00 02 00 00 00 02 00 00 00 01 00 00 00 00 00 00 00 00 00 00 80 3F

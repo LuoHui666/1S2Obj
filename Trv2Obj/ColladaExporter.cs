@@ -1,8 +1,9 @@
 ﻿using _1S2Obj;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
-using System.Collections.Generic;
+using System.Text.RegularExpressions;
 
 namespace Trv2Obj
 {
@@ -14,15 +15,16 @@ namespace Trv2Obj
         /// <param name="root">根对象</param>
         /// <param name="savePath">保存路径</param>
         /// <param name="type">类型，可自定义</param>
-        public static void ExportEachChildObj(PartObj root, string savePath, string type = "default")
+        /// <param name="filepath">1s文件的位置,用來尋找貼圖</param>
+        public static void ExportEachChildObj(PartObj root, string savePath, string type = "default", string filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\track_\village_R08\track.1s")
         {
             if (!Directory.Exists(savePath)) Directory.CreateDirectory(savePath);
 
             var nameCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-            ExportChildObjRecursive(root, savePath, type, new TransformStack(), SanitizeName(root.Name), nameCounts);
+            ExportChildObjRecursive(root, savePath, type, new TransformStack(), SanitizeName(root.Name), nameCounts, filepath);
         }
 
-        private static void ExportChildObjRecursive(PartObj obj, string savePath, string type, TransformStack parentTransform, string hierarchyPath, Dictionary<string, int> nameCounts)
+        private static void ExportChildObjRecursive(PartObj obj, string savePath, string type, TransformStack parentTransform, string hierarchyPath, Dictionary<string, int> nameCounts,string filepath)
         {
             // 累积变换
             TransformStack currentTransform = TransformStack.Combine(parentTransform, obj);
@@ -97,8 +99,9 @@ namespace Trv2Obj
 
                 using (StreamWriter writer = new StreamWriter(objFile, false, Encoding.UTF8))
                 {
-                    writer.WriteLine($"# OBJ for {obj.Name}");
+                    writer.WriteLine($"# OBJ for {obj.Name} By LuoHui");
                     writer.WriteLine($"mtllib {Path.GetFileName(mtlFile)}");
+                    writer.WriteLine($"usemtl material_{Regex.Replace(obj.Name, @"[^A-Za-z0-9_]", "_")}");
                     writer.WriteLine($"g {obj.Name}");
 
                     // 写顶点（已应用世界变换）
@@ -161,12 +164,42 @@ namespace Trv2Obj
                 // 简单 MTL 文件
                 using (StreamWriter mtlWriter = new StreamWriter(mtlFile, false, Encoding.UTF8))
                 {
-                    mtlWriter.WriteLine($"newmtl material_{obj.Name}");
+                    mtlWriter.WriteLine($"# mtl for {obj.Name} By LuoHui");
+                    mtlWriter.WriteLine($"newmtl material_{Regex.Replace(obj.Name, @"[^A-Za-z0-9_]", "_")}");
                     //mtlWriter.WriteLine("Ka 1.0 1.0 1.0");
                     //mtlWriter.WriteLine("Kd 1.0 1.0 1.0");
                     //mtlWriter.WriteLine("Ks 0.0 0.0 0.0");
                     //mtlWriter.WriteLine("d 1.0");
-                    //mtlWriter.WriteLine("illum 2");
+                    if (obj.Properties.TryGetValue("TextureName", out var texName))
+                    {
+                        string objDir = Path.GetDirectoryName(filepath); //先從根目錄尋找貼圖
+                        string themeDir = Path.Combine(objDir, "..","..", "theme", "common", "texture"); //其次去theme\common\texture
+                        string foundPath = null;
+
+                        foreach (var dir in new[] { objDir, themeDir })
+                        {
+                            foreach (var ext in new[] { ".png", ".dds" })
+                            {
+                                string testPath = Path.Combine(dir, texName + ext);
+                                if (File.Exists(testPath))
+                                {
+                                    foundPath = testPath;
+                                    break;
+                                }
+                            }
+                            if (foundPath != null) break;
+                        }
+
+                        if (foundPath != null)
+                        {
+                            mtlWriter.WriteLine($"map_Kd {foundPath}");
+                        }
+                        else
+                        {
+                            Console.WriteLine($"[警告] 貼圖 {texName} 不存在");
+                        }
+                    }
+
                 }
 
                 Console.WriteLine($"Exported OBJ: {objFile}");
@@ -176,7 +209,7 @@ namespace Trv2Obj
             foreach (var child in obj.Child)
             {
                 string childPath = hierarchyPath + "__" + SanitizeName(child.Name);
-                ExportChildObjRecursive(child, savePath, type, currentTransform, childPath, nameCounts);
+                ExportChildObjRecursive(child, savePath, type, currentTransform, childPath, nameCounts , filepath);
             }
         }
 

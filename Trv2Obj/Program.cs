@@ -1527,7 +1527,8 @@ namespace _1S2Obj
 
             if (FacesLen % 3 == 0 && FacesLen >= 6) // 至少兩個三角形
             {
-                int testTriangles = Math.Min(5, FacesLen / 3); // 前 5 個三角形檢測
+                //int testTriangles = Math.Min(5, FacesLen / 3); // 前 5 個三角形檢測
+                int testTriangles = FacesLen / 3; //檢測整個 mesh 的退化比例
                 int degenerateCount = 0;
 
                 for (int i = 0; i < testTriangles * 3; i += 3)
@@ -1540,7 +1541,7 @@ namespace _1S2Obj
                 }
 
                 double degenerateRatio = (double)degenerateCount / testTriangles;
-                if (degenerateRatio < 0.2) // 退化三角形少於 20% 就認為可以用 Triangle List
+                if (degenerateRatio < 0.10) // 退化三角形少於 10% 就認為可以用 Triangle List
                     useTriangleList = true;
             }
 

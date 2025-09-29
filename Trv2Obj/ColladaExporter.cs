@@ -271,8 +271,70 @@ namespace Trv2Obj
                 combined.T[2] = Mt[2] + parent.T[2];
                 return combined;
             }
-
             private static TransformStack BuildLocalFromPart(PartObj obj)
+            {
+                TransformStack result = new TransformStack();
+
+                // 預設單位矩陣
+                result.M = new float[3, 3]
+                {
+                    { 1f, 0f, 0f },
+                    { 0f, 1f, 0f },
+                    { 0f, 0f, 1f }
+                };
+
+                bool hasScaleBase = obj.ScaleBase != null && obj.ScaleBase.Length == 3;
+                bool hasScaleWhat = obj.ScaleWhat != null && obj.ScaleWhat.Length == 3;
+
+                if (hasScaleBase)
+                {
+                    // 用 Vector3.X/Y/Z 填充矩陣
+                    result.M[0, 0] = obj.ScaleBase[0].X;
+                    result.M[0, 1] = obj.ScaleBase[0].Y;
+                    result.M[0, 2] = obj.ScaleBase[0].Z;
+
+                    result.M[1, 0] = obj.ScaleBase[1].X;
+                    result.M[1, 1] = obj.ScaleBase[1].Y;
+                    result.M[1, 2] = obj.ScaleBase[1].Z;
+
+                    result.M[2, 0] = obj.ScaleBase[2].X;
+                    result.M[2, 1] = obj.ScaleBase[2].Y;
+                    result.M[2, 2] = obj.ScaleBase[2].Z;
+
+                    if (hasScaleWhat)
+                    {
+                        // 根據 ScaleWhat 調整
+                        for (int i = 0; i < 3; i++)
+                        {
+                            float s = obj.ScaleWhat[i];
+                            for (int j = 0; j < 3; j++)
+                            {
+                                if (Math.Abs(result.M[i, j]) > 1e-5f)
+                                    result.M[i, j] *= s;
+                            }
+                        }
+                    }
+                }
+                else if (hasScaleWhat)
+                {
+                    // 只有 ScaleWhat 時直接縮放單位矩陣
+                    for (int i = 0; i < 3; i++)
+                        result.M[i, i] = obj.ScaleWhat[i];
+                }
+
+                // 平移
+                if (obj.Coord != null && obj.Coord.Length == 3)
+                {
+                    result.T[0] = obj.Coord[0];
+                    result.T[1] = obj.Coord[1];
+                    result.T[2] = obj.Coord[2];
+                }
+
+                return result;
+            }
+
+
+            private static TransformStack BuildLocalFromPart1(PartObj obj)
             {
                 TransformStack result = new TransformStack();
 

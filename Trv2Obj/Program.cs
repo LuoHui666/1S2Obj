@@ -1042,8 +1042,9 @@ namespace _1S2Obj
                     if (type[0] == 0xBB && type[1] == 0x47)
                     {
                         //f.ReadBytes(0x1A);
-                        id = f.ReadInt16(); //使用已經存在的 AA 47的id 材質 進行複用
-                        //obj.Properties.Add("TextureName", TextureList[id]);
+                        id = f.ReadInt16(); //材質模塊複用id
+                        //obj.Properties.Add("TextureName", TextureList[id]);//給BB 47 材質複用
+                        //先尋找模板id 再通過該模板獲取材質
                         if (TextureList.TryGetValue(id, out string textureName))
                         {
                             obj.Properties.Add("TextureName", textureName);
@@ -1066,14 +1067,22 @@ namespace _1S2Obj
                             type = f.ReadBytes(0x2);
                             if (type[0] == 0xBB && type[1] == 0x27)
                             {
-                                MeshId = f.ReadInt16(); 
+                                MeshId = f.ReadInt16();
+                                obj.Properties.Add("TextureName", TextureList[MeshId]);//給BB 27 材質複用
+                                //給BB 47 材質複用
+                                if (!TextureList.ContainsKey(id) && TextureList.TryGetValue(MeshId, out string textureName))
+                                {
+                                    TextureList.Add(id, textureName);
+                                }
+                                Console.WriteLine($"Copy Texture Id: {id}");
                             }
                             else if (type[0] == 0xAA && type[1] == 0x27)
                             {
                                 MeshId = f.ReadInt16();
                                 var TextureName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //ad_ballon
                                 obj.Properties.Add("TextureName", TextureName);
-                                TextureList.Add(id, TextureName);//BB 47 複用
+                                TextureList[MeshId] = TextureName;//給BB 27 材質複用
+                                TextureList.Add(id, TextureName);//給BB 47 材質複用
 
                                 Console.WriteLine($"TextureName: {TextureName} Id: {id} MeshId: {MeshId} Pos: {f.BaseStream.Position} Value: {null}");
 

@@ -114,7 +114,7 @@ namespace _1S2Obj
             {
                 // 默认测试文件路径
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\track_\beach_R03\skydome.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\track_\village_R08\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\track_\wkc_R03\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\Data\_rhoOut\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\kart_\beatX\model.1s";
                 SavePath = @"C:\Users\Administrator\Desktop\1\";
@@ -1009,7 +1009,7 @@ namespace _1S2Obj
                         id = f.ReadInt16();
                         f.ReadBytes(0xF);
                     }
-                    Console.WriteLine($"Name: {name} id: {id} Pos: {f.BaseStream.Position} Value: 0xF");
+                    Console.WriteLine($"Name1: {name} id: {id} Pos: {f.BaseStream.Position} Value: 0xF");
                 }
                 if (f.ReadBoolean()) // 4
                 {
@@ -1024,7 +1024,7 @@ namespace _1S2Obj
                         //AA 47 45 06 39 32
                         f.ReadBytes(0x4);
                         id = f.ReadInt16();
-                        Console.WriteLine($"Name: {name} id: {id} Pos: {f.BaseStream.Position} Value: {BitConverter.ToString(f.ReadBytes(0x4))}");
+                        Console.WriteLine($"Name2: {name} id: {id} Pos: {f.BaseStream.Position} Value: {BitConverter.ToString(f.ReadBytes(0x4))}");
                     }
                 }
                 if (f.ReadBoolean()) // 5
@@ -1058,7 +1058,7 @@ namespace _1S2Obj
                         f.ReadBytes(0x4);
                         id = f.ReadInt16();
 
-                        Console.WriteLine($"Name: {name} id: {id} Pos: {f.BaseStream.Position} Value: {BitConverter.ToString(f.ReadBytes(0x4))}");
+                        Console.WriteLine($"Name3: {name} id: {id} Pos: {f.BaseStream.Position} Value: {BitConverter.ToString(f.ReadBytes(0x4))}");
 
                         //有5個bool 並且到00 00 80 3F 結束
                         if (f.ReadBoolean()) //7.0
@@ -1088,9 +1088,10 @@ namespace _1S2Obj
 
                             }
                             //01 00 00 00 01 00 00 00 02 00 00 00 02 00 00 00 02 00 00 00 01 00 00 00 00 00 00 00 00 00 00 80 3F
+                            //03 00 00 00 01 00 00 00 02 00 00 00 02 00 00 00 02 00 00 00 01 00 00 00
                             //01 00 00 00 03 00 00 00 02 00 00 00 02 00 00 00 02 00 00 00 01 00 00 00 01 AA 47 2B 06 FF 2F 01 01
                             byte[] MeshValue = f.ReadBytes(0x18);
-                            Console.WriteLine($"MeshName: {name} Id: {id} MeshId: {MeshId} Pos: {f.BaseStream.Position} Value: {BitConverter.ToString(MeshValue)}");
+                            Console.WriteLine($"MeshName1: {name} Id: {id} MeshId: {MeshId} Pos: {f.BaseStream.Position} Value: {BitConverter.ToString(MeshValue)}");
 
                         }
                         if (f.ReadBoolean()) //7.1
@@ -1108,15 +1109,26 @@ namespace _1S2Obj
                             else if (type[0] == 0xAA && type[1] == 0x27)
                             {
                                 MeshId = f.ReadInt16();
-                                f.ReadInt32();//03 00 00 00 / 00 00 00 00
-                                int count = f.ReadInt32();
-                                f.ReadBytes(0x20);//好像是固定的 有一些地圖是下面的???
-                                //for (int i = 0; i < count; i++)
-                                //{
-                                //    f.ReadBytes(0x8);
-                                //}
+                                switch (f.ReadInt32()) //03 00 00 00 / 00 00 00 00
+                                {
+                                    case 3:
+                                        int count = f.ReadInt32();
+                                        for (int i = 0; i < count; i++)
+                                        {
+                                            f.ReadBytes(0x8);
+                                        }
+                                        break;
+                                    case 0:
+                                        f.ReadInt32();
+                                        f.ReadBytes(0x20);
+                                        break;
+                                    default:
+                                        Console.WriteLine("!!! new case??");
+                                        f.ReadBytes(0x20);
+                                        break;
+                                }
                             }
-                            Console.WriteLine($"MeshName: {name} Id: {id} MeshId: {MeshId} Value: {null}");
+                            Console.WriteLine($"MeshName2: {name} Id: {id} MeshId: {MeshId} Pos: {f.BaseStream.Position}");
                         }
                         if (f.ReadBoolean()) //7.2
                         {
@@ -1133,11 +1145,23 @@ namespace _1S2Obj
                             else if (type[0] == 0xAA && type[1] == 0x27)
                             {
                                 MeshId = f.ReadInt16();
-                                f.ReadInt32();//03 00 00 00 / 00 00 00 00
-                                int count = f.ReadInt32();
-                                for (int i = 0; i < count; i++)
+                                switch (f.ReadInt32()) //03 00 00 00 / 00 00 00 00
                                 {
-                                    f.ReadBytes(0x8);
+                                    case 3:
+                                        int count = f.ReadInt32();
+                                        for (int i = 0; i < count; i++)
+                                        {
+                                            f.ReadBytes(0x8);
+                                        }
+                                        break;
+                                    case 0:
+                                        f.ReadInt32();
+                                        f.ReadBytes(0x20);
+                                        break;
+                                    default:
+                                        Console.WriteLine("!!! new case??");
+                                        f.ReadBytes(0x20);
+                                        break;
                                 }
                             }
                             else if (type[0] == 0xAA && type[1] == 0x47)
@@ -1149,7 +1173,7 @@ namespace _1S2Obj
                                 Console.WriteLine($"error1");
 
                             }
-                            Console.WriteLine($"MeshName: {name} Id: {id} MeshId: {MeshId} Value: {null}");
+                            Console.WriteLine($"MeshName3: {name} Id: {id} MeshId: {MeshId} Pos: {f.BaseStream.Position}");
                         }
                         if (f.ReadBoolean()) //7.3
                         {
@@ -1166,14 +1190,26 @@ namespace _1S2Obj
                             else if (type[0] == 0xAA && type[1] == 0x27)
                             {
                                 MeshId = f.ReadInt16();
-                                f.ReadInt32();//03 00 00 00 / 00 00 00 00
-                                int count = f.ReadInt32();
-                                for (int i = 0; i < count; i++)
+                                switch (f.ReadInt32()) //03 00 00 00 / 00 00 00 00
                                 {
-                                    f.ReadBytes(0x8);
+                                    case 3:
+                                        int count = f.ReadInt32();
+                                        for (int i = 0; i < count; i++)
+                                        {
+                                            f.ReadBytes(0x8);
+                                        }
+                                        break;
+                                    case 0:
+                                        f.ReadInt32();
+                                        f.ReadBytes(0x20);
+                                        break;
+                                    default:
+                                        Console.WriteLine("!!! new case??");
+                                        f.ReadBytes(0x20);
+                                        break;
                                 }
                             }
-                            Console.WriteLine($"MeshName: {name} Id: {id} MeshId: {MeshId} Value: {null}");
+                            Console.WriteLine($"MeshName4: {name} Id: {id} MeshId: {MeshId} Pos: {f.BaseStream.Position}");
                         }
                         if (f.ReadBoolean()) //7.4
                         {
@@ -1190,14 +1226,26 @@ namespace _1S2Obj
                             else if (type[0] == 0xAA && type[1] == 0x27)
                             {
                                 MeshId = f.ReadInt16();
-                                f.ReadInt32();//03 00 00 00 / 00 00 00 00
-                                int count = f.ReadInt32();
-                                for (int i = 0; i < count; i++)
+                                switch (f.ReadInt32()) //03 00 00 00 / 00 00 00 00
                                 {
-                                    f.ReadBytes(0x8);
+                                    case 3:
+                                        int count = f.ReadInt32();
+                                        for (int i = 0; i < count; i++)
+                                        {
+                                            f.ReadBytes(0x8);
+                                        }
+                                        break;
+                                    case 0:
+                                        f.ReadInt32();
+                                        f.ReadBytes(0x20);
+                                        break;
+                                    default:
+                                        Console.WriteLine("!!! new case??");
+                                        f.ReadBytes(0x20);
+                                        break;
                                 }
                             }
-                            Console.WriteLine($"MeshName: {name} Id: {id} MeshId: {MeshId} Value: {null}");
+                            Console.WriteLine($"MeshName5: {name} Id: {id} MeshId: {MeshId} Pos: {f.BaseStream.Position}");
 
                         }
                         if (f.ReadBoolean()) //7.5
@@ -1215,20 +1263,41 @@ namespace _1S2Obj
                             else if (type[0] == 0xAA && type[1] == 0x27)
                             {
                                 MeshId = f.ReadInt16();
-                                f.ReadInt32();//03 00 00 00 / 00 00 00 00
-                                int count = f.ReadInt32();
-                                for (int i = 0; i < count; i++)
+                                switch (f.ReadInt32()) //03 00 00 00 / 00 00 00 00
                                 {
-                                    f.ReadBytes(0x8);
+                                    case 3:
+                                        int count = f.ReadInt32();
+                                        for (int i = 0; i < count; i++)
+                                        {
+                                            f.ReadBytes(0x8);
+                                        }
+                                        break;
+                                    case 0:
+                                        f.ReadInt32();
+                                        f.ReadBytes(0x20);
+                                        break;
+                                    default:
+                                        Console.WriteLine("!!! new case??");
+                                        f.ReadBytes(0x20);
+                                        break;
                                 }
                             }
-                            Console.WriteLine($"MeshName: {name} Id: {id} MeshId: {MeshId} Value: {null}");
+                            Console.WriteLine($"MeshName6: {name} Id: {id} MeshId: {MeshId} Value: {null}");
                         }
-                        //00 00 80 3F 結尾
+                        //00 00 80 3F /00 00 00 3F結尾 / 00 00 00 00??
                         type = f.ReadBytes(0x4);
-                        if (type[0] == 0x0 && type[1] == 0x0 && type[2] == 0x80 && type[3] == 0x3F)
+                        if (type[0] == 0x0 && type[1] == 0x0 && type[3] == 0x3F)
                         {
 
+                        }
+                        else if (type[0] == 0x0 && type[1] == 0x0 && type[2] == 0x0 && type[3] == 0x0)
+                        {
+                            //type = f.ReadBytes(0x3);
+                            //if (type[0] == 0x1 && type[1] == 0xAA && type[2] == 0x47)
+                            //{
+
+                            //}
+                            Console.WriteLine($"   00 00 80 3F / 00 00 00 3F / 00 00 00 00????");
                         }
                         else
                         {
@@ -1308,18 +1377,33 @@ namespace _1S2Obj
                         {
                             Console.WriteLine($"wtf3Name: {name} Id: {id} Value: {null} Pos:{f.BaseStream.Position}");
                         }
-                        //基本確定結尾 8字節
-                        //00 00 00 00 00 00 00 00
-                        //00 00 00 00 00 00 FA 45
-                        f.ReadBytes(0x8);
                     }
                     else
                     {
                         //基本確定結尾 8字節
                         //00 00 00 00 00 00 00 00
                         //00 00 00 00 00 00 FA 45
-                        f.ReadBytes(0x8);
+                        //f.ReadBytes(0x8);
                     }
+                }
+                //基本確定結尾 8字節
+                //00 00 00 00 00 00 00 00
+                //00 00 00 00 00 00 FA 45
+                if (f.ReadInt16() != 0)
+                {
+                    Console.WriteLine("!!?? new case??");
+                }
+                //f.ReadBytes(0x6);
+                if (f.ReadBoolean())
+                {
+                    //AA 47 DC 04 E9 1D
+                    f.ReadBytes(0x6);
+                    id = f.ReadInt16();
+                    f.ReadBytes(0xA);//04 00 00 00 00 00 00 00 00 00
+                }
+                else
+                {
+                    f.ReadBytes(0x5);//04 00 00 00 00 00 00
                 }
 
                 //-----------------------------------------解析結束 已經到達AA 27 模型

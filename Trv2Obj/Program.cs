@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -39,8 +40,6 @@ namespace _1S2Obj
         public string Desc { get; set; }
         public List<PropertyNode> Children { get; set; } = new List<PropertyNode>();
     }
-
-
     public class PartObj
     {
         public string Name { get; set; }
@@ -99,6 +98,7 @@ namespace _1S2Obj
 
     public class ImportKart
     {
+        public static Dictionary<int, string> TextureList = new Dictionary<int, string>();
         public static void Main(string[] args)
         {
             Console.Title = "1S to Obj By LuoHui v1.2.3";
@@ -1035,14 +1035,20 @@ namespace _1S2Obj
                 {
                     Console.WriteLine("DEBUG_4");
                 }
-                if (f.ReadBoolean()) // 7
+
+                if (f.ReadBoolean()) // 7 材質相關
                 {
                     byte[] type = f.ReadBytes(0x2);
                     if (type[0] == 0xBB && type[1] == 0x47)
                     {
                         //f.ReadBytes(0x1A);
-                        MeshId = f.ReadInt16();
-                        Console.WriteLine($"MeshName: Model MeshId: {MeshId} Value: {BitConverter.ToString(f.ReadBytes(0x8))}");
+                        id = f.ReadInt16(); //使用已經存在的 AA 47的id 材質 進行複用
+                        //obj.Properties.Add("TextureName", TextureList[id]);
+                        if (TextureList.TryGetValue(id, out string textureName))
+                        {
+                            obj.Properties.Add("TextureName", textureName);
+                        }
+                        Console.WriteLine($"Copy Texture Id: {id} Value: {BitConverter.ToString(f.ReadBytes(0x8))}");
                         goto CheckDataEndCode; //直接解析結束
                     }
                     else if (type[0] == 0xAA && type[1] == 0x47)
@@ -1050,6 +1056,7 @@ namespace _1S2Obj
                         //AA 47 96 04 79 1A 7F 03 01 00 00 00 01 BB 27 C8 00 01 00 00 00 01 00 00 00 02 00 00 00 02 00 00 00 02 00 00 00 01 00 00 00
                         f.ReadBytes(0x4);
                         id = f.ReadInt16();
+
                         Console.WriteLine($"Name: {name} id: {id} Pos: {f.BaseStream.Position} Value: {BitConverter.ToString(f.ReadBytes(0x4))}");
 
                         //有5個bool 並且到00 00 80 3F 結束
@@ -1059,13 +1066,15 @@ namespace _1S2Obj
                             type = f.ReadBytes(0x2);
                             if (type[0] == 0xBB && type[1] == 0x27)
                             {
-                                MeshId = f.ReadInt16();
+                                MeshId = f.ReadInt16(); 
                             }
                             else if (type[0] == 0xAA && type[1] == 0x27)
                             {
                                 MeshId = f.ReadInt16();
                                 var TextureName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //ad_ballon
                                 obj.Properties.Add("TextureName", TextureName);
+                                TextureList.Add(id, TextureName);//BB 47 複用
+
                                 Console.WriteLine($"TextureName: {TextureName} Id: {id} MeshId: {MeshId} Pos: {f.BaseStream.Position} Value: {null}");
 
                             }

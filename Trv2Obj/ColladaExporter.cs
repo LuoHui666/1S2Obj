@@ -9,6 +9,7 @@ namespace Trv2Obj
 {
     internal class OBJExporter
     {
+        public static List<string> FileNotFoundList = new List<string>();
         /// <summary>
         /// 导出整个 PartObj 树，每个最终子对象单独 OBJ
         /// </summary>
@@ -22,6 +23,11 @@ namespace Trv2Obj
 
             var nameCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             ExportChildObjRecursive(root, savePath, type, new TransformStack(), SanitizeName(root.Name), nameCounts, filepath);
+
+            foreach (var texName in FileNotFoundList)
+            {
+                Console.WriteLine($"[警告] 貼圖 {texName} 不存在");
+            }
         }
 
         private static void ExportChildObjRecursive(PartObj obj, string savePath, string type, TransformStack parentTransform, string hierarchyPath, Dictionary<string, int> nameCounts,string filepath)
@@ -221,16 +227,15 @@ namespace Trv2Obj
                         }
                         else
                         {
-                            Console.WriteLine($"[警告] 貼圖 {texName} 不存在");
-                            Console.WriteLine();
+                            //Console.WriteLine($"[警告] 貼圖 {texName} 不存在");
+                            //Console.WriteLine();
+                            if (!FileNotFoundList.Contains(texName)) FileNotFoundList.Add($"{obj.Name}:{texName}");
                         }
                     }
 
                 }
-
                 Console.WriteLine($"Exported OBJ: {objFile}");
             }
-
             // 递归导出子对象
             foreach (var child in obj.Child)
             {

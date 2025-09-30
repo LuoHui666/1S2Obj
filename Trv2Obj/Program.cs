@@ -98,7 +98,7 @@ namespace _1S2Obj
         public static Dictionary<int, (List<float[]> Vertices, List<float[]> Normals, List<float[]> Uvs, List<int[]> Indices)> ModelList= new Dictionary<int, (List<float[]>, List<float[]>, List<float[]>, List<int[]>)>();
         public static void Main(string[] args)
         {
-            Console.Title = "1S to Obj By LuoHui v1.2.3";
+            Console.Title = "1S to Obj By LuoHui v1.3.0";
             Console.OutputEncoding = Encoding.UTF8;
 
             string filepath = "",SavePath = "";
@@ -111,7 +111,7 @@ namespace _1S2Obj
             {
                 // 默认测试文件路径
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\track_\beach_R03\skydome.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\track_\world_R06\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\track_\northeu_R01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\Data\_rhoOut\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\kart_\beatX\model.1s";
                 SavePath = @"C:\Users\Administrator\Desktop\1\";
@@ -573,6 +573,40 @@ namespace _1S2Obj
                     {
                         Console.WriteLine($"track動畫 未開發解析: {flag[0]:X2} {flag[1]:X2} {flag[2]:X2} {flag[3]:X2} {flag[4]:X2} {flag[5]:X2} at position {f.BaseStream.Position - 6}");
                         break;
+                        var id = f.ReadInt16();
+                        string name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //RoadObj01
+
+                        f.ReadBoolean();
+                        f.ReadBoolean();
+                        var count1 = f.ReadInt32();
+                        for (int j = 0; j < count1; j++)
+                        {
+                            name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //end2
+                            var count2 = f.ReadInt32();
+                            for (int l = 0; l < count2; l++)
+                            {
+                                //CA BC 34 44 00 00 AA 42 FF 3F AC 43
+                                //C5 BC 34 44 00 00 0C 42 FF 3F AC 43
+                                //C5 BC 34 44 00 00 0C 42 FE 3F B6 43
+                                //A3 05 99 43 08 24 EF 42 F6 28 4D 42
+                                //6B E1 90 43 6C AD 17 43 F6 28 4D 42
+                                //A3 05 99 43 08 24 EF 42 F6 28 7D 42
+                                //6B E1 90 43 6C AD 17 43 F6 28 7D 42
+                                f.ReadBytes(0xC);
+                            }
+                            //02 00 00 00 00 00 01 00 03 00 00 00 03 00 02 00 00 00 00 00 00 00 00 00 02 00 00 00
+                            //02 00 00 00 00 00 01 00 03 00 00 00 03 00 02 00 00 00 00 00 00 00 00 00 04 00 00 00
+                            f.ReadBytes(0x18);
+                            var count3 = f.ReadInt32();
+                            for (int m = 0; m < count3; m++)
+                            {
+                                //F1 20 A3 43 00 01 16 43 F6 28 51 42 2B 51 64 3F 78 94 E7 3E 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F
+                                //13 E0 A3 43 E4 C2 16 43 F6 28 51 42 2A 4E 64 3F 52 A0 E7 3E 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F
+                                f.ReadBytes(0x24);
+                            }
+
+                        }
+
                     }
                     else
                     {

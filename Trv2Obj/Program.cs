@@ -51,7 +51,6 @@ namespace _1S2Obj
         
         // Kart格式使用的属性
         public Vector3[] ScaleBase { get; set; }
-        public float[] ScaleWhat { get; set; }
         
         // Character格式使用的属性
         public float[] Scale { get; set; }      // Character格式的简单缩放
@@ -79,7 +78,6 @@ namespace _1S2Obj
             
             // Kart格式默认值
             ScaleBase = new Vector3[] { new Vector3(1, 0, 0), new Vector3(0, 1, 0), new Vector3(0, 0, 1) };
-            ScaleWhat = new float[3] { 1, 1, 1 };
             
             // Character格式默认值
             Scale = new float[3] { 1, 1, 1 };
@@ -748,7 +746,7 @@ namespace _1S2Obj
                 Vector3 scaleZ = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
                 obj.ScaleBase = new Vector3[] { scaleX, scaleY, scaleZ };
                 obj.Coord = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
-                obj.ScaleWhat = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+                obj.Scale = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
                 obj.Bbmin = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
                 obj.Bbmax = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
 
@@ -1061,7 +1059,7 @@ namespace _1S2Obj
             obj.Name = name;
             obj.ScaleBase = new Vector3[] { scaleX, scaleY, scaleZ };
             obj.Coord = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
-            obj.ScaleWhat = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+            obj.Scale = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
             obj.Bbmin = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
             obj.Bbmax = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
             f.ReadBytes(0x21);
@@ -1085,7 +1083,7 @@ namespace _1S2Obj
             obj.Name = name;
             obj.ScaleBase = new Vector3[] { scaleX, scaleY, scaleZ };
             obj.Coord = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
-            obj.ScaleWhat = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+            obj.Scale = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
             obj.Bbmin = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
             obj.Bbmax = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
 
@@ -1967,7 +1965,7 @@ namespace _1S2Obj
                 Vector3 scaleZ = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
                 obj.ScaleBase = new Vector3[] { scaleX, scaleY, scaleZ };
                 obj.Coord = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
-                obj.ScaleWhat = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+                obj.Scale = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
                 obj.Bbmin = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
                 obj.Bbmax = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
                 f.ReadBytes(0x32); // 跳过50字节
@@ -2216,7 +2214,7 @@ namespace _1S2Obj
                     writer.WriteLine($"# 法线数量: {obj.Normals.Count}");
                     writer.WriteLine($"# 面数量: {obj.Indices.Count}");
                     writer.WriteLine($"# 原始位置: ({obj.Coord[0]:F6}, {obj.Coord[1]:F6}, {obj.Coord[2]:F6})");
-                    writer.WriteLine($"# 原始缩放: ({obj.ScaleWhat[0]:F6}, {obj.ScaleWhat[1]:F6}, {obj.ScaleWhat[2]:F6})");
+                    writer.WriteLine($"# 原始缩放: ({obj.Scale[0]:F6}, {obj.Scale[1]:F6}, {obj.Scale[2]:F6})");
                     writer.WriteLine($"mtllib {mtlFilename}");
                     writer.WriteLine();
 
@@ -2409,7 +2407,7 @@ namespace _1S2Obj
             writer.WriteLine($"# ===== 空对象: {obj.Name} =====");
             writer.WriteLine($"# 类型: 空对象 - 显示为小立方体");
             writer.WriteLine($"# 位置: ({obj.Coord[0]:F6}, {obj.Coord[1]:F6}, {obj.Coord[2]:F6})");
-            writer.WriteLine($"# 缩放: ({obj.ScaleWhat[0]:F6}, {obj.ScaleWhat[1]:F6}, {obj.ScaleWhat[2]:F6})");
+            writer.WriteLine($"# 缩放: ({obj.Scale[0]:F6}, {obj.Scale[1]:F6}, {obj.Scale[2]:F6})");
             writer.WriteLine();
 
             // 创建对象的组和对象
@@ -2536,9 +2534,9 @@ namespace _1S2Obj
                 float newZ = vertex[0] * obj.ScaleBase[2].X + vertex[1] * obj.ScaleBase[2].Y + vertex[2] * obj.ScaleBase[2].Z;
 
                 // 2. 应用缩放因子
-                x = newX * obj.ScaleWhat[0];
-                y = newY * obj.ScaleWhat[1];
-                z = newZ * obj.ScaleWhat[2];
+                x = newX * obj.Scale[0];
+                y = newY * obj.Scale[1];
+                z = newZ * obj.Scale[2];
 
                 // 3. 应用位置偏移
                 x += obj.Coord[0];
@@ -2548,11 +2546,11 @@ namespace _1S2Obj
             else
             {
                 // 回退到简单的缩放和位移
-                if (obj.ScaleWhat != null && obj.ScaleWhat.Length == 3)
+                if (obj.Scale != null && obj.Scale.Length == 3)
                 {
-                    x *= obj.ScaleWhat[0];
-                    y *= obj.ScaleWhat[1];
-                    z *= obj.ScaleWhat[2];
+                    x *= obj.Scale[0];
+                    y *= obj.Scale[1];
+                    z *= obj.Scale[2];
                 }
                 
                 if (obj.Coord != null && obj.Coord.Length == 3)
@@ -2637,9 +2635,9 @@ namespace _1S2Obj
                 float newY = x * parentObj.ScaleBase[1].X + y * parentObj.ScaleBase[1].Y + z * parentObj.ScaleBase[1].Z;
                 float newZ = x * parentObj.ScaleBase[2].X + y * parentObj.ScaleBase[2].Y + z * parentObj.ScaleBase[2].Z;
 
-                x = newX * parentObj.ScaleWhat[0];
-                y = newY * parentObj.ScaleWhat[1];
-                z = newZ * parentObj.ScaleWhat[2];
+                x = newX * parentObj.Scale[0];
+                y = newY * parentObj.Scale[1];
+                z = newZ * parentObj.Scale[2];
 
                 x += parentObj.Coord[0];
                 y += parentObj.Coord[1];
@@ -2648,11 +2646,11 @@ namespace _1S2Obj
             else
             {
                 // 回退处理
-                if (parentObj.ScaleWhat != null && parentObj.ScaleWhat.Length == 3)
+                if (parentObj.Scale != null && parentObj.Scale.Length == 3)
                 {
-                    x *= parentObj.ScaleWhat[0];
-                    y *= parentObj.ScaleWhat[1];
-                    z *= parentObj.ScaleWhat[2];
+                    x *= parentObj.Scale[0];
+                    y *= parentObj.Scale[1];
+                    z *= parentObj.Scale[2];
                 }
                 
                 if (parentObj.Coord != null && parentObj.Coord.Length == 3)
@@ -2732,7 +2730,7 @@ namespace _1S2Obj
             PrintFloatArray("Coord", obj.Coord, depth + 1);
 
             PrintVector3Array("ScaleBase", obj.ScaleBase, depth + 1);
-            PrintFloatArray("ScaleWhat", obj.ScaleWhat, depth + 1);
+            PrintFloatArray("ScaleWhat", obj.Scale, depth + 1);
             PrintFloatArray("Scale", obj.Scale, depth + 1);
             PrintFloatArray("Rotation", obj.Rotation, depth + 1);
             PrintFloatArray("ScaleBefore", obj.ScaleBefore, depth + 1);

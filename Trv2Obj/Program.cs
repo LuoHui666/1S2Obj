@@ -111,7 +111,7 @@ namespace _1S2Obj
             {
                 // 默认测试文件路径
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\track_\beach_R03\skydome.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\track_\northeu_R01\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\track_\wkc_D01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\Data\_rhoOut\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\kart_\beatX\model.1s";
                 SavePath = @"C:\Users\Administrator\Desktop\1\";
@@ -144,9 +144,7 @@ namespace _1S2Obj
                     //ReadKart(filepath);
                     break;
             }
-            
-            Console.WriteLine("处理完成！");
-
+            Console.WriteLine("開始合併obj");
             MergeExportedObjs(SavePath,$"{SavePath}test.mtl","test",1);
 
         }
@@ -531,16 +529,21 @@ namespace _1S2Obj
             {
                 List<PartObj> objs = new List<PartObj>(); //轉成共享函數 方便查找id
                 f.BaseStream.Seek(0xC, SeekOrigin.Begin); //head
-                if (true)
+                if (Path.GetFileNameWithoutExtension(filepath) == "track")
                 {
                     //f.ReadBytes(0x48); // 基本固定的組名
                     //AA 47 3C 03 07 0E Dummy
                     f.ReadBytes(0x6);
                     objs.Add(ReadDummy(f, false));
                 }
+                else if (Path.GetFileNameWithoutExtension(filepath) == "skydome")
+                {
+                    f.BaseStream.Seek(0x18, SeekOrigin.Current); //test skydome
+                }
                 else
                 {
-                    f.BaseStream.Seek(0x18, SeekOrigin.Current); //test sky
+                    Console.WriteLine($"wtf file?? {filepath}");
+                    return;
                 }
 
                 int numOfObjs = f.ReadInt32();
@@ -619,7 +622,7 @@ namespace _1S2Obj
                 //{
                 //    WriteObj(obj, false, filepath, SavePath, "Track");
                 //}
-                //ObjPrinter.PrintObjTree(objs);
+                ObjPrinter.PrintObjTree(objs);
 
 
                 // 遍历列表，导出每个 PartObj 的最底层子对象（Track 使用 swapYZ=true）

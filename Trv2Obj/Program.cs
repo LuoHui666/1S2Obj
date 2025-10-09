@@ -96,7 +96,7 @@ namespace _1S2Obj
         public static Dictionary<int, (List<float[]> Vertices, List<float[]> Normals, List<float[]> Uvs, List<int[]> Indices)> ModelList= new Dictionary<int, (List<float[]>, List<float[]>, List<float[]>, List<int[]>)>();
         public static void Main(string[] args)
         {
-            Console.Title = "1S to Obj By LuoHui v1.3.0";
+            Console.Title = "1S to Obj By LuoHui v1.3.1";
             Console.OutputEncoding = Encoding.UTF8;
 
             string filepath = "",SavePath = "";
@@ -109,7 +109,7 @@ namespace _1S2Obj
             {
                 // 默认测试文件路径
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\track_\beach_R03\skydome.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\track_\wkc_D01\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\track_\northeu_R01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\Data\_rhoOut\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\kart_\beatX\model.1s";
                 SavePath = @"C:\Users\Administrator\Desktop\1\";
@@ -620,7 +620,7 @@ namespace _1S2Obj
                 //{
                 //    WriteObj(obj, false, filepath, SavePath, "Track");
                 //}
-                ObjPrinter.PrintObjTree(objs);
+                //ObjPrinter.PrintObjTree(objs);
 
 
                 // 遍历列表，导出每个 PartObj 的最底层子对象（Track 使用 swapYZ=true）
@@ -2730,7 +2730,6 @@ namespace _1S2Obj
             PrintFloatArray("Coord", obj.Coord, depth + 1);
 
             PrintVector3Array("ScaleBase", obj.ScaleBase, depth + 1);
-            PrintFloatArray("ScaleWhat", obj.Scale, depth + 1);
             PrintFloatArray("Scale", obj.Scale, depth + 1);
             PrintFloatArray("Rotation", obj.Rotation, depth + 1);
             PrintFloatArray("ScaleBefore", obj.ScaleBefore, depth + 1);

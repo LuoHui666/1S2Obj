@@ -94,7 +94,7 @@ namespace Trv2Obj
                     Console.WriteLine($"       M=[[{currentTransform.M[0, 0]:F6},{currentTransform.M[0, 1]:F6},{currentTransform.M[0, 2]:F6}],[{currentTransform.M[1, 0]:F6},{currentTransform.M[1, 1]:F6},{currentTransform.M[1, 2]:F6}],[{currentTransform.M[2, 0]:F6},{currentTransform.M[2, 1]:F6},{currentTransform.M[2, 2]:F6}]] T=[{currentTransform.T[0]:F6},{currentTransform.T[1]:F6},{currentTransform.T[2]:F6}] det={det:F6}");
                     if (obj.Scale != null && obj.Scale.Length == 3)
                     {
-                        Console.WriteLine($"       ScaleWhat=[{obj.Scale[0]:F6},{obj.Scale[1]:F6},{obj.Scale[2]:F6}] Coord=[{(obj.Coord == null ? 0 : obj.Coord[0]):F6},{(obj.Coord == null ? 0 : obj.Coord[1]):F6},{(obj.Coord == null ? 0 : obj.Coord[2]):F6}]");
+                        Console.WriteLine($"       Scale=[{obj.Scale[0]:F6},{obj.Scale[1]:F6},{obj.Scale[2]:F6}] Coord=[{(obj.Coord == null ? 0 : obj.Coord[0]):F6},{(obj.Coord == null ? 0 : obj.Coord[1]):F6},{(obj.Coord == null ? 0 : obj.Coord[2]):F6}]");
                     }
                     if (obj.ScaleBase != null && obj.ScaleBase.Length == 3)
                     {
@@ -249,7 +249,7 @@ namespace Trv2Obj
             Console.WriteLine($"\n[DEBUG] ───────────── 進入節點 {obj.Name} ─────────────");
             Console.WriteLine($"[DEBUG] 路徑: {hierarchyPath}");
             Console.WriteLine($"[DEBUG] Coord=({(obj.Coord == null ? "null" : string.Join(",", obj.Coord))})");
-            Console.WriteLine($"[DEBUG] ScaleWhat=({(obj.Scale == null ? "null" : string.Join(",", obj.Scale))})");
+            Console.WriteLine($"[DEBUG] Scale=({(obj.Scale == null ? "null" : string.Join(",", obj.Scale))})");
 
             // 累积变换
             TransformStack currentTransform = TransformStack.Combine(parentTransform, obj);
@@ -445,23 +445,34 @@ namespace Trv2Obj
                     result.M[2, 1] = obj.ScaleBase[2].Y;
                     result.M[2, 2] = obj.ScaleBase[2].Z;
 
+                    //問題核心在於 ScaleBase 與 Scale 的疊加順序 和 非正交矩陣沒有正確分解縮放
+                    //if (hasScale)
+                    //{
+                    //    // 根據 Scale 調整
+                    //    for (int i = 0; i < 3; i++)
+                    //    {
+                    //        float s = obj.Scale[i];
+                    //        for (int j = 0; j < 3; j++)
+                    //        {
+                    //            if (Math.Abs(result.M[i, j]) > 1e-5f)
+                    //                result.M[i, j] *= s;
+                    //        }
+                    //    }
+                    //}
                     if (hasScale)
                     {
-                        // 根據 ScaleWhat 調整
-                        for (int i = 0; i < 3; i++)
+                        float[,] scaleM = new float[3, 3]
                         {
-                            float s = obj.Scale[i];
-                            for (int j = 0; j < 3; j++)
-                            {
-                                if (Math.Abs(result.M[i, j]) > 1e-5f)
-                                    result.M[i, j] *= s;
-                            }
-                        }
+                            { obj.Scale[0], 0f, 0f },
+                            { 0f, obj.Scale[1], 0f },
+                            { 0f, 0f, obj.Scale[2] }
+                        };
+                        result.M = Multiply(result.M, scaleM);
                     }
                 }
                 else if (hasScale)
                 {
-                    // 只有 ScaleWhat 時直接縮放單位矩陣
+                    // 只有 Scale 時直接縮放單位矩陣
                     for (int i = 0; i < 3; i++)
                         result.M[i, i] = obj.Scale[i];
                 }

@@ -155,6 +155,11 @@ namespace Trv2Obj
                                 else
                                     writer.Write($" {vi}/{uvi}");
                             }
+                            else if (obj.Uvs.Count == 0)
+                            {
+                                //Console.WriteLine(obj.Name);
+                                writer.Write($" {vi}");
+                            }
                             else
                             {
                                 if (ni > 0)
@@ -243,148 +248,7 @@ namespace Trv2Obj
                 ExportChildObjRecursive(child, savePath, type, currentTransform, childPath, nameCounts , filepath);
             }
         }
-        private static void ExportChildObjRecursive2(PartObj obj, string savePath, string type, TransformStack parentTransform, string hierarchyPath, Dictionary<string, int> nameCounts, string filepath)
-        {
-            // 調試：顯示進入此層的節點
-            Console.WriteLine($"\n[DEBUG] ───────────── 進入節點 {obj.Name} ─────────────");
-            Console.WriteLine($"[DEBUG] 路徑: {hierarchyPath}");
-            Console.WriteLine($"[DEBUG] Coord=({(obj.Coord == null ? "null" : string.Join(",", obj.Coord))})");
-            Console.WriteLine($"[DEBUG] Scale=({(obj.Scale == null ? "null" : string.Join(",", obj.Scale))})");
-
-            // 累积变换
-            TransformStack currentTransform = TransformStack.Combine(parentTransform, obj);
-            float det = TransformStack.Determinant(currentTransform.M);
-            Console.WriteLine($"[DEBUG] 矩阵行列式 det={det:F6}");
-
-            // 輸出矩陣內容
-            Console.WriteLine("[DEBUG] 矩陣 M:");
-            for (int r = 0; r < 3; r++)
-            {
-                Console.WriteLine($"         [{currentTransform.M[r, 0]:F6}, {currentTransform.M[r, 1]:F6}, {currentTransform.M[r, 2]:F6}]");
-            }
-            Console.WriteLine($"[DEBUG] 平移 T=({currentTransform.T[0]:F6},{currentTransform.T[1]:F6},{currentTransform.T[2]:F6})");
-
-            if (Math.Abs(det) < 1e-4)
-                Console.WriteLine("[警告] 行列式過小，可能存在軸縮放或矩陣退化問題！");
-            if (det < 0)
-                Console.WriteLine("[警告] 負行列式，物件可能鏡像或反轉！");
-
-            bool isLeaf = obj.Child == null || obj.Child.Count == 0;
-            if (isLeaf && obj.Vertices != null && obj.Vertices.Count > 0)
-            {
-                string baseName = BuildExportBaseName(type, hierarchyPath);
-                string uniqueBase = baseName;
-                if (nameCounts.TryGetValue(baseName, out int count))
-                {
-                    count++;
-                    nameCounts[baseName] = count;
-                    uniqueBase = $"{baseName}__{count}";
-                }
-                else
-                {
-                    nameCounts[baseName] = 1;
-                }
-
-                string objFile = Path.Combine(savePath, $"{uniqueBase}.obj");
-                string mtlFile = Path.Combine(savePath, $"{uniqueBase}.mtl");
-
-                int vCount = obj.Vertices.Count;
-                var transformed = new float[vCount][];
-                for (int i = 0; i < vCount; i++)
-                {
-                    float[] tv = currentTransform.ApplyToVertex(obj.Vertices[i]);
-                    transformed[i] = tv;
-                }
-
-                // 包圍盒
-                float[] bbmin = { float.PositiveInfinity, float.PositiveInfinity, float.PositiveInfinity };
-                float[] bbmax = { float.NegativeInfinity, float.NegativeInfinity, float.NegativeInfinity };
-                foreach (var tv in transformed)
-                {
-                    for (int j = 0; j < 3; j++)
-                    {
-                        if (tv[j] < bbmin[j]) bbmin[j] = tv[j];
-                        if (tv[j] > bbmax[j]) bbmax[j] = tv[j];
-                    }
-                }
-
-                Console.WriteLine($"[DEBUG] 導出模型: {obj.Name}");
-                Console.WriteLine($"         頂點: {obj.Vertices.Count}");
-                Console.WriteLine($"         UV數: {(obj.Uvs == null ? 0 : obj.Uvs.Count)}");
-                Console.WriteLine($"         包圍盒: Min({bbmin[0]:F3},{bbmin[1]:F3},{bbmin[2]:F3})  Max({bbmax[0]:F3},{bbmax[1]:F3},{bbmax[2]:F3})");
-                Console.WriteLine($"         範圍大小: Δ=({bbmax[0] - bbmin[0]:F3},{bbmax[1] - bbmin[1]:F3},{bbmax[2] - bbmin[2]:F3})");
-
-                // 若檢測到極端壓扁狀況
-                float sx = bbmax[0] - bbmin[0];
-                float sy = bbmax[1] - bbmin[1];
-                float sz = bbmax[2] - bbmin[2];
-                if (Math.Min(Math.Min(sx, sy), sz) < 0.01f)
-                    Console.WriteLine("[警告] 模型包圍盒在某軸極小，可能被壓扁！");
-
-                // ===== 原有 OBJ 寫出部分保留 =====
-                using (StreamWriter writer = new StreamWriter(objFile, false, Encoding.UTF8))
-                {
-                    writer.WriteLine($"# OBJ for {obj.Name} By LuoHui");
-                    writer.WriteLine($"mtllib {Path.GetFileName(mtlFile)}");
-                    writer.WriteLine($"usemtl material_{Regex.Replace(obj.Name, @"[^A-Za-z0-9_]", "_")}");
-                    writer.WriteLine($"g {obj.Name}");
-
-                    foreach (var tv in transformed)
-                        writer.WriteLine($"v {tv[0]:F6} {tv[1]:F6} {tv[2]:F6}");
-
-                    if (obj.Uvs != null)
-                        foreach (var uv in obj.Uvs)
-                            writer.WriteLine($"vt {uv[0]:F6} {uv[1]:F6}");
-
-                    if (obj.Normals != null)
-                        foreach (var n in obj.Normals)
-                        {
-                            float[] tn = currentTransform.ApplyToNormal(n);
-                            writer.WriteLine($"vn {tn[0]:F6} {tn[1]:F6} {tn[2]:F6}");
-                        }
-
-                    for (int i = 0; i < obj.Indices.Count; i++)
-                    {
-                        int[] f = obj.Indices[i];
-                        int[] uvf = obj.Uvindices != null && obj.Uvindices.Count > i ? obj.Uvindices[i] : null;
-                        writer.Write("f");
-                        for (int j = 0; j < f.Length; j++)
-                        {
-                            int vi = f[j];
-                            int uvi = uvf != null ? uvf[j] + 1 : 0;
-                            int ni = (obj.Normals != null && obj.Normals.Count > 0) ? Math.Min(vi, obj.Normals.Count) : 0;
-
-                            if (uvf != null && uvi > 0)
-                            {
-                                if (ni > 0) writer.Write($" {vi}/{uvi}/{ni}");
-                                else writer.Write($" {vi}/{uvi}");
-                            }
-                            else
-                            {
-                                if (ni > 0) writer.Write($" {vi}//{ni}");
-                                else writer.Write($" {vi}/{vi}");
-                            }
-                        }
-                        writer.WriteLine();
-                    }
-                }
-
-                Console.WriteLine($"[完成] 導出 {objFile}\n");
-            }
-
-            // 遞歸
-            if (obj.Child != null)
-            {
-                foreach (var child in obj.Child)
-                {
-                    string childPath = hierarchyPath + "__" + SanitizeName(child.Name);
-                    ExportChildObjRecursive(child, savePath, type, currentTransform, childPath, nameCounts, filepath);
-                }
-            }
-        }
-
         #region TransformStack
-
         /// <summary>
         /// 用于累积父子对象的变换（3x3 线性矩阵 + 平移）
         /// </summary>
@@ -445,20 +309,6 @@ namespace Trv2Obj
                     result.M[2, 1] = obj.ScaleBase[2].Y;
                     result.M[2, 2] = obj.ScaleBase[2].Z;
 
-                    //問題核心在於 ScaleBase 與 Scale 的疊加順序 和 非正交矩陣沒有正確分解縮放
-                    //if (hasScale)
-                    //{
-                    //    // 根據 Scale 調整
-                    //    for (int i = 0; i < 3; i++)
-                    //    {
-                    //        float s = obj.Scale[i];
-                    //        for (int j = 0; j < 3; j++)
-                    //        {
-                    //            if (Math.Abs(result.M[i, j]) > 1e-5f)
-                    //                result.M[i, j] *= s;
-                    //        }
-                    //    }
-                    //}
                     if (hasScale)
                     {
                         float[,] scaleM = new float[3, 3]

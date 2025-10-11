@@ -109,7 +109,7 @@ namespace _1S2Obj
             {
                 // 默认测试文件路径
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\track_\beach_R03\skydome.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\track_\northeu_R01\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\track_\abyss_S01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\Data\_rhoOut\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\kart_\beatX\model.1s";
                 SavePath = @"C:\Users\Administrator\Desktop\1\";
@@ -143,7 +143,7 @@ namespace _1S2Obj
                     break;
             }
             Console.WriteLine("開始合併obj");
-            MergeExportedObjs(SavePath,$"{SavePath}test.mtl","test",1);
+            MergeExportedObjs(SavePath,$"{SavePath}1merge.mtl", "1merge", 1);
 
         }
         public static void MergeExportedObjs(string objFolder = ".", string outputMtl = "", string ansiName = "", int objCount = 1)
@@ -160,7 +160,7 @@ namespace _1S2Obj
             // 第一步：收集所有顶点、UV和组信息
             foreach (var file in objFiles)
             {
-                var lines = File.ReadAllLines(file, Encoding.Default);
+                var lines = File.ReadAllLines(file, Encoding.UTF8);
 
                 var vertices = new List<string>();
                 var uvs = new List<string>();
@@ -322,7 +322,7 @@ namespace _1S2Obj
                 }
 
                 // 写入文件
-                using (var writer = new StreamWriter(outputObj, false, Encoding.Default))
+                using (var writer = new StreamWriter(outputObj, false, Encoding.UTF8))
                 {
                     writer.WriteLine("#Export kartrider.1s to obj By LuoHui");
                     foreach (var line in mergedLines)
@@ -757,7 +757,8 @@ namespace _1S2Obj
                     f.ReadBytes(0x21);
                     f.ReadInt16();//01 00 id?
 
-                    if (f.ReadBoolean()) //1
+                    bool is1 = f.ReadBoolean();
+                    if (is1) //1
                     {
                         f.ReadBytes(0x6);//AA 47 2A 05 4B 22
                         id = f.ReadInt16();
@@ -766,7 +767,8 @@ namespace _1S2Obj
                         byte[] value = f.ReadBytes(0x20);
                         Console.WriteLine($"組參數1.1: {name} id: {id} Value: {BitConverter.ToString(value)} Pos: {f.BaseStream.Position}");
                     }
-                    if (f.ReadBoolean()) //2
+                    bool is2 = f.ReadBoolean();
+                    if (is2) //2
                     {
                         f.ReadBytes(0x2);//AA 27
                         id = f.ReadInt16();
@@ -896,7 +898,8 @@ namespace _1S2Obj
                         Console.WriteLine($"組參數4.1: {name} Id: {id} Value: {count} Pos: {f.BaseStream.Position}");
                     }
 
-                    if (is3)
+                    //if (is3)
+                    if (is1)
                     {
                         //00 00 00 00 00 00 00 00 00 00 00 00 35 05 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
                         //00 00 00 00 9C 47 00 00 00 00 00 00 9C 47 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
@@ -904,7 +907,13 @@ namespace _1S2Obj
                         //DC 02 00 00 00 00 00 00 DD 02 00 00 00 00 00 00 DD 02 00 00 00 00 00 00
                         //00 00 00 00 40 03 00 00 00 00 00 00 41 03 00 00 00 00 00 00 41 03 00 00
                         //00 00 00 00 40 03 00 00 00 00 00 00 41 03 00 00 00 00 00 00 41 03 00 00 00 00 00
+                        //00 00 00 00 21 16 00 00 00 00 00 00 22 16 00 00 00 00 00 00 00 00 00 00 00 00 00
+                        //00 00 00 00 04 0D 00 00 00 00 00 00 05 0D 00 00 00 00 00 00 05 0D 00 00 00 00 00
+                        //00 00 00 00 A0 0F 00 00 00 00 00 00 A0 0F 00 00 00 00 00 00 A0 0F 00 00 00 00 00
+                        //00 00 00 00 19 41 00 00 00 00 00 00 1A 41 00 00 00 00 00 00 1A 41 00 00 00 00 00
+                        //00 00 00 00 00 00 00 00 00 00 00 00 81 22 00 00 00 00 00 00 00 00 00 00 00 00 00
                         f.ReadBytes(0x1B); //unknow
+                        Console.WriteLine($"組參數0x1B: {name} Id: {id} Value: {null} Pos: {f.BaseStream.Position}");
                     }
 
 
@@ -933,7 +942,11 @@ namespace _1S2Obj
                     }
                     if (f.ReadBoolean()) //10
                     {
-
+                        //AA 47 DC 04 E9 1D
+                        f.ReadBytes(0x6);
+                        id = f.ReadInt16();
+                        var value = f.ReadBytes(0x5); //04 00 00 00 00
+                        Console.WriteLine($"組參數10.1: {name} Id: {id} Value: {BitConverter.ToString(value)} Pos: {f.BaseStream.Position}");
                     }
                     if (f.ReadBoolean()) //11
                     {
@@ -973,70 +986,83 @@ namespace _1S2Obj
                     //00 00 00 00 09 1A 00 00 00 00 00 00 0A 1A 00 00 00 00 00 00 0A 1A 00 00 00 00 00 00 00 00 00 00 00 00
                     //00 00 00 00 00 00 00 00 00 00 00 00 2A 68 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
                     //00 00 80 BF 1D 85 39 34 24 9C 80 32 2E BD BB 33 2C A7 13 3F D0 20 51 BF 28 D3 20 B4 D0 20 51 BF 2C A7 13 BF 00 80 A5 BC 00 02 C7 BE 00 1C CE BF 01 00 80 3F 00 00 80 3F 00 00 80 3F 99 76 96 7E
-                    var check = f.ReadBytes(0xC);
 
-                    if (check[0] != 0x0 && check[1] != 0x0)
+                    //通過匹配下一組頭部來判斷是否到達結尾
+                    var check = f.ReadBytes(0x5C);
+                    f.BaseStream.Seek(-0x5C, SeekOrigin.Current);
+                    //結尾特征00 00 00 00 00 EE E3 6C
+                    if (check[86] == 0x0 && check[87] == 0x0 && check[88] == 0x0 && check[89] == 0xEE && check[90] == 0xE3 && check[91] == 0x6C)
                     {
-                        if (check[0] == 0xAA && check[1] == 0x47)
-                        {
-                            f.BaseStream.Seek(-0xC, SeekOrigin.Current);
-                            break;
-                        }
-                        else
-                        {
-                            //f.BaseStream.Seek(-0xB, SeekOrigin.Current);
-
-                            f.BaseStream.Seek(-0xC, SeekOrigin.Current);
-                            break;
-                        }
-                    }
-                    else if (check[0] == 0x0 && check[1] == 0x0 && check[2] == 0x80 && check[3] != 0x0)
-                    {
-                        f.BaseStream.Seek(-0xC, SeekOrigin.Current);
-                        break;
-                    }
-                    else if (check[0] == 0x0 && check[1] == 0x0 && check[5] != 0x0 && check[6] != 0x0 && check[7] == 0x0 && check[8] == 0x0)
-                    {
-                        //Console.WriteLine($"!!!debug4: {string.Join(" ", check.Select(b => b.ToString("X2")))} Pos: {f.BaseStream.Position - 0xC}");
-                        f.BaseStream.Seek(0xE, SeekOrigin.Current);
-                    }
-                    else if (check[0] == 0x0 && check[1] == 0x0 && check[2] == 0xAA && check[3] == 0x47)
-                    {
-                        f.BaseStream.Seek(-0xA, SeekOrigin.Current);
-                        break;
-                    }
-                    else if (check[4] == 0xAA && check[5] == 0x47 && check[6] == 0x49 && check[7] == 0x02 && check[8] == 0xDE && check[9] == 0x07) //AA 47 49 02 DE 07 動畫track特權
-                    {
-                        f.BaseStream.Seek(-0xC, SeekOrigin.Current);
+                        //Console.WriteLine($"特征正確,解析完美");
                         break;
                     }
                     else
                     {
-                        uint raw = BitConverter.ToUInt32(check, 0);
-                        float ff = BitConverter.ToSingle(check, 0);
-                        // --- IEEE754 位層級檢查 ---
-                        // exponent == 0 -> zero 或 subnormal（我們視為不正常）
-                        // exponent == 255 -> Inf / NaN（不正常）
-                        int exponent = (int)((raw >> 23) & 0xFF);
-
-                        bool isInfOrNaN = (exponent == 0xFF);
-                        bool isZeroOrSubnormal = (exponent == 0); // 包含 0.0 與 subnormal
-                        bool outOfRange = Math.Abs(ff) < 1e-6f || Math.Abs(ff) > 1e7f;
-                        bool outOfExpectedRange = (ff < -1.0f || ff > 1.0f);
-
-                        // 最終判斷條件：若有任何不正常情形，就當作不正常（走 if 分支）
-                        if (isZeroOrSubnormal || isInfOrNaN || outOfRange || outOfExpectedRange)
+                        //細分檢查
+                        check = f.ReadBytes(0xC);
+                        if (check[0] != 0x0 && check[1] != 0x0)
                         {
-                            //不正常
-                            Console.WriteLine($"!!!debug3: {string.Join(" ", check.Select(b => b.ToString("X2")))} Pos: {f.BaseStream.Position - 0xC}");
-                            f.BaseStream.Seek(-0xB, SeekOrigin.Current);
+                            if (check[0] == 0xAA && check[1] == 0x47)
+                            {
+                                f.BaseStream.Seek(-0xC, SeekOrigin.Current);
+                                break;
+                            }
+                            else
+                            {
+                                //f.BaseStream.Seek(-0xB, SeekOrigin.Current);
+
+                                f.BaseStream.Seek(-0xC, SeekOrigin.Current);
+                                break;
+                            }
+                        }
+                        else if (check[0] == 0x0 && check[1] == 0x0 && check[2] == 0x80 && check[3] != 0x0)
+                        {
+                            f.BaseStream.Seek(-0xC, SeekOrigin.Current);
+                            break;
+                        }
+                        else if (check[0] == 0x0 && check[1] == 0x0 && check[5] != 0x0 && check[6] != 0x0 && check[7] == 0x0 && check[8] == 0x0)
+                        {
+                            //Console.WriteLine($"!!!debug4: {string.Join(" ", check.Select(b => b.ToString("X2")))} Pos: {f.BaseStream.Position - 0xC}");
+                            f.BaseStream.Seek(0xE, SeekOrigin.Current);
+                        }
+                        else if (check[0] == 0x0 && check[1] == 0x0 && check[2] == 0xAA && check[3] == 0x47)
+                        {
+                            f.BaseStream.Seek(-0xA, SeekOrigin.Current);
+                            break;
+                        }
+                        else if (check[4] == 0xAA && check[5] == 0x47 && check[6] == 0x49 && check[7] == 0x02 && check[8] == 0xDE && check[9] == 0x07) //AA 47 49 02 DE 07 動畫track特權
+                        {
+                            f.BaseStream.Seek(-0xC, SeekOrigin.Current);
+                            break;
                         }
                         else
                         {
-                            //正確的
-                            Console.WriteLine($"!!!debug3.3: {string.Join(" ", check.Select(b => b.ToString("X2")))} Pos: {f.BaseStream.Position - 0xC}");
-                            f.BaseStream.Seek(-0xC, SeekOrigin.Current);
-                            break;
+                            uint raw = BitConverter.ToUInt32(check, 0);
+                            float ff = BitConverter.ToSingle(check, 0);
+                            // --- IEEE754 位層級檢查 ---
+                            // exponent == 0 -> zero 或 subnormal（我們視為不正常）
+                            // exponent == 255 -> Inf / NaN（不正常）
+                            int exponent = (int)((raw >> 23) & 0xFF);
+
+                            bool isInfOrNaN = (exponent == 0xFF);
+                            bool isZeroOrSubnormal = (exponent == 0); // 包含 0.0 與 subnormal
+                            bool outOfRange = Math.Abs(ff) < 1e-6f || Math.Abs(ff) > 1e7f;
+                            bool outOfExpectedRange = (ff < -1.0f || ff > 1.0f);
+
+                            // 最終判斷條件：若有任何不正常情形，就當作不正常（走 if 分支）
+                            if (isZeroOrSubnormal || isInfOrNaN || outOfRange || outOfExpectedRange)
+                            {
+                                //不正常
+                                Console.WriteLine($"!!!debug3: {string.Join(" ", check.Select(b => b.ToString("X2")))} Pos: {f.BaseStream.Position - 0xC}");
+                                f.BaseStream.Seek(-0xB, SeekOrigin.Current);
+                            }
+                            else
+                            {
+                                //正確的
+                                Console.WriteLine($"!!!debug3.3: {string.Join(" ", check.Select(b => b.ToString("X2")))} Pos: {f.BaseStream.Position - 0xC}");
+                                f.BaseStream.Seek(-0xC, SeekOrigin.Current);
+                                break;
+                            }
                         }
                     }
                 }
@@ -1613,7 +1639,6 @@ namespace _1S2Obj
             List<float[]> uvs = new List<float[]>();
             List<int[]> faces = new List<int[]>();
 
-
             //模型點線面
             long lenSeek = f.BaseStream.Position;//模型Vertices開始位置
             int VertLen = f.ReadInt16();//Vertices 數量
@@ -1622,8 +1647,8 @@ namespace _1S2Obj
                 Console.WriteLine($"ERR: VertLen: {VertLen} Pos: {lenSeek}");
             }
 
-            var IsVertice = f.ReadByte(); // 00/01    01 = 有顶点数据
-            if (IsVertice == 1)
+            var HasVertice = f.ReadBoolean();
+            if (HasVertice)
             {
                 for (int i = 0; i < VertLen; i++)
                 {
@@ -1637,8 +1662,8 @@ namespace _1S2Obj
             {
                 Console.WriteLine($"Not Vertice: Index: {lenSeek}");
             }
-            var IsNormals = f.ReadByte(); // 00/01    01 = 有Normals
-            if (IsNormals == 1)
+            var HasNormals = f.ReadBoolean();
+            if (HasNormals)
             {
 
                 for (int i = 0; i < VertLen; i++)
@@ -1648,9 +1673,9 @@ namespace _1S2Obj
             }
 
             long FFSeek = f.BaseStream.Position;//位置
-            byte IsUnknow = f.ReadByte(); // 00/01   01的话跟着 FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+            var IsUnknow = f.ReadBoolean(); // 00/01   01的话跟着 FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
             int FFCount = 0;
-            if (IsUnknow == 1)
+            if (IsUnknow)
             {
                 //br.ReadBytes(0xC * 2); // FF FF FF FF FF FF FF FF FF FF FF FF 不知道有多少组 肯定是C的倍数
                 //暴力跳过
@@ -1663,15 +1688,24 @@ namespace _1S2Obj
                 //不是255的时候跳过 
                 f.ReadBytes(0x1); // 00
             }
-            f.ReadBytes(0x2); // 01 00
-            long uvSeek = f.BaseStream.Position;//位置
-            for (int i = 0; i < VertLen; i++)
+            //f.ReadBytes(0x2); // 01 00
+            var HasUV = f.ReadBoolean();
+            if (HasUV)
             {
-                uvs.Add(new float[] { f.ReadSingle(), 1 - f.ReadSingle() });
+                f.ReadBytes(0x1); // 00
+                long uvSeek = f.BaseStream.Position;//位置
+                for (int i = 0; i < VertLen; i++)
+                {
+                    uvs.Add(new float[] { f.ReadSingle(), 1 - f.ReadSingle() });
+                }
+                f.ReadBytes(1);//unknow 00/01
             }
-            f.ReadBytes(1);//unknow 00/01
-            long facesSeek = f.BaseStream.Position;
+            else
+            {
+                f.ReadBytes(0x2); // 00 00
+            }
 
+            long facesSeek = f.BaseStream.Position;
             short FacesLen = f.ReadInt16();
             if (FacesLen <= 0 || FacesLen > short.MaxValue)
             {

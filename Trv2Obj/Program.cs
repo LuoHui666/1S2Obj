@@ -96,7 +96,7 @@ namespace _1S2Obj
         public static Dictionary<int, (List<float[]> Vertices, List<float[]> Normals, List<float[]> Uvs, List<int[]> Indices)> ModelList= new Dictionary<int, (List<float[]>, List<float[]>, List<float[]>, List<int[]>)>();
         public static void Main(string[] args)
         {
-            Console.Title = "1S to Obj By LuoHui v1.3.1";
+            Console.Title = "1S to Obj By LuoHui v1.3.2";
             Console.OutputEncoding = Encoding.UTF8;
 
             string filepath = "",SavePath = "";
@@ -108,8 +108,7 @@ namespace _1S2Obj
             else
             {
                 // 默认测试文件路径
-                //filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\track_\beach_R03\skydome.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\track_\abyss_S01\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\track_\forest_R04\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\Data\_rhoOut\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\kart_\beatX\model.1s";
                 SavePath = @"C:\Users\Administrator\Desktop\1\";
@@ -132,7 +131,9 @@ namespace _1S2Obj
                     ReadCharacter(filepath, SavePath);
                     break;
                 case FileType.Track:
+                    //支持track + skydome
                     ReadTrack(filepath, SavePath);
+                    ReadTrack(filepath.Replace("track.1s", "skydome.1s"), SavePath);
                     break;
                 case FileType.Unknown:
                     ReadTrack(filepath, SavePath);
@@ -522,6 +523,10 @@ namespace _1S2Obj
         }
         public static void ReadTrack(string filepath, string SavePath)
         {
+            if (!File.Exists(filepath))
+            {
+                Console.WriteLine($"File not found: {filepath}");
+            }
             using (FileStream fs = new FileStream(filepath, FileMode.Open, FileAccess.Read, FileShare.Read))
             using (BinaryReader f = new BinaryReader(fs))
             {
@@ -536,7 +541,7 @@ namespace _1S2Obj
                 }
                 else if (Path.GetFileNameWithoutExtension(filepath) == "skydome")
                 {
-                    f.BaseStream.Seek(0x18, SeekOrigin.Current); //test skydome
+                    f.BaseStream.Seek(0x18, SeekOrigin.Current); //sky
                 }
                 else
                 {
@@ -626,7 +631,7 @@ namespace _1S2Obj
                 // 遍历列表，导出每个 PartObj 的最底层子对象（Track 使用 swapYZ=true）
                 foreach (var obj in objs)
                 {
-                    OBJExporter.ExportEachChildObj(obj, SavePath, "track", filepath);
+                    OBJExporter.ExportEachChildObj(obj, SavePath, Path.GetFileNameWithoutExtension(filepath), filepath);
                 }
 
                 Console.WriteLine($"OBJ: 导出完成！{SavePath}");
@@ -1292,8 +1297,13 @@ namespace _1S2Obj
                                         }
                                         break;
                                     case 0:
-                                        f.ReadInt32();
-                                        f.ReadBytes(0x20);
+                                        count = f.ReadInt32();
+                                        for (int i = 0; i < count; i++)
+                                        {
+                                            //00 00 00 00 00 00 00 00 00 00 00 80 00 00 00 00
+                                            //4D 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+                                            f.ReadBytes(0x10);
+                                        }
                                         break;
                                     default:
                                         Console.WriteLine("!!! new case??");
@@ -1328,8 +1338,13 @@ namespace _1S2Obj
                                         }
                                         break;
                                     case 0:
-                                        f.ReadInt32();
-                                        f.ReadBytes(0x20);
+                                        count = f.ReadInt32();
+                                        for (int i = 0; i < count; i++)
+                                        {
+                                            //00 00 00 00 00 00 00 00 00 00 00 80 00 00 00 00
+                                            //4D 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+                                            f.ReadBytes(0x10);
+                                        }
                                         break;
                                     default:
                                         Console.WriteLine("!!! new case??");
@@ -1373,8 +1388,13 @@ namespace _1S2Obj
                                         }
                                         break;
                                     case 0:
-                                        f.ReadInt32();
-                                        f.ReadBytes(0x20);
+                                        count = f.ReadInt32();
+                                        for (int i = 0; i < count; i++)
+                                        {
+                                            //00 00 00 00 00 00 00 00 00 00 00 80 00 00 00 00
+                                            //4D 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+                                            f.ReadBytes(0x10);
+                                        }
                                         break;
                                     default:
                                         Console.WriteLine("!!! new case??");
@@ -1409,8 +1429,13 @@ namespace _1S2Obj
                                         }
                                         break;
                                     case 0:
-                                        f.ReadInt32();
-                                        f.ReadBytes(0x20);
+                                        count = f.ReadInt32();
+                                        for (int i = 0; i < count; i++)
+                                        {
+                                            //00 00 00 00 00 00 00 00 00 00 00 80 00 00 00 00
+                                            //4D 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+                                            f.ReadBytes(0x10);
+                                        }
                                         break;
                                     default:
                                         Console.WriteLine("!!! new case??");
@@ -1446,8 +1471,13 @@ namespace _1S2Obj
                                         }
                                         break;
                                     case 0:
-                                        f.ReadInt32();
-                                        f.ReadBytes(0x20);
+                                        count = f.ReadInt32();
+                                        for (int i = 0; i < count; i++)
+                                        {
+                                            //00 00 00 00 00 00 00 00 00 00 00 80 00 00 00 00
+                                            //4D 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+                                            f.ReadBytes(0x10);
+                                        }
                                         break;
                                     default:
                                         Console.WriteLine("!!! new case??");
@@ -1580,15 +1610,27 @@ namespace _1S2Obj
                 //f.ReadBytes(0x6);
                 if (f.ReadBoolean())
                 {
-                    //AA 47 DC 04 E9 1D
-                    f.ReadBytes(0x6);
-                    id = f.ReadInt16();
-                    f.ReadBytes(0xA);//04 00 00 00 00 00 00 00 00 00
+                    //AA 47 / BB 47
+                    var check = f.ReadBytes(0x2);
+                    if (check[0] == 0xBB && check[1] == 0x47)
+                    {
+                        id = f.ReadInt16();
+                    }
+                    else if (check[0] == 0xAA && check[1] == 0x47)
+                    {
+                        //AA 47 DC 04 E9 1D
+                        f.ReadBytes(0x4);
+                        id = f.ReadInt16();
+                        f.ReadBytes(0x5);//04 00 00 00 00 00 00 00 00 00
+                    }
+                    else
+                    {
+                        Console.WriteLine($"wtf4Name: {name} Id: {id} Value: {null} Pos:{f.BaseStream.Position}");
+                    }
                 }
-                else
-                {
-                    f.ReadBytes(0x5);//04 00 00 00 00 00 00
-                }
+                //00 00 00 00 00
+                //00 00 00 7A 45
+                f.ReadBytes(0x5);
 
                 //-----------------------------------------解析結束 已經到達AA 27 模型
                 //檢查一下
@@ -1680,13 +1722,16 @@ namespace _1S2Obj
                 //br.ReadBytes(0xC * 2); // FF FF FF FF FF FF FF FF FF FF FF FF 不知道有多少组 肯定是C的倍数
                 //暴力跳过
                 byte CheckNext = f.ReadByte();
-                while (CheckNext == 255)
+                //while (CheckNext == 255)
+                while (CheckNext != 0x1)
                 {
                     ++FFCount;
                     CheckNext = f.ReadByte();
                 }
-                //不是255的时候跳过 
-                f.ReadBytes(0x1); // 00
+                //不是FF的时候 
+                //f.ReadBytes(0x1); // 00
+                f.BaseStream.Seek(-0x1, SeekOrigin.Current);
+                Console.WriteLine("-----Mesh has FF");
             }
             //f.ReadBytes(0x2); // 01 00
             var HasUV = f.ReadBoolean();
@@ -1738,7 +1783,7 @@ namespace _1S2Obj
                 }
 
                 double degenerateRatio = (double)degenerateCount / testTriangles;
-                if (degenerateRatio < 0.10) // 退化三角形少於 10% 就認為可以用 Triangle List
+                if (degenerateRatio < 0.09) // 退化三角形少於 9% 就認為可以用 Triangle List
                     useTriangleList = true;
             }
 
@@ -1817,15 +1862,21 @@ namespace _1S2Obj
             {
                 f.ReadInt32(); // 跳過根節點 padding
             }
-            groupCount = f.ReadInt32();
 
             var node = new PropertyNode { Name = PropertyName, Desc = PropertyDesc };
+            //確定是最終子節點
+            if (PropertyName == "r" || PropertyName == "g" || PropertyName == "b")
+            {
+                return node;
+            }
 
+            groupCount = f.ReadInt32();
             for (int i = 0; i < groupCount; i++)
             {
                 var child = ParseProperty(f);
                 node.Children.Add(child);
             }
+
             if (PropertyName == "road" && groupCount == 0)
             {
                 f.ReadInt32(); // 跳過根節點 padding

@@ -163,7 +163,7 @@ namespace Trv2Obj
                             else
                             {
                                 if (ni > 0)
-                                    writer.Write($" {vi}//{ni}");
+                                    writer.Write($" {vi}/{ni}");
                                 else
                                     writer.Write($" {vi}/{vi}");
                             }
@@ -191,7 +191,7 @@ namespace Trv2Obj
 
                         foreach (var dir in new[] { objDir, themeDir , themeCommonDir })
                         {
-                            foreach (var ext in new[] { ".png", ".dds" })
+                            foreach (var ext in new[] { ".tga", ".png", ".dds" })
                             {
                                 string testPath = Path.Combine(dir, texName + ext);
                                 if (File.Exists(testPath))

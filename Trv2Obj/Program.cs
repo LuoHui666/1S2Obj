@@ -108,7 +108,7 @@ namespace _1S2Obj
             else
             {
                 // 默认测试文件路径
-                filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\track_\forest_R04\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\track_\abyss_R01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\Data\_rhoOut\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\kart_\beatX\model.1s";
                 SavePath = @"C:\Users\Administrator\Desktop\1\";
@@ -144,7 +144,7 @@ namespace _1S2Obj
                     break;
             }
             Console.WriteLine("開始合併obj");
-            MergeExportedObjs(SavePath,$"{SavePath}1merge.mtl", "1merge", 1);
+            MergeExportedObjs(SavePath,$"{SavePath}1merge.mtl", "1merge", 2);
 
         }
         public static void MergeExportedObjs(string objFolder = ".", string outputMtl = "", string ansiName = "", int objCount = 1)
@@ -702,6 +702,13 @@ namespace _1S2Obj
 
                     obj.Child.Add(ReadTrackMesh(f));
                 }
+                //AA 47 42 04 9F 18
+                else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x42 && flag[3] == 0x04 && flag[4] == 0x9F && flag[5] == 0x18)
+                {
+                    Console.WriteLine(" Type: Geom Group"); //動畫組??
+
+                    obj.Child.Add(ReadDummy(f));
+                }
                 else
                 {
                     // 未知对象类型，输出警告信息
@@ -1025,11 +1032,11 @@ namespace _1S2Obj
                             f.BaseStream.Seek(-0xC, SeekOrigin.Current);
                             break;
                         }
-                        else if (check[0] == 0x0 && check[1] == 0x0 && check[5] != 0x0 && check[6] != 0x0 && check[7] == 0x0 && check[8] == 0x0)
-                        {
-                            //Console.WriteLine($"!!!debug4: {string.Join(" ", check.Select(b => b.ToString("X2")))} Pos: {f.BaseStream.Position - 0xC}");
-                            f.BaseStream.Seek(0xE, SeekOrigin.Current);
-                        }
+                        //else if (check[0] == 0x0 && check[1] == 0x0 && check[5] != 0x0 && check[6] != 0x0 && check[7] == 0x0 && check[8] == 0x0)
+                        //{
+                        //    //Console.WriteLine($"!!!debug4: {string.Join(" ", check.Select(b => b.ToString("X2")))} Pos: {f.BaseStream.Position - 0xC}");
+                        //    f.BaseStream.Seek(0xE, SeekOrigin.Current);
+                        //}
                         else if (check[0] == 0x0 && check[1] == 0x0 && check[2] == 0xAA && check[3] == 0x47)
                         {
                             f.BaseStream.Seek(-0xA, SeekOrigin.Current);
@@ -1527,14 +1534,14 @@ namespace _1S2Obj
                         f.ReadBytes(0x6);
                         id = f.ReadInt16();
                         f.ReadBytes(0x20);
-                        Console.WriteLine($"Name: {name} Id: {id} Value: {null} Pos:{f.BaseStream.Position}");
+                        Console.WriteLine($"MeshName8: {name} Id: {id} Value: {null} Pos:{f.BaseStream.Position}");
 
                         //AA 27 / BB 27
                         byte[] check = f.ReadBytes(0x2);
                         if (check[0] == 0xBB && check[1] == 0x27)
                         {
                             MeshId = f.ReadInt16();
-                            Console.WriteLine($"wtf1Name: {name} Id: {MeshId} Value: {null} Pos:{f.BaseStream.Position}");
+                            Console.WriteLine($"MeshName8.BB: {name} Id: {MeshId} Value: {null} Pos:{f.BaseStream.Position}");
                         }
                         else if (check[0] == 0xAA && check[1] == 0x27)
                         {
@@ -1548,7 +1555,7 @@ namespace _1S2Obj
                                 //F2 04 00 00 00 00 80 3F 00 00 00 00 00 00 00 00
                                 f.ReadBytes(0x10);
                             }
-                            Console.WriteLine($"wtf2Name: {name} Id: {MeshId} Value: {count} Pos:{f.BaseStream.Position}");
+                            Console.WriteLine($"MeshName8.AA: {name} Id: {MeshId} Value: {count} Pos:{f.BaseStream.Position}");
                         }
 
                         

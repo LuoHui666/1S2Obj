@@ -108,7 +108,7 @@ namespace _1S2Obj
             else
             {
                 // 默认测试文件路径
-                filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\track_\abyss_R01\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\track_\sword_I02\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\Data\_rhoOut\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\kart_\beatX\model.1s";
                 SavePath = @"C:\Users\Administrator\Desktop\1\";
@@ -144,7 +144,7 @@ namespace _1S2Obj
                     break;
             }
             Console.WriteLine("開始合併obj");
-            MergeExportedObjs(SavePath,$"{SavePath}1merge.mtl", "1merge", 2);
+            MergeExportedObjs(SavePath,$"{SavePath}1merge.mtl", "1merge", 1);
 
         }
         public static void MergeExportedObjs(string objFolder = ".", string outputMtl = "", string ansiName = "", int objCount = 1)
@@ -531,7 +531,11 @@ namespace _1S2Obj
             using (BinaryReader f = new BinaryReader(fs))
             {
                 List<PartObj> objs = new List<PartObj>(); //轉成共享函數 方便查找id
-                f.BaseStream.Seek(0xC, SeekOrigin.Begin); //head
+                //主節點開始
+                f.BaseStream.Seek(0x6, SeekOrigin.Begin); //AA 47 98 05 F9 28 dummy type
+                f.ReadInt16(); //id
+                Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //dummy name
+
                 if (Path.GetFileNameWithoutExtension(filepath) == "track")
                 {
                     //f.ReadBytes(0x48); // 基本固定的組名
@@ -541,7 +545,10 @@ namespace _1S2Obj
                 }
                 else if (Path.GetFileNameWithoutExtension(filepath) == "skydome")
                 {
-                    f.BaseStream.Seek(0x18, SeekOrigin.Current); //sky
+                    //AA 47 3C 03 07 0E Dummy
+                    //f.ReadBytes(0x6);
+                    //f.ReadInt16(); //id
+                    //f.BaseStream.Seek(0x18, SeekOrigin.Current); //sky
                 }
                 else
                 {
@@ -1862,20 +1869,19 @@ namespace _1S2Obj
         {
             string PropertyName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
             string PropertyDesc = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
+            //Console.WriteLine($"Property: {PropertyName} {PropertyDesc}");// debug
 
             int groupCount;
 
-            if (PropertyName == "property" || PropertyName == "course")
-            {
-                f.ReadInt32(); // 跳過根節點 padding
-            }
+            // 包含關鍵字跳過根節點 padding
+            HashSet<string> PropertiesRoot = new HashSet<string>{"property","course",};
+            if (PropertiesRoot.Contains(PropertyName)) f.ReadInt32(); 
 
             var node = new PropertyNode { Name = PropertyName, Desc = PropertyDesc };
-            //確定是最終子節點
-            if (PropertyName == "r" || PropertyName == "g" || PropertyName == "b")
-            {
-                return node;
-            }
+
+            //包含關鍵字跳過最終子節點
+            HashSet<string> PropertiesKid = new HashSet<string>{ "r", "g", "b", "sound", "surface", "dust",};
+            if (PropertiesKid.Contains(PropertyName)) return node;
 
             groupCount = f.ReadInt32();
             for (int i = 0; i < groupCount; i++)

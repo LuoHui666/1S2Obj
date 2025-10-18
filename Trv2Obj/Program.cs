@@ -96,7 +96,7 @@ namespace _1S2Obj
         public static Dictionary<int, (List<float[]> Vertices, List<float[]> Normals, List<float[]> Uvs, List<int[]> Indices)> ModelList= new Dictionary<int, (List<float[]>, List<float[]>, List<float[]>, List<int[]>)>();
         public static void Main(string[] args)
         {
-            Console.Title = "1S to Obj By LuoHui v1.3.3";
+            Console.Title = "1S to Obj By LuoHui v1.3.4";
             Console.OutputEncoding = Encoding.UTF8;
 
             string filepath = "",SavePath = "";
@@ -108,7 +108,7 @@ namespace _1S2Obj
             else
             {
                 // 默认测试文件路径
-                filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\track_\sword_I02\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\track_\china_C01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\Data\_rhoOut\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\kart_\beatX\model.1s";
                 SavePath = @"C:\Users\Administrator\Desktop\1\";
@@ -598,14 +598,14 @@ namespace _1S2Obj
                         //break;
                         var id = f.ReadInt16();
                         string name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //RoadObj01
-                        Console.WriteLine($"track動畫: {name} id: {id}");
+                        string AnimationName = "";
 
                         f.ReadBoolean();
                         f.ReadBoolean();
                         var count1 = f.ReadInt32();
                         for (int j = 0; j < count1; j++)
                         {
-                            name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //end2
+                            AnimationName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //end2 / ed02 / st02
                             var count2 = f.ReadInt32();
                             for (int l = 0; l < count2; l++)
                             {
@@ -639,15 +639,45 @@ namespace _1S2Obj
                                 //13 E0 A3 43 E4 C2 16 43 F6 28 51 42 2A 4E 64 3F 52 A0 E7 3E 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F
                                 f.ReadBytes(0x24);
                             }
-
+                            Console.WriteLine($"track動畫: {name} > \"{AnimationName}\" id: {id} Value: {count1}");
                         }
 
+                    }
+                    //AA 47 CF 02 A8 0A
+                    else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xCF && flag[3] == 0x02 && flag[4] == 0xA8 && flag[5] == 0x0A) //start 全局屬性?
+                    {
+                        Console.WriteLine($"start 全局屬性: {flag[0]:X2} {flag[1]:X2} {flag[2]:X2} {flag[3]:X2} {flag[4]:X2} {flag[5]:X2} at position {f.BaseStream.Position - 6}");
+                        //break;
+                        var id = f.ReadInt16();
+                        string name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //start
+
+                        if (f.ReadBoolean())
+                        {
+                            //AA 27 / BB 27
+                            var check = f.ReadBytes(0x2);
+                            if (check[0] == 0xBB && check[1] == 0x27)
+                            {
+                                id = f.ReadInt16();
+                            }
+                            else if (check[0] == 0xAA && check[1] == 0x27)
+                            {
+                                id = f.ReadInt16();
+                                //string propertyName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //property
+                                //string propertyValue = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //NiOptimizeKeep
+
+                                //00 00 00 00 00 00 00 00 F9 FF FF 3F FE 3F E8 BA 00 00 00 00 FE 3F E8 3A F9 FF FF 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 21 EE 98 44 53 B6 32 44 62 95 49 42 00 00 80 3F 00 00 80 3F 00 00 80 3F
+                                var node = ParseProperty(f);
+                                Console.WriteLine(PrintPropertyTree(node));
+                                //F9 FF FF 3F FE 3F E8 BA 00 00 00 00 FE 3F E8 3A F9 FF FF 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 21 EE 98 44 53 B6 32 44 62 95 49 42 00 00 80 3F 00 00 80 3F 00 00 80 3F
+                                f.ReadBytes(0x3C);
+                            }
+                        }
                     }
                     //AA 47 4C 04 53 19
                     else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x4C && flag[3] == 0x04 && flag[4] == 0x53 && flag[5] == 0x19) //track 全局屬性?
                     {
-                        Console.WriteLine($"track 全局屬性未開發: {flag[0]:X2} {flag[1]:X2} {flag[2]:X2} {flag[3]:X2} {flag[4]:X2} {flag[5]:X2} at position {f.BaseStream.Position - 6}");
-                        break;
+                        Console.WriteLine($"track 全局屬性: {flag[0]:X2} {flag[1]:X2} {flag[2]:X2} {flag[3]:X2} {flag[4]:X2} {flag[5]:X2} at position {f.BaseStream.Position - 6}");
+                        //break;
                         var id = f.ReadInt16();
                         string name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //track
 
@@ -662,7 +692,10 @@ namespace _1S2Obj
                             else if (check[0] == 0xAA && check[1] == 0x27)
                             {
                                 id = f.ReadInt16();
-
+                                //string propertyName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //property
+                                //string propertyValue = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //NiOptimizeKeep
+                                var node = ParseProperty(f);
+                                Console.WriteLine(PrintPropertyTree(node));
                             }
                         }
                     }
@@ -774,31 +807,15 @@ namespace _1S2Obj
                 // Character格式的坐标和变换处理
                 f.ReadBytes(0x20); // 跳过32字节
                 f.ReadBytes(4); // 跳过4字节
-                //Console.WriteLine(f.BaseStream.Position);
 
                 float z = f.ReadSingle();
                 float y = f.ReadSingle() * -1; // Y is inverted
                 float x = 0; // X is always 0
                 f.ReadBytes(4); // 跳过4字节
                 obj.Coord = new float[] { x, y, z };
-
-                    // Scale values (Character格式使用Scale而非ScaleWhat)
-                x = f.ReadSingle();
-                y = f.ReadSingle();
-                z = f.ReadSingle();
-                obj.Scale = new float[] { x, y, z };
-
-                // Bounding box min
-                x = f.ReadSingle();
-                y = f.ReadSingle();
-                z = f.ReadSingle();
-                obj.Bbmin = new float[] { x, y, z };
-
-                // Bounding box max
-                x = f.ReadSingle();
-                y = f.ReadSingle();
-                z = f.ReadSingle();
-                obj.Bbmax = new float[] { x, y, z };
+                obj.Scale = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+                obj.Bbmin = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+                obj.Bbmax = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
 
                 f.ReadBytes(0x2E); // 跳过46字节
             }
@@ -1945,7 +1962,7 @@ namespace _1S2Obj
         {
             string PropertyName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
             string PropertyDesc = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
-            Console.WriteLine($"Property: {PropertyName} / {PropertyDesc}");// debug
+            //Console.WriteLine($"Property: {PropertyName} / {PropertyDesc}");// debug
 
             int groupCount;
 
@@ -1976,31 +1993,39 @@ namespace _1S2Obj
         public static PropertyNode ParseProperty(BinaryReader f)
         {
             //只處理三層屬性的嘗試
-            string PropertyName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //property / course? /branch
+            string PropertyName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //property / branch
             string PropertyDesc = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
             PropertyNode node = new PropertyNode { Name = $"\"{PropertyName}\"", Desc = $"\"{PropertyDesc}\"" };
-            Console.WriteLine($"Property: {node.Name} / {node.Desc}");// debug
+            //Console.WriteLine($"Property: {node.Name} / {node.Desc}");// debug
 
             f.ReadInt32(); //padding?
             int groupCount = f.ReadInt32();
             for (int i = 0; i < groupCount; i++)
             {
-                PropertyName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); // road / sound
+                var pos = f.BaseStream.Position;
+                PropertyName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); // road / sound /course
                 PropertyDesc = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
                 PropertyNode nodefather = new PropertyNode { Name = $"\"{PropertyName}\"", Desc = $"\"{PropertyDesc}\"" };
-                Console.WriteLine($"Property: {nodefather.Name} / {nodefather.Desc}");// debug
-
-                int ChildCount = f.ReadInt32();
-                for (int j = 0; j < ChildCount; j++)
+                //Console.WriteLine($"Property: {nodefather.Name} / {nodefather.Desc}");// debug
+                if (PropertyName == "course")
                 {
-                    PropertyName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); // surface
-                    PropertyDesc = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); // slip
-                    PropertyNode nodechild = new PropertyNode { Name = $"\"{PropertyName}\"", Desc = $"\"{PropertyDesc}\"" };
-                    Console.WriteLine($"Property: {nodechild.Name} / {nodechild.Desc}");// debug
-                    nodefather.Children.Add(nodechild);
+                    f.BaseStream.Seek(pos, SeekOrigin.Begin);
+                    node.Children.Add(ParseProperty(f));
                 }
-                f.ReadInt32(); //padding?
-                node.Children.Add(nodefather);
+                else
+                {
+                    int ChildCount = f.ReadInt32();
+                    for (int j = 0; j < ChildCount; j++)
+                    {
+                        PropertyName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); // surface
+                        PropertyDesc = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); // slip
+                        PropertyNode nodechild = new PropertyNode { Name = $"\"{PropertyName}\"", Desc = $"\"{PropertyDesc}\"" };
+                        //Console.WriteLine($"Property: {nodechild.Name} / {nodechild.Desc}");// debug
+                        nodefather.Children.Add(nodechild);
+                    }
+                    f.ReadInt32(); //padding?
+                    node.Children.Add(nodefather);
+                }
             }
             //f.ReadInt32(); //padding?
 

@@ -706,14 +706,9 @@ namespace _1S2Obj
                         break;
                     }
                 }
-                //foreach (PartObj obj in objs)
-                //{
-                //    WriteObj(obj, false, filepath, SavePath, "Track");
-                //}
+
+
                 //ObjPrinter.PrintObjTree(objs);
-
-
-                // 遍历列表，导出每个 PartObj 的最底层子对象（Track 使用 swapYZ=true）
                 foreach (var obj in objs)
                 {
                     OBJExporter.ExportEachChildObj(obj, SavePath, Path.GetFileNameWithoutExtension(filepath), filepath);

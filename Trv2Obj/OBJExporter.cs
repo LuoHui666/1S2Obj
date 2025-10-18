@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -107,7 +108,14 @@ namespace Trv2Obj
                 {
                     writer.WriteLine($"# OBJ for {obj.Name} By LuoHui");
                     writer.WriteLine($"mtllib {Path.GetFileName(mtlFile)}");
-                    writer.WriteLine($"usemtl material_{Regex.Replace(obj.Name, @"[^A-Za-z0-9_]", "_")}");
+
+                    string objName = obj.Name;
+                    if (Regex.IsMatch(obj.Name, @"[\uAC00-\uD7A3]"))
+                    {
+                        objName = BitConverter.ToString(MD5.Create().ComputeHash(Encoding.UTF8.GetBytes(obj.Name))).Replace("-", "");
+                    }
+
+                    writer.WriteLine($"usemtl material_{objName}");
                     writer.WriteLine($"g {obj.Name}");
 
                     // 写顶点（已应用世界变换）
@@ -175,12 +183,23 @@ namespace Trv2Obj
                 // 简单 MTL 文件
                 using (StreamWriter mtlWriter = new StreamWriter(mtlFile, false, Encoding.UTF8))
                 {
+                    string objName = obj.Name;
+                    if (Regex.IsMatch(obj.Name, @"[\uAC00-\uD7A3]"))
+                    {
+                        objName = BitConverter.ToString(MD5.Create().ComputeHash(Encoding.UTF8.GetBytes(obj.Name))).Replace("-", "");
+                    }
                     //mtlWriter.WriteLine($"# mtl for {obj.Name} By LuoHui");
-                    mtlWriter.WriteLine($"newmtl material_{Regex.Replace(obj.Name, @"[^A-Za-z0-9_]", "_")}");
-                    //mtlWriter.WriteLine("Ka 1.0 1.0 1.0");
-                    //mtlWriter.WriteLine("Kd 1.0 1.0 1.0");
-                    //mtlWriter.WriteLine("Ks 0.0 0.0 0.0");
-                    //mtlWriter.WriteLine("d 1.0");
+                    mtlWriter.WriteLine($"newmtl material_{objName}");
+                    //mtlWriter.WriteLine("Ns 30.0000");
+                    //mtlWriter.WriteLine("Ni 1.5000");
+                    //mtlWriter.WriteLine("d 1.0000");
+                    //mtlWriter.WriteLine("Tr 0.0000");
+                    //mtlWriter.WriteLine("Tf 1.0000 1.0000 1.0000");
+                    //mtlWriter.WriteLine("illum 2");
+                    //mtlWriter.WriteLine("Ka 0.5500 0.5500 0.5500");
+                    //mtlWriter.WriteLine("Kd 0.5500 0.5500 0.5500");
+                    //mtlWriter.WriteLine("Ks 0.0000 0.0000 0.0000");
+                    //mtlWriter.WriteLine("Ke 0.0000 0.0000 0.0000");
                     if (obj.Properties.TryGetValue("TextureName", out var texName))
                     {
                         string objDir = Path.GetDirectoryName(filepath); //先從根目錄尋找貼圖
@@ -228,7 +247,18 @@ namespace Trv2Obj
 
                         if (foundPath != null)
                         {
+                            //如果貼圖路徑有韓文
+                            if (Regex.IsMatch(foundPath, @"[\uAC00-\uD7A3]"))
+                            {
+                                string NewName = BitConverter.ToString(MD5.Create().ComputeHash(Encoding.UTF8.GetBytes(foundPath))).Replace("-", "");
+                                string FileName = Path.GetFileName(foundPath).Replace(Path.GetFileNameWithoutExtension(foundPath), NewName);
+                                File.Copy(foundPath,$"{savePath}/{FileName}",true);
+                                foundPath = $"{savePath}/{FileName}";
+                            }
+                            //mtlWriter.WriteLine($"map_Ka {foundPath}");
                             mtlWriter.WriteLine($"map_Kd {foundPath}");
+                            //mtlWriter.WriteLine($"map_d {foundPath}");
+
                         }
                         else
                         {

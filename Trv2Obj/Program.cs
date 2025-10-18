@@ -96,7 +96,7 @@ namespace _1S2Obj
         public static Dictionary<int, (List<float[]> Vertices, List<float[]> Normals, List<float[]> Uvs, List<int[]> Indices)> ModelList= new Dictionary<int, (List<float[]>, List<float[]>, List<float[]>, List<int[]>)>();
         public static void Main(string[] args)
         {
-            Console.Title = "1S to Obj By LuoHui v1.3.2";
+            Console.Title = "1S to Obj By LuoHui v1.3.3";
             Console.OutputEncoding = Encoding.UTF8;
 
             string filepath = "",SavePath = "";
@@ -581,13 +581,24 @@ namespace _1S2Obj
                     {
                         objs.Add(ReadTrackMesh(f));
                     }
+                    //AA 47 8E 03 40 11
+                    else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x8E && flag[3] == 0x03 && flag[4] == 0x40 && flag[5] == 0x11) //track 有碰撞 ?
+                    {
+                        var id = f.ReadInt16();
+                        //00 00 00 00 00 00 C0 3C 44 FA 3F 1C 44 FD F0 3E 3E 00 01 00 00 00 01 00 00 04 00 00 00
+                        //00 00 00 00 00 38 70 3B 44 07 5C 2F 44 38 F7 48 3E 00 01 00 00 00 01 00 00 04 00 00 00
+                        //00 00 00 00 00 EA 95 02 44 33 12 A0 43 9A 99 99 3E 00 01 00 00 00 01 00 00 04 00 00 00
+                        f.ReadBytes(0x1D);
+
+                    }
                     //AA 47 49 02 DE 07
                     else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x49 && flag[3] == 0x02 && flag[4] == 0xDE && flag[5] == 0x07) //track動畫? start / end / rail
                     {
-                        Console.WriteLine($"track動畫 未開發解析: {flag[0]:X2} {flag[1]:X2} {flag[2]:X2} {flag[3]:X2} {flag[4]:X2} {flag[5]:X2} at position {f.BaseStream.Position - 6}");
-                        break;
+                        //Console.WriteLine($"track動畫 未開發解析: {flag[0]:X2} {flag[1]:X2} {flag[2]:X2} {flag[3]:X2} {flag[4]:X2} {flag[5]:X2} at position {f.BaseStream.Position - 6}");
+                        //break;
                         var id = f.ReadInt16();
                         string name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //RoadObj01
+                        Console.WriteLine($"track動畫: {name} id: {id}");
 
                         f.ReadBoolean();
                         f.ReadBoolean();
@@ -608,11 +619,22 @@ namespace _1S2Obj
                                 f.ReadBytes(0xC);
                             }
                             //02 00 00 00 00 00 01 00 03 00 00 00 03 00 02 00 00 00 00 00 00 00 00 00 02 00 00 00
-                            //02 00 00 00 00 00 01 00 03 00 00 00 03 00 02 00 00 00 00 00 00 00 00 00 04 00 00 00
-                            f.ReadBytes(0x18);
+                            //02 00 00 00 00 00 01 00 03 00 00 00 03 00 02 00 00 00 00 00 02 00 00 00 04 00 06 00 07 00 04 00 07 00 05 00
+                            //02 00 00 00 00 00 01 00 03 00 00 00 03 00 02 00 00 00 00 00 04 00 00 00 04 00 06 00 07 00 04 00 07 00 05 00 08 00 0A 00 0B 00 08 00 0B 00 09 00
+                            //f.ReadBytes(0x18);
+                            f.ReadBytes(0x14);
+                            var count4 = f.ReadInt32();
+                            for (int o = 0; o < count4; o++)
+                            {
+                                f.ReadInt16();
+                                f.ReadInt16();
+                                f.ReadInt16();
+                            }
+
                             var count3 = f.ReadInt32();
                             for (int m = 0; m < count3; m++)
                             {
+                                //00 40 83 44 00 A0 8C 44 00 00 70 43 00 00 80 3F 28 19 C9 36 A2 90 4A B6 A2 90 4A 36 45 51 11 2D 00 00 80 3F
                                 //F1 20 A3 43 00 01 16 43 F6 28 51 42 2B 51 64 3F 78 94 E7 3E 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F
                                 //13 E0 A3 43 E4 C2 16 43 F6 28 51 42 2A 4E 64 3F 52 A0 E7 3E 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F
                                 f.ReadBytes(0x24);
@@ -620,6 +642,29 @@ namespace _1S2Obj
 
                         }
 
+                    }
+                    //AA 47 4C 04 53 19
+                    else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x4C && flag[3] == 0x04 && flag[4] == 0x53 && flag[5] == 0x19) //track 全局屬性?
+                    {
+                        Console.WriteLine($"track 全局屬性未開發: {flag[0]:X2} {flag[1]:X2} {flag[2]:X2} {flag[3]:X2} {flag[4]:X2} {flag[5]:X2} at position {f.BaseStream.Position - 6}");
+                        break;
+                        var id = f.ReadInt16();
+                        string name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //track
+
+                        if (f.ReadBoolean())
+                        {
+                            //AA 27 / BB 27
+                            var check = f.ReadBytes(0x2);
+                            if (check[0] == 0xBB && check[1] == 0x27)
+                            {
+                                id = f.ReadInt16();
+                            }
+                            else if (check[0] == 0xAA && check[1] == 0x27)
+                            {
+                                id = f.ReadInt16();
+
+                            }
+                        }
                     }
                     else
                     {
@@ -774,12 +819,43 @@ namespace _1S2Obj
                 {
                     Console.WriteLine($"開始解析{name}屬性 Pos: {f.BaseStream.Position}");
                     f.ReadBytes(0x21);
-                    f.ReadInt16();//01 00 id?
+                    f.ReadByte();//01
+
+                    if (f.ReadBoolean())//0
+                    {
+                        //AA 47 67 05 0D 25
+                        f.ReadBytes(0x6);
+                        id = f.ReadInt16();
+                        //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 2A 04 00 00
+                        f.ReadBytes(0x20);
+
+                        //AA 27 / BB 27
+                        var check = f.ReadBytes(0x2);
+                        if (check[0] == 0xBB && check[1] == 0x27)
+                        {
+                            id = f.ReadInt16();
+                        }
+                        else if (check[0] == 0xAA && check[1] == 0x27)
+                        {
+                            id = f.ReadInt16();
+                            //03 00 00 00 05 00 00 00 00 00 00 00 01 4D 01 00 00 01 9A 02 00 00 00 E8 03 00 00 00 2A 04 00 00 01
+                            //03 00 00 00 01 00 00 00 00 00 00 00 01
+                            f.ReadInt32();//03 00 00 00
+                            int count = f.ReadInt32();
+                            for (int i = 0; i < count; i++)
+                            {
+                                f.ReadInt32();//E8 03 00 00
+                                f.ReadBoolean();//00 / 01
+                            }
+
+                        }
+                    }
 
                     bool is1 = f.ReadBoolean();
                     if (is1) //1
                     {
-                        f.ReadBytes(0x6);//AA 47 2A 05 4B 22
+                        //AA 47 2A 05 4B 22
+                        f.ReadBytes(0x6);
                         id = f.ReadInt16();
                         //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 D0 07 00 00
                         //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 2A 68 00 00 00
@@ -1865,11 +1941,11 @@ namespace _1S2Obj
             return sb.ToString();
         }
 
-        public static PropertyNode ParseProperty(BinaryReader f)
+        public static PropertyNode ParseProperty1(BinaryReader f)
         {
             string PropertyName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
             string PropertyDesc = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
-            //Console.WriteLine($"Property: {PropertyName} {PropertyDesc}");// debug
+            Console.WriteLine($"Property: {PropertyName} / {PropertyDesc}");// debug
 
             int groupCount;
 
@@ -1894,6 +1970,39 @@ namespace _1S2Obj
             {
                 f.ReadInt32(); // 跳過根節點 padding
             }
+
+            return node;
+        }
+        public static PropertyNode ParseProperty(BinaryReader f)
+        {
+            //只處理三層屬性的嘗試
+            string PropertyName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //property / course? /branch
+            string PropertyDesc = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
+            PropertyNode node = new PropertyNode { Name = $"\"{PropertyName}\"", Desc = $"\"{PropertyDesc}\"" };
+            Console.WriteLine($"Property: {node.Name} / {node.Desc}");// debug
+
+            f.ReadInt32(); //padding?
+            int groupCount = f.ReadInt32();
+            for (int i = 0; i < groupCount; i++)
+            {
+                PropertyName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); // road / sound
+                PropertyDesc = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
+                PropertyNode nodefather = new PropertyNode { Name = $"\"{PropertyName}\"", Desc = $"\"{PropertyDesc}\"" };
+                Console.WriteLine($"Property: {nodefather.Name} / {nodefather.Desc}");// debug
+
+                int ChildCount = f.ReadInt32();
+                for (int j = 0; j < ChildCount; j++)
+                {
+                    PropertyName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); // surface
+                    PropertyDesc = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); // slip
+                    PropertyNode nodechild = new PropertyNode { Name = $"\"{PropertyName}\"", Desc = $"\"{PropertyDesc}\"" };
+                    Console.WriteLine($"Property: {nodechild.Name} / {nodechild.Desc}");// debug
+                    nodefather.Children.Add(nodechild);
+                }
+                f.ReadInt32(); //padding?
+                node.Children.Add(nodefather);
+            }
+            //f.ReadInt32(); //padding?
 
             return node;
         }

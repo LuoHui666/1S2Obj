@@ -108,7 +108,7 @@ namespace _1S2Obj
             else
             {
                 // 默认测试文件路径
-                filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\track_\china_C01\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\track_\village_C114\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\Data\_rhoOut\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\kart_\beatX\model.1s";
                 SavePath = @"C:\Users\Administrator\Desktop\1\";
@@ -621,8 +621,10 @@ namespace _1S2Obj
                             //02 00 00 00 00 00 01 00 03 00 00 00 03 00 02 00 00 00 00 00 00 00 00 00 02 00 00 00
                             //02 00 00 00 00 00 01 00 03 00 00 00 03 00 02 00 00 00 00 00 02 00 00 00 04 00 06 00 07 00 04 00 07 00 05 00
                             //02 00 00 00 00 00 01 00 03 00 00 00 03 00 02 00 00 00 00 00 04 00 00 00 04 00 06 00 07 00 04 00 07 00 05 00 08 00 0A 00 0B 00 08 00 0B 00 09 00
+                            //02 00 00 00 00 00 01 00 03 00 00 00 03 00 02 00 0C 00 00 00 65 00 76 00 65 00 6E 00 74 00 3A 00 64 00 65 00 76 00 69 00 6C 00 30 00 00 00 00 00
                             //f.ReadBytes(0x18);
-                            f.ReadBytes(0x14);
+                            f.ReadBytes(0x10);
+                            string EventName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //event:devil0
                             var count4 = f.ReadInt32();
                             for (int o = 0; o < count4; o++)
                             {
@@ -639,14 +641,14 @@ namespace _1S2Obj
                                 //13 E0 A3 43 E4 C2 16 43 F6 28 51 42 2A 4E 64 3F 52 A0 E7 3E 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F
                                 f.ReadBytes(0x24);
                             }
-                            Console.WriteLine($"track動畫: {name} > \"{AnimationName}\" id: {id} Value: {count1}");
+                            Console.WriteLine($"type: track動畫: {name} > \"{AnimationName}\" > \"{EventName}\" id: {id} Value: {count1} Pos: {f.BaseStream.Position}");
                         }
 
                     }
                     //AA 47 CF 02 A8 0A
                     else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xCF && flag[3] == 0x02 && flag[4] == 0xA8 && flag[5] == 0x0A) //start 全局屬性?
                     {
-                        Console.WriteLine($"start 全局屬性: {flag[0]:X2} {flag[1]:X2} {flag[2]:X2} {flag[3]:X2} {flag[4]:X2} {flag[5]:X2} at position {f.BaseStream.Position - 6}");
+                        Console.WriteLine($"type: start 全局屬性: {flag[0]:X2} {flag[1]:X2} {flag[2]:X2} {flag[3]:X2} {flag[4]:X2} {flag[5]:X2} at position {f.BaseStream.Position - 6}");
                         //break;
                         var id = f.ReadInt16();
                         string name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //start

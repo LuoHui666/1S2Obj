@@ -108,7 +108,7 @@ namespace _1S2Obj
             else
             {
                 // 默认测试文件路径
-                filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\track_\village_C114\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart\Data\track\china_R09\skydome.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\Data\_rhoOut\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\kart_\beatX\model.1s";
                 SavePath = @"C:\Users\Administrator\Desktop\1\";
@@ -521,6 +521,391 @@ namespace _1S2Obj
                 }
             }
         }
+        //public static PartObj Read1s(BinaryReader f) //嘗試重構 並支持遞歸
+        //{
+        //    var FlagPos = f.BaseStream.Position;
+        //    short id = 0;
+        //    var numberOfChild = FlagPos == 0 ? 1:f.ReadInt16(); //01 00
+        //    var unknow = FlagPos == 0 ? 1 : f.ReadInt16(); //unknow
+        //    PartObj obj = new PartObj();
+        //    for (int z = 0; z < numberOfChild; z++)
+        //    {
+        //        var TypeFlag = f.ReadBytes(6); //AA 47 類型分類
+        //        switch (TypeFlag)
+        //        {
+        //            case byte[] t when t.SequenceEqual(new byte[] { 0xAA, 0x47, 0x3C, 0x03, 0x07, 0x0E }): // AA 47 3C 03 07 0E Dummy
+        //                id = f.ReadInt16();
+        //                //obj.Properties.Add("id", id.ToString());
+        //                obj.Name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
+        //                obj.Child.Add(Read1s(f));
+
+        //                string name = obj.Name;
+        //                Vector3 scaleX = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
+        //                Vector3 scaleY = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
+        //                Vector3 scaleZ = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
+        //                obj.ScaleBase = new Vector3[] { scaleX, scaleY, scaleZ };
+        //                obj.Coord = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+        //                obj.Scale = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+        //                obj.Bbmin = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+        //                obj.Bbmax = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+
+        //                //嘗試解析
+        //                if (true)
+        //                {
+        //                    Console.WriteLine($"開始解析{name}屬性 Pos: {f.BaseStream.Position}");
+        //                    f.ReadBytes(0x21);
+        //                    f.ReadByte();//01
+
+        //                    if (f.ReadBoolean())//0
+        //                    {
+        //                        //AA 47 67 05 0D 25
+        //                        f.ReadBytes(0x6);
+        //                        id = f.ReadInt16();
+        //                        //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 2A 04 00 00
+        //                        f.ReadBytes(0x20);
+
+        //                        //AA 27 / BB 27
+        //                        var check = f.ReadBytes(0x2);
+        //                        if (check[0] == 0xBB && check[1] == 0x27)
+        //                        {
+        //                            id = f.ReadInt16();
+        //                        }
+        //                        else if (check[0] == 0xAA && check[1] == 0x27)
+        //                        {
+        //                            id = f.ReadInt16();
+        //                            //03 00 00 00 05 00 00 00 00 00 00 00 01 4D 01 00 00 01 9A 02 00 00 00 E8 03 00 00 00 2A 04 00 00 01
+        //                            //03 00 00 00 01 00 00 00 00 00 00 00 01
+        //                            f.ReadInt32();//03 00 00 00
+        //                            int count = f.ReadInt32();
+        //                            for (int i = 0; i < count; i++)
+        //                            {
+        //                                f.ReadInt32();//E8 03 00 00
+        //                                f.ReadBoolean();//00 / 01
+        //                            }
+
+        //                        }
+        //                    }
+
+        //                    bool is1 = f.ReadBoolean();
+        //                    if (is1) //1
+        //                    {
+        //                        //AA 47 2A 05 4B 22
+        //                        f.ReadBytes(0x6);
+        //                        id = f.ReadInt16();
+        //                        //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 D0 07 00 00
+        //                        //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 2A 68 00 00 00
+        //                        byte[] value = f.ReadBytes(0x20);
+        //                        Console.WriteLine($"組參數1.1: {name} id: {id} Value: {BitConverter.ToString(value)} Pos: {f.BaseStream.Position}");
+        //                    }
+        //                    bool is2 = f.ReadBoolean();
+        //                    if (is2) //2
+        //                    {
+        //                        f.ReadBytes(0x2);//AA 27
+        //                        id = f.ReadInt16();
+        //                        //01 00 00 00 03 00 00 00 00 00 00 00 13 72 94 43 02 91 A4 42 12 C2 B6 41 E8 03 00 00 13 72 94 43 02 91 A4 42 41 FF BA 41 D0 07 00 00 13 72 94 43 02 91 A4 42 12 C2 B6 41 00 00 00 00 00 00 D0 07 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+        //                        //01 00 00 00 02 00 00 00 00 00 00 00 00 80 6B 40 00 00 3D 3C C0 0F 9E 41 09 1A 00 00 00 80 6B 40 00 00 3D 3C C0 0F 9E 41
+        //                        var type = f.ReadInt32();//01 00 00 00 / 00 00 00 00
+        //                        var count = f.ReadInt32();
+        //                        switch (type)
+        //                        {
+        //                            case 1:
+        //                                for (int i = 0; i < count; i++)
+        //                                {
+        //                                    //00 00 00 00 13 72 94 43 02 91 A4 42 12 C2 B6 41
+        //                                    //00 00 00 00 CC A0 D3 C2 25 99 5F C2 80 1C 5A 40
+        //                                    //D0 07 00 00 13 72 94 43 02 91 A4 42 12 C2 B6 41
+        //                                    //00 00 00 00 00 80 6B 40 00 00 3D 3C C0 0F 9E 41
+        //                                    //09 1A 00 00 00 80 6B 40 00 00 3D 3C C0 0F 9E 41
+        //                                    f.ReadBytes(0x10);
+        //                                }
+        //                                break;
+        //                            case 0:
+        //                                for (int i = 0; i < count; i++)
+        //                                {
+        //                                    //00 00 00 00 54 74 86 B3 52 4F 2F BE 48 FF 21 40 00 00 00 80 00 00 00 80 00 00 00 80 00 00 00 00 00 00 00 00 00 00 00 00
+        //                                    //9A 02 00 00 54 74 86 B3 52 4F 2F BE 48 FF 21 40 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+        //                                    //35 05 00 00 54 74 86 B3 52 4F 2F BE 48 FF 21 40 00 00 00 80 00 00 00 80 00 00 00 80 00 00 00 00 00 00 00 00 00 00 00 00
+        //                                    f.ReadBytes(0x28);
+        //                                }
+        //                                break;
+        //                            default:
+        //                                Console.WriteLine("!!! case error!!");
+        //                                break;
+        //                        }
+
+        //                        Console.WriteLine($"組參數2.1: {name} Id: {id} Value: {count} Pos: {f.BaseStream.Position}");
+        //                    }
+
+        //                    // 7個bool?
+        //                    bool is3 = f.ReadBoolean();
+        //                    if (is3) //3
+        //                    {
+        //                        f.ReadBytes(0x2);//AA 27
+        //                        id = f.ReadInt16();
+        //                        //04 00 00 00 02 00 00 00 00 00 00 00 08 00 00 00 3D 00 00 00 47 00 00 00 FF FF FF FF 00 00 00 00 04 00 00 00 00 00 00 00 E1 0F C9 3F 00 00 00 80 00 00 00 00 0A 1A 00 00 E1 0F C9 3F 00 00 00 80 00 00 00 00 15 34 00 00 E1 0F C9 3F 00 00 00 80 00 00 00 00 2A 68 00 00 E1 0F C9 3F 00 00 00 80 00 00 00 00 00 00 00 00 04 00 00 00 00 00 00 00 FE FF 7F 33 00 00 00 00 00 00 00 00 0A 1A 00 00 FE FF 7F 33 00 00 00 80 2D E5 90 B4 15 34 00 00 B8 C5 61 B4 2D E5 90 B4 00 00 00 00 2A 68 00 00 B8 C5 61 B4 00 00 00 80 00 00 00 00 00 00 00 00 04 00 00 00 00 00 00 00 4A 7B FB 40 00 00 00 80 59 09 C9 3F 0A 1A 00 00 9E DF 16 41 59 09 C9 3F 08 13 C9 3F 15 34 00 00 98 01 30 41 08 13 C9 3F 44 0E 49 40 2A 68 00 00 90 45 62 41 44 0E 49 40 00 00 00 80 00 00 00 00 00 00 00 00 00 00 00 00 00 2A 68 00 00 00 00 00 00 00 00 00 00 00 00
+        //                        //04 00 00 00 02 00 00 00 00 00 00 00 3F 00 00 00 00 00 00 00 4E 00 6F 00 64 00 65 00 00 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 6C 09 C9 40 0A 1A 00 00 DA 0F C9 40 6C 09 C9 40 00 00 00 80 00 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 00 00 00 00 0A 1A 00 00 00 00 00 00 00 00 00 80 00 00 00 00 00 00 00 00 02 00 00 00 00 00 00 00 A1 A5 4E 40 00 00 00 80 00 00 00 00 0A 1A 00 00 A1 A5 4E 40 00 00 00 80 00 00 00 00
+        //                        //04 00 00 00 02 00 00 00 00 00 00 00 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 00 00 00 00
+        //                        //01 00 00 00 D1 00 00 00 00 00 00 00 2E E5 71 3F 63 69 05 3D A6 28 CB 3D 67 D9 9E BE 21 00 00 00
+        //                        int type = f.ReadInt32();
+        //                        switch (type)
+        //                        {
+        //                            case 4:
+        //                                {
+        //                                    f.ReadBytes(0x8); //02 00 00 00 00 00 00 00
+        //                                    string word = Encoding.Unicode.GetString(f.ReadBytes(0x10)).Replace("\0", "");
+        //                                    f.ReadBytes(0x4);// 00 00 00 00
+        //                                    var count = f.ReadInt32();
+        //                                    for (int i = 0; i < count; i++)
+        //                                    {
+        //                                        f.ReadBytes(0x10);
+        //                                    }
+        //                                    Console.WriteLine($"組參數3.4.1: {name} Id: {id} Value: {count} Pos: {f.BaseStream.Position}");
+        //                                    f.ReadBytes(0x4);// 00 00 00 00
+        //                                    count = f.ReadInt32();
+        //                                    for (int i = 0; i < count; i++)
+        //                                    {
+        //                                        f.ReadBytes(0x10);
+        //                                    }
+        //                                    Console.WriteLine($"組參數3.4.2: {name} Id: {id} Value: {count} Pos: {f.BaseStream.Position}");
+        //                                    f.ReadBytes(0x4);// 00 00 00 00
+        //                                    count = f.ReadInt32();
+        //                                    for (int i = 0; i < count; i++)
+        //                                    {
+        //                                        f.ReadBytes(0x10);
+        //                                    }
+        //                                    Console.WriteLine($"組參數3.4.3: {name} Id: {id} Value: {count} Pos: {f.BaseStream.Position}");
+        //                                    break;
+        //                                }
+        //                            case 1:
+        //                                {
+        //                                    var count = f.ReadInt32();
+        //                                    for (int i = 0; i < count; i++)
+        //                                    {
+        //                                        f.ReadBytes(0x14);
+        //                                    }
+        //                                    Console.WriteLine($"組參數3.1.1: {name} Id: {id} Value: {count} Pos: {f.BaseStream.Position}");
+        //                                    break;
+        //                                }
+        //                            default:
+        //                                Console.WriteLine("!!!組參數?: case error!");
+        //                                break;
+        //                        }
+
+        //                    }
+
+        //                    if (f.ReadBoolean()) //4
+        //                    {
+        //                        f.ReadBytes(0x2);//AA 27
+        //                        id = f.ReadInt16();
+        //                        var type = f.ReadInt32();// 00 00 00 00
+        //                        var count = f.ReadInt32();
+        //                        switch (type)
+        //                        {
+        //                            case 1:
+        //                                for (int i = 0; i < count; i++)
+        //                                {
+        //                                    //00 00 00 00 13 72 94 43 02 91 A4 42 12 C2 B6 41
+        //                                    //00 00 00 00 CC A0 D3 C2 25 99 5F C2 80 1C 5A 40
+        //                                    //D0 07 00 00 13 72 94 43 02 91 A4 42 12 C2 B6 41
+        //                                    //00 00 00 00 00 80 6B 40 00 00 3D 3C C0 0F 9E 41
+        //                                    //09 1A 00 00 00 80 6B 40 00 00 3D 3C C0 0F 9E 41
+        //                                    f.ReadBytes(0x10);
+        //                                }
+        //                                break;
+        //                            case 0:
+        //                                for (int i = 0; i < count; i++)
+        //                                {
+        //                                    //00 00 00 00 54 74 86 B3 52 4F 2F BE 48 FF 21 40 00 00 00 80 00 00 00 80 00 00 00 80 00 00 00 00 00 00 00 00 00 00 00 00
+        //                                    //9A 02 00 00 54 74 86 B3 52 4F 2F BE 48 FF 21 40 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+        //                                    //35 05 00 00 54 74 86 B3 52 4F 2F BE 48 FF 21 40 00 00 00 80 00 00 00 80 00 00 00 80 00 00 00 00 00 00 00 00 00 00 00 00
+        //                                    f.ReadBytes(0x28);
+        //                                }
+        //                                break;
+        //                            default:
+        //                                Console.WriteLine("!!! case error!!");
+        //                                break;
+        //                        }
+        //                        Console.WriteLine($"組參數4.1: {name} Id: {id} Value: {count} Pos: {f.BaseStream.Position}");
+        //                    }
+
+        //                    //if (is3)
+        //                    if (is1)
+        //                    {
+        //                        //00 00 00 00 00 00 00 00 00 00 00 00 35 05 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+        //                        //00 00 00 00 9C 47 00 00 00 00 00 00 9C 47 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+        //                        //00 00 00 00 09 1A 00 00 00 00 00 00 0A 1A 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+        //                        //DC 02 00 00 00 00 00 00 DD 02 00 00 00 00 00 00 DD 02 00 00 00 00 00 00
+        //                        //00 00 00 00 40 03 00 00 00 00 00 00 41 03 00 00 00 00 00 00 41 03 00 00
+        //                        //00 00 00 00 40 03 00 00 00 00 00 00 41 03 00 00 00 00 00 00 41 03 00 00 00 00 00
+        //                        //00 00 00 00 21 16 00 00 00 00 00 00 22 16 00 00 00 00 00 00 00 00 00 00 00 00 00
+        //                        //00 00 00 00 04 0D 00 00 00 00 00 00 05 0D 00 00 00 00 00 00 05 0D 00 00 00 00 00
+        //                        //00 00 00 00 A0 0F 00 00 00 00 00 00 A0 0F 00 00 00 00 00 00 A0 0F 00 00 00 00 00
+        //                        //00 00 00 00 19 41 00 00 00 00 00 00 1A 41 00 00 00 00 00 00 1A 41 00 00 00 00 00
+        //                        //00 00 00 00 00 00 00 00 00 00 00 00 81 22 00 00 00 00 00 00 00 00 00 00 00 00 00
+        //                        f.ReadBytes(0x1B); //unknow
+        //                        Console.WriteLine($"組參數0x1B: {name} Id: {id} Value: {null} Pos: {f.BaseStream.Position}");
+        //                    }
+
+
+        //                    //00 00 00 00 00 00 00 00 00 00 00 00 2A 68 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+        //                    //00 00 00 00 09 1A 00 00 00 00 00 00 0A 1A 00 00 00 00 00 00 0A 1A 00 00 00 00 00 00 00 00 00 00 00 00
+        //                    //f.ReadBytes(0x7);
+        //                    if (f.ReadBoolean()) //5
+        //                    {
+
+        //                    }
+        //                    if (f.ReadBoolean()) //6
+        //                    {
+
+        //                    }
+        //                    if (f.ReadBoolean()) //7
+        //                    {
+
+        //                    }
+        //                    if (f.ReadBoolean()) //8
+        //                    {
+
+        //                    }
+        //                    if (f.ReadBoolean()) //9
+        //                    {
+
+        //                    }
+        //                    if (f.ReadBoolean()) //10
+        //                    {
+        //                        //AA 47 DC 04 E9 1D
+        //                        f.ReadBytes(0x6);
+        //                        id = f.ReadInt16();
+        //                        var value = f.ReadBytes(0x5); //04 00 00 00 00
+        //                        Console.WriteLine($"組參數10.1: {name} Id: {id} Value: {BitConverter.ToString(value)} Pos: {f.BaseStream.Position}");
+        //                    }
+        //                    if (f.ReadBoolean()) //11
+        //                    {
+        //                        //AA 27 / BB 27
+        //                        var check = f.ReadBytes(0x2);
+        //                        if (check[0] == 0xBB && check[1] == 0x27)
+        //                        {
+        //                            id = f.ReadInt16();
+        //                        }
+        //                        else if (check[0] == 0xAA && check[1] == 0x27)
+        //                        {
+        //                            id = f.ReadInt16();
+        //                            var PropertyList = ParseProperty(f);
+        //                            Console.WriteLine($"Tree: {f.BaseStream.Position}\r\n{PrintPropertyTree(PropertyList)}");
+        //                        }
+        //                        else
+        //                        {
+        //                            Console.WriteLine($"!!!Error PropertyList: {name} Id: {id} Value: {null} Pos:{f.BaseStream.Position}");
+        //                        }
+        //                    }
+
+        //                }
+
+        //                //屬性解析結束到了新階段AA 47  如果還有00 解析還是不完整手動跳過
+        //                Console.WriteLine($"糾正組{name}屬性偏移 Pos: {f.BaseStream.Position}");
+        //                while (true)
+        //                {
+        //                    //00 00 00 00 00 00 00 00 00 00 AA 47
+        //                    //00 00 00 00 00 2A 68 00 00 00 00 00
+        //                    //BE 7E B2 3D 9E 06 7F 3F 00 00 00 00
+        //                    //00 00 00 00 00 35 05 00 00 00 00 00
+        //                    //00 00 00 00 00 00 00 00 00 00 00 00 35 05 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+        //                    //00 00 00 00 09 1A 00 00 00 00 00 00 0A 1A 00 00 00 00 00 00 0A 1A 00 00 00 00 00 00 00 00 00 00 00 00
+        //                    //00 00 00 00 00 00 00 00 00 00 00 00 2A 68 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+        //                    //00 00 80 BF 1D 85 39 34 24 9C 80 32 2E BD BB 33 2C A7 13 3F D0 20 51 BF 28 D3 20 B4 D0 20 51 BF 2C A7 13 BF 00 80 A5 BC 00 02 C7 BE 00 1C CE BF 01 00 80 3F 00 00 80 3F 00 00 80 3F 99 76 96 7E
+
+        //                    //通過匹配下一組頭部來判斷是否到達結尾
+        //                    var check = f.ReadBytes(0x5C);
+        //                    f.BaseStream.Seek(-0x5C, SeekOrigin.Current);
+        //                    //結尾特征00 00 00 00 00 EE E3 6C
+        //                    if (check[86] == 0x0 && check[87] == 0x0 && check[88] == 0x0 && check[89] == 0xEE && check[90] == 0xE3 && check[91] == 0x6C)
+        //                    {
+        //                        //Console.WriteLine($"特征正確,解析完美");
+        //                        break;
+        //                    }
+        //                    else
+        //                    {
+        //                        //細分檢查
+        //                        check = f.ReadBytes(0xC);
+        //                        if (check[0] != 0x0 && check[1] != 0x0)
+        //                        {
+        //                            if (check[0] == 0xAA && check[1] == 0x47)
+        //                            {
+        //                                f.BaseStream.Seek(-0xC, SeekOrigin.Current);
+        //                                break;
+        //                            }
+        //                            else
+        //                            {
+        //                                //f.BaseStream.Seek(-0xB, SeekOrigin.Current);
+
+        //                                f.BaseStream.Seek(-0xC, SeekOrigin.Current);
+        //                                break;
+        //                            }
+        //                        }
+        //                        else if (check[0] == 0x0 && check[1] == 0x0 && check[2] == 0x80 && check[3] != 0x0)
+        //                        {
+        //                            f.BaseStream.Seek(-0xC, SeekOrigin.Current);
+        //                            break;
+        //                        }
+        //                        //else if (check[0] == 0x0 && check[1] == 0x0 && check[5] != 0x0 && check[6] != 0x0 && check[7] == 0x0 && check[8] == 0x0)
+        //                        //{
+        //                        //    //Console.WriteLine($"!!!debug4: {string.Join(" ", check.Select(b => b.ToString("X2")))} Pos: {f.BaseStream.Position - 0xC}");
+        //                        //    f.BaseStream.Seek(0xE, SeekOrigin.Current);
+        //                        //}
+        //                        else if (check[0] == 0x0 && check[1] == 0x0 && check[2] == 0xAA && check[3] == 0x47)
+        //                        {
+        //                            f.BaseStream.Seek(-0xA, SeekOrigin.Current);
+        //                            break;
+        //                        }
+        //                        else if (check[4] == 0xAA && check[5] == 0x47 && check[6] == 0x49 && check[7] == 0x02 && check[8] == 0xDE && check[9] == 0x07) //AA 47 49 02 DE 07 動畫track特權
+        //                        {
+        //                            f.BaseStream.Seek(-0xC, SeekOrigin.Current);
+        //                            break;
+        //                        }
+        //                        else
+        //                        {
+        //                            uint raw = BitConverter.ToUInt32(check, 0);
+        //                            float ff = BitConverter.ToSingle(check, 0);
+        //                            // --- IEEE754 位層級檢查 ---
+        //                            // exponent == 0 -> zero 或 subnormal（我們視為不正常）
+        //                            // exponent == 255 -> Inf / NaN（不正常）
+        //                            int exponent = (int)((raw >> 23) & 0xFF);
+
+        //                            bool isInfOrNaN = (exponent == 0xFF);
+        //                            bool isZeroOrSubnormal = (exponent == 0); // 包含 0.0 與 subnormal
+        //                            bool outOfRange = Math.Abs(ff) < 1e-6f || Math.Abs(ff) > 1e7f;
+        //                            bool outOfExpectedRange = (ff < -1.0f || ff > 1.0f);
+
+        //                            // 最終判斷條件：若有任何不正常情形，就當作不正常（走 if 分支）
+        //                            if (isZeroOrSubnormal || isInfOrNaN || outOfRange || outOfExpectedRange)
+        //                            {
+        //                                //不正常
+        //                                Console.WriteLine($"!!!debug3: {string.Join(" ", check.Select(b => b.ToString("X2")))} Pos: {f.BaseStream.Position - 0xC}");
+        //                                f.BaseStream.Seek(-0xB, SeekOrigin.Current);
+        //                            }
+        //                            else
+        //                            {
+        //                                //正確的
+        //                                Console.WriteLine($"!!!debug3.3: {string.Join(" ", check.Select(b => b.ToString("X2")))} Pos: {f.BaseStream.Position - 0xC}");
+        //                                f.BaseStream.Seek(-0xC, SeekOrigin.Current);
+        //                                break;
+        //                            }
+        //                        }
+        //                    }
+        //                }
+
+        //                break;
+        //            case byte[] t when t.SequenceEqual(new byte[] { 0xAA, 0x47, 0x82, 0x03, 0xD4, 0x10 }): // AA 47 82 03 D4 10 Geom動畫模型
+        //                obj.Child.Add(ReadTrackMesh2(f));
+        //                break;
+        //            default:
+        //                break;
+        //        }
+
+        //    }
+
+        //    return obj;
+
+        //}
         public static void ReadTrack(string filepath, string SavePath)
         {
             if (!File.Exists(filepath))
@@ -577,7 +962,7 @@ namespace _1S2Obj
                         objs.Add(ReadTrackMesh(f));
                     }
                     //AA 47 82 03 D4 10
-                    else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x82 && flag[3] == 0x03 && flag[4] == 0xD4 && flag[5] == 0x10) //track 有碰撞 ?
+                    else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x82 && flag[3] == 0x03 && flag[4] == 0xD4 && flag[5] == 0x10) //帶動畫的模型 geom
                     {
                         objs.Add(ReadTrackMesh(f));
                     }
@@ -719,19 +1104,19 @@ namespace _1S2Obj
                 Console.WriteLine($"OBJ: 导出完成！{SavePath}");
             }
         }
-
         // 读取dummy对象 - 兼容Kart和Character格式
         public static PartObj ReadDummy(BinaryReader f, bool isCharacterFormat = false)
         {
             PartObj obj = new PartObj();
             var pos = f.BaseStream.Position;
             short id = f.ReadInt16();
-            string name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
-            obj.Name = name;
+            obj.Name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
+            var IsGroup = true;
 
-            int numberOfChild = f.ReadInt32();
-            Console.Write($"-{name} Child: {numberOfChild} id: {id}");
-            for (int i = 0; i < numberOfChild; i++)
+            var numberOfChild = f.ReadInt16(); //01 00
+            var unknow = f.ReadInt16(); //98 00
+            Console.Write($"-{obj.Name} Child: {numberOfChild} id: {id}");
+            for (int z = 0; z < numberOfChild; z++)
             {
                 byte[] flag = f.ReadBytes(6);
                 if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x46 && flag[3] == 0x04 && flag[4] == 0x2A && flag[5] == 0x19)
@@ -740,7 +1125,6 @@ namespace _1S2Obj
                     if (numberOfChild == 1)
                     {
                         obj = ReadMesh(f, false, isCharacterFormat);
-                        obj.Name = name;
                     }
                     else
                     {
@@ -758,7 +1142,6 @@ namespace _1S2Obj
                     if (numberOfChild == 1)
                     {
                         obj = ReadMesh(f, true, isCharacterFormat);
-                        obj.Name = name;
                     }
                     else
                     {
@@ -781,8 +1164,12 @@ namespace _1S2Obj
                 else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x82 && flag[3] == 0x03 && flag[4] == 0xD4 && flag[5] == 0x10)
                 {
                     Console.WriteLine(" Type: Geom"); //帶動畫的模型
-
-                    obj.Child.Add(ReadTrackMesh(f));
+                    var GeomObj = ReadTrackMesh(f);
+                    if (GeomObj.Name == "")
+                    {
+                        IsGroup = false;
+                    }
+                    obj.Child.Add(GeomObj);
                 }
                 //AA 47 42 04 9F 18
                 else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x42 && flag[3] == 0x04 && flag[4] == 0x9F && flag[5] == 0x18)
@@ -790,6 +1177,13 @@ namespace _1S2Obj
                     Console.WriteLine(" Type: Geom Group"); //動畫組??
 
                     obj.Child.Add(ReadDummy(f));
+                }
+                //AA 47 02 04 A2 15 airrider
+                else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x02 && flag[3] == 0x04 && flag[4] == 0xA2 && flag[5] == 0x15)
+                {
+                    Console.WriteLine(" Type: airrider unknow?");
+                    id = f.ReadInt16();
+                    f.ReadBytes(0xAE);
                 }
                 else
                 {
@@ -828,10 +1222,10 @@ namespace _1S2Obj
                 obj.Bbmin = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
                 obj.Bbmax = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
 
-                //嘗試解析
-                if (true)
+                //解析類型
+                if (IsGroup)
                 {
-                    Console.WriteLine($"開始解析{name}屬性 Pos: {f.BaseStream.Position}");
+                    Console.WriteLine($"開始解析{obj.Name}屬性 Pos: {f.BaseStream.Position}");
                     f.ReadBytes(0x21);
                     f.ReadByte();//01
 
@@ -874,7 +1268,7 @@ namespace _1S2Obj
                         //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 D0 07 00 00
                         //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 2A 68 00 00 00
                         byte[] value = f.ReadBytes(0x20);
-                        Console.WriteLine($"組參數1.1: {name} id: {id} Value: {BitConverter.ToString(value)} Pos: {f.BaseStream.Position}");
+                        Console.WriteLine($"組參數1.1: {obj.Name} id: {id} Value: {BitConverter.ToString(value)} Pos: {f.BaseStream.Position}");
                     }
                     bool is2 = f.ReadBoolean();
                     if (is2) //2
@@ -912,7 +1306,7 @@ namespace _1S2Obj
                                 break;
                         }
                         
-                        Console.WriteLine($"組參數2.1: {name} Id: {id} Value: {count} Pos: {f.BaseStream.Position}");
+                        Console.WriteLine($"組參數2.1: {obj.Name} Id: {id} Value: {count} Pos: {f.BaseStream.Position}");
                     }
 
                     // 7個bool?
@@ -938,21 +1332,21 @@ namespace _1S2Obj
                                     {
                                         f.ReadBytes(0x10);
                                     }
-                                    Console.WriteLine($"組參數3.4.1: {name} Id: {id} Value: {count} Pos: {f.BaseStream.Position}");
+                                    Console.WriteLine($"組參數3.4.1: {obj.Name} Id: {id} Value: {count} Pos: {f.BaseStream.Position}");
                                     f.ReadBytes(0x4);// 00 00 00 00
                                     count = f.ReadInt32();
                                     for (int i = 0; i < count; i++)
                                     {
                                         f.ReadBytes(0x10);
                                     }
-                                    Console.WriteLine($"組參數3.4.2: {name} Id: {id} Value: {count} Pos: {f.BaseStream.Position}");
+                                    Console.WriteLine($"組參數3.4.2: {obj.Name} Id: {id} Value: {count} Pos: {f.BaseStream.Position}");
                                     f.ReadBytes(0x4);// 00 00 00 00
                                     count = f.ReadInt32();
                                     for (int i = 0; i < count; i++)
                                     {
                                         f.ReadBytes(0x10);
                                     }
-                                    Console.WriteLine($"組參數3.4.3: {name} Id: {id} Value: {count} Pos: {f.BaseStream.Position}");
+                                    Console.WriteLine($"組參數3.4.3: {obj.Name} Id: {id} Value: {count} Pos: {f.BaseStream.Position}");
                                     break;
                                 }
                             case 1:
@@ -962,7 +1356,7 @@ namespace _1S2Obj
                                     {
                                         f.ReadBytes(0x14);
                                     }
-                                    Console.WriteLine($"組參數3.1.1: {name} Id: {id} Value: {count} Pos: {f.BaseStream.Position}");
+                                    Console.WriteLine($"組參數3.1.1: {obj.Name} Id: {id} Value: {count} Pos: {f.BaseStream.Position}");
                                     break;
                                 }
                             default:
@@ -1004,7 +1398,7 @@ namespace _1S2Obj
                                 Console.WriteLine("!!! case error!!");
                                 break;
                         }
-                        Console.WriteLine($"組參數4.1: {name} Id: {id} Value: {count} Pos: {f.BaseStream.Position}");
+                        Console.WriteLine($"組參數4.1: {obj.Name} Id: {id} Value: {count} Pos: {f.BaseStream.Position}");
                     }
 
                     //if (is3)
@@ -1022,7 +1416,7 @@ namespace _1S2Obj
                         //00 00 00 00 19 41 00 00 00 00 00 00 1A 41 00 00 00 00 00 00 1A 41 00 00 00 00 00
                         //00 00 00 00 00 00 00 00 00 00 00 00 81 22 00 00 00 00 00 00 00 00 00 00 00 00 00
                         f.ReadBytes(0x1B); //unknow
-                        Console.WriteLine($"組參數0x1B: {name} Id: {id} Value: {null} Pos: {f.BaseStream.Position}");
+                        Console.WriteLine($"組參數0x1B: {obj.Name} Id: {id} Value: {null} Pos: {f.BaseStream.Position}");
                     }
 
 
@@ -1055,7 +1449,7 @@ namespace _1S2Obj
                         f.ReadBytes(0x6);
                         id = f.ReadInt16();
                         var value = f.ReadBytes(0x5); //04 00 00 00 00
-                        Console.WriteLine($"組參數10.1: {name} Id: {id} Value: {BitConverter.ToString(value)} Pos: {f.BaseStream.Position}");
+                        Console.WriteLine($"組參數10.1: {obj.Name} Id: {id} Value: {BitConverter.ToString(value)} Pos: {f.BaseStream.Position}");
                     }
                     if (f.ReadBoolean()) //11
                     {
@@ -1073,106 +1467,539 @@ namespace _1S2Obj
                         }
                         else
                         {
-                            Console.WriteLine($"!!!Error PropertyList: {name} Id: {id} Value: {null} Pos:{f.BaseStream.Position}");
+                            Console.WriteLine($"!!!Error PropertyList: {obj.Name} Id: {id} Value: {null} Pos:{f.BaseStream.Position}");
                         }
                     }
                     
                 }
                 else
                 {
-                    f.ReadBytes(0x2C);
-                }
-
-                //屬性解析結束到了新階段AA 47  如果還有00 解析還是不完整手動跳過
-                Console.WriteLine($"糾正組{name}屬性偏移 Pos: {f.BaseStream.Position}");
-                while (true)
-                {
-                    //00 00 00 00 00 00 00 00 00 00 AA 47
-                    //00 00 00 00 00 2A 68 00 00 00 00 00
-                    //BE 7E B2 3D 9E 06 7F 3F 00 00 00 00
-                    //00 00 00 00 00 35 05 00 00 00 00 00
-                    //00 00 00 00 00 00 00 00 00 00 00 00 35 05 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-                    //00 00 00 00 09 1A 00 00 00 00 00 00 0A 1A 00 00 00 00 00 00 0A 1A 00 00 00 00 00 00 00 00 00 00 00 00
-                    //00 00 00 00 00 00 00 00 00 00 00 00 2A 68 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-                    //00 00 80 BF 1D 85 39 34 24 9C 80 32 2E BD BB 33 2C A7 13 3F D0 20 51 BF 28 D3 20 B4 D0 20 51 BF 2C A7 13 BF 00 80 A5 BC 00 02 C7 BE 00 1C CE BF 01 00 80 3F 00 00 80 3F 00 00 80 3F 99 76 96 7E
-
-                    //通過匹配下一組頭部來判斷是否到達結尾
-                    var check = f.ReadBytes(0x5C);
-                    f.BaseStream.Seek(-0x5C, SeekOrigin.Current);
-                    //結尾特征00 00 00 00 00 EE E3 6C
-                    if (check[86] == 0x0 && check[87] == 0x0 && check[88] == 0x0 && check[89] == 0xEE && check[90] == 0xE3 && check[91] == 0x6C)
+                    short MeshId = 0;
+                    f.ReadBytes(0x21);
+                    var unknow1 = f.ReadInt16();
+                    if (f.ReadBoolean()) // 1
                     {
-                        //Console.WriteLine($"特征正確,解析完美");
-                        break;
+                        Console.WriteLine("DEBUG_1");
                     }
-                    else
+                    if (f.ReadBoolean()) // 2
                     {
-                        //細分檢查
-                        check = f.ReadBytes(0xC);
-                        if (check[0] != 0x0 && check[1] != 0x0)
+                        Console.WriteLine("DEBUG_2");
+                    }
+                    //後面可能有13個bool
+
+                    if (f.ReadBoolean()) // 3
+                    {
+                        //AA 47 4B 05 59 23 10 00 00 05 00 00 00 06 00 00 00 01 05 00 00 00 7F
+                        //AA 47 4B 05 59 23 10 00 00 02 00 00 00 01 00 00 00 01 05 00 00 00 7F
+                        //AA 47 4B 05 59 23 2D 00 00 05 00 00 00 06 00 00 00 01 05 00 00 00 82
+                        //BB 47 64 08
+                        byte[] type = f.ReadBytes(0x2);
+                        if (type[0] == 0xBB && type[1] == 0x47)
                         {
-                            if (check[0] == 0xAA && check[1] == 0x47)
+                            id = f.ReadInt16();
+                        }
+                        else if (type[0] == 0xAA && type[1] == 0x47)
+                        {
+                            f.ReadBytes(0x4);
+                            id = f.ReadInt16();
+                            f.ReadBytes(0xF);
+                        }
+                        Console.WriteLine($"Name1: {obj.Name} id: {id} Pos: {f.BaseStream.Position} Value: 0xF");
+                    }
+                    if (f.ReadBoolean()) // 4
+                    {
+                        //AA 47 45 06 39 32 83 00 01 00 00 00
+                        byte[] type = f.ReadBytes(0x2);
+                        if (type[0] == 0xBB && type[1] == 0x47)
+                        {
+                            f.ReadInt16();
+                        }
+                        else if (type[0] == 0xAA && type[1] == 0x47)
+                        {
+                            //AA 47 45 06 39 32
+                            f.ReadBytes(0x4);
+                            id = f.ReadInt16();
+                            Console.WriteLine($"Name2: {obj.Name} id: {id} Pos: {f.BaseStream.Position} Value: {BitConverter.ToString(f.ReadBytes(0x4))}");
+                        }
+                    }
+                    if (f.ReadBoolean()) // 5
+                    {
+                        Console.WriteLine("DEBUG_3");
+                    }
+                    if (f.ReadBoolean()) // 6
+                    {
+                        Console.WriteLine("DEBUG_4");
+                        //AA 47 92 04 56 1A
+                        f.ReadBytes(0x6);
+                        id = f.ReadInt16();
+                        //02 00 00 00 FF FF FF FF FF FF FF FF FF FF FF FF 00 00 80 3F 00 00 00 00 FF 00 00 00 00 00 00 00 00
+                        //02 00 00 00 FF FF FF FF FF FF FF FF FF FF FF FF 00 00 80 3F 00 00 00 00 FF 00 00 00 00 00 00 00 00 00
+
+                    }
+
+                    if (f.ReadBoolean()) // 7 材質相關
+                    {
+                        byte[] type = f.ReadBytes(0x2);
+                        if (type[0] == 0xBB && type[1] == 0x47)
+                        {
+                            //f.ReadBytes(0x1A);
+                            id = f.ReadInt16(); //材質模塊複用id
+                                                //obj.Properties.Add("TextureName", TextureList[id]);//給BB 47 材質複用
+                                                //先尋找模板id 再通過該模板獲取材質
+                            if (TextureList.TryGetValue(id, out string textureName))
                             {
-                                f.BaseStream.Seek(-0xC, SeekOrigin.Current);
-                                break;
+                                obj.Properties.Add("TextureName", textureName);
+                            }
+                            Console.WriteLine($"Copy Texture Id: {id} Value: {BitConverter.ToString(f.ReadBytes(0x8))}");
+                            goto CheckDataEndCode; //直接解析結束
+                        }
+                        else if (type[0] == 0xAA && type[1] == 0x47)
+                        {
+                            //AA 47 96 04 79 1A 7F 03 01 00 00 00 01 BB 27 C8 00 01 00 00 00 01 00 00 00 02 00 00 00 02 00 00 00 02 00 00 00 01 00 00 00
+                            f.ReadBytes(0x4);
+                            id = f.ReadInt16();
+
+                            Console.WriteLine($"Name3: {obj.Name} id: {id} Pos: {f.BaseStream.Position} Value: {BitConverter.ToString(f.ReadBytes(0x4))}");
+
+                            //有5個bool 並且到00 00 80 3F 結束
+                            if (f.ReadBoolean()) //7.0
+                            {
+                                //AA 27
+                                type = f.ReadBytes(0x2);
+                                if (type[0] == 0xBB && type[1] == 0x27)
+                                {
+                                    MeshId = f.ReadInt16();
+                                    obj.Properties.Add("TextureName", TextureList[MeshId]);//給BB 27 材質複用
+                                                                                           //給BB 47 材質複用
+                                    if (!TextureList.ContainsKey(id) && TextureList.TryGetValue(MeshId, out string textureName))
+                                    {
+                                        TextureList.Add(id, textureName);
+                                    }
+                                    Console.WriteLine($"Copy Texture Id: {id}");
+                                }
+                                else if (type[0] == 0xAA && type[1] == 0x27)
+                                {
+                                    MeshId = f.ReadInt16();
+                                    var TextureName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //ad_ballon
+                                    obj.Properties.Add("TextureName", TextureName);
+                                    obj.Properties.Add("TextureID", MeshId.ToString());//給BB 27 材質複用
+                                    TextureList[MeshId] = TextureName;//給BB 27 材質複用
+                                    TextureList[id] = TextureName;//給BB 47 材質複用
+
+                                    Console.WriteLine($"TextureName: {TextureName} Id: {id} MeshId: {MeshId} Pos: {f.BaseStream.Position} Value: {null}");
+
+                                }
+                                //01 00 00 00 01 00 00 00 02 00 00 00 02 00 00 00 02 00 00 00 01 00 00 00 00 00 00 00 00 00 00 80 3F
+                                //03 00 00 00 01 00 00 00 02 00 00 00 02 00 00 00 02 00 00 00 01 00 00 00
+                                //01 00 00 00 03 00 00 00 02 00 00 00 02 00 00 00 02 00 00 00 01 00 00 00 01 AA 47 2B 06 FF 2F 01 01
+                                byte[] MeshValue = f.ReadBytes(0x18);
+                                Console.WriteLine($"MeshName1: {obj.Name} Id: {id} MeshId: {MeshId} Pos: {f.BaseStream.Position} Value: {BitConverter.ToString(MeshValue)}");
+
+                            }
+                            if (f.ReadBoolean()) //7.1
+                            {
+                                //AA 47 2B 06 FF 2F
+                                f.ReadBytes(0x6);
+                                id = f.ReadInt16();
+                                //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 E8 03 00 00 
+                                f.ReadBytes(0x20);
+                                type = f.ReadBytes(0x2);
+                                if (type[0] == 0xBB && type[1] == 0x27)
+                                {
+                                    MeshId = f.ReadInt16();
+                                }
+                                else if (type[0] == 0xAA && type[1] == 0x27)
+                                {
+                                    MeshId = f.ReadInt16();
+                                    switch (f.ReadInt32()) //03 00 00 00 / 00 00 00 00
+                                    {
+                                        case 3:
+                                            int count = f.ReadInt32();
+                                            for (int i = 0; i < count; i++)
+                                            {
+                                                f.ReadBytes(0x8);
+                                            }
+                                            break;
+                                        case 0:
+                                            count = f.ReadInt32();
+                                            for (int i = 0; i < count; i++)
+                                            {
+                                                //00 00 00 00 00 00 00 00 00 00 00 80 00 00 00 00
+                                                //4D 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+                                                f.ReadBytes(0x10);
+                                            }
+                                            break;
+                                        default:
+                                            Console.WriteLine("!!! new case??");
+                                            f.ReadBytes(0x20);
+                                            break;
+                                    }
+                                }
+                                Console.WriteLine($"MeshName2: {obj.Name} Id: {id} MeshId: {MeshId} Pos: {f.BaseStream.Position}");
+                            }
+                            if (f.ReadBoolean()) //7.2
+                            {
+                                //AA 47 2B 06 FF 2F
+                                f.ReadBytes(0x6);
+                                id = f.ReadInt16();
+                                //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 E8 03 00 00 
+                                f.ReadBytes(0x20);
+                                type = f.ReadBytes(0x2);
+                                if (type[0] == 0xBB && type[1] == 0x27)
+                                {
+                                    MeshId = f.ReadInt16();
+                                }
+                                else if (type[0] == 0xAA && type[1] == 0x27)
+                                {
+                                    MeshId = f.ReadInt16();
+                                    switch (f.ReadInt32()) //03 00 00 00 / 00 00 00 00
+                                    {
+                                        case 3:
+                                            int count = f.ReadInt32();
+                                            for (int i = 0; i < count; i++)
+                                            {
+                                                f.ReadBytes(0x8);
+                                            }
+                                            break;
+                                        case 0:
+                                            count = f.ReadInt32();
+                                            for (int i = 0; i < count; i++)
+                                            {
+                                                //00 00 00 00 00 00 00 00 00 00 00 80 00 00 00 00
+                                                //4D 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+                                                f.ReadBytes(0x10);
+                                            }
+                                            break;
+                                        default:
+                                            Console.WriteLine("!!! new case??");
+                                            f.ReadBytes(0x20);
+                                            break;
+                                    }
+                                }
+                                else if (type[0] == 0xAA && type[1] == 0x47)
+                                {
+                                    //AA 47 2B 06 FF 2F
+                                    f.ReadBytes(0x4);
+                                    MeshId = f.ReadInt16();
+
+                                    Console.WriteLine($"error1");
+
+                                }
+                                Console.WriteLine($"MeshName3: {obj.Name} Id: {id} MeshId: {MeshId} Pos: {f.BaseStream.Position}");
+                            }
+                            if (f.ReadBoolean()) //7.3
+                            {
+                                //AA 47 2B 06 FF 2F
+                                f.ReadBytes(0x6);
+                                id = f.ReadInt16();
+                                //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 E8 03 00 00 
+                                f.ReadBytes(0x20);
+                                type = f.ReadBytes(0x2);
+                                if (type[0] == 0xBB && type[1] == 0x27)
+                                {
+                                    MeshId = f.ReadInt16();
+                                }
+                                else if (type[0] == 0xAA && type[1] == 0x27)
+                                {
+                                    MeshId = f.ReadInt16();
+                                    switch (f.ReadInt32()) //03 00 00 00 / 00 00 00 00
+                                    {
+                                        case 3:
+                                            int count = f.ReadInt32();
+                                            for (int i = 0; i < count; i++)
+                                            {
+                                                f.ReadBytes(0x8);
+                                            }
+                                            break;
+                                        case 0:
+                                            count = f.ReadInt32();
+                                            for (int i = 0; i < count; i++)
+                                            {
+                                                //00 00 00 00 00 00 00 00 00 00 00 80 00 00 00 00
+                                                //4D 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+                                                f.ReadBytes(0x10);
+                                            }
+                                            break;
+                                        default:
+                                            Console.WriteLine("!!! new case??");
+                                            f.ReadBytes(0x20);
+                                            break;
+                                    }
+                                }
+                                Console.WriteLine($"MeshName4: {obj.Name} Id: {id} MeshId: {MeshId} Pos: {f.BaseStream.Position}");
+                            }
+                            if (f.ReadBoolean()) //7.4
+                            {
+                                //AA 47 2B 06 FF 2F
+                                f.ReadBytes(0x6);
+                                id = f.ReadInt16();
+                                //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 E8 03 00 00 
+                                f.ReadBytes(0x20);
+                                type = f.ReadBytes(0x2);
+                                if (type[0] == 0xBB && type[1] == 0x27)
+                                {
+                                    MeshId = f.ReadInt16();
+                                }
+                                else if (type[0] == 0xAA && type[1] == 0x27)
+                                {
+                                    MeshId = f.ReadInt16();
+                                    switch (f.ReadInt32()) //03 00 00 00 / 00 00 00 00
+                                    {
+                                        case 3:
+                                            int count = f.ReadInt32();
+                                            for (int i = 0; i < count; i++)
+                                            {
+                                                f.ReadBytes(0x8);
+                                            }
+                                            break;
+                                        case 0:
+                                            count = f.ReadInt32();
+                                            for (int i = 0; i < count; i++)
+                                            {
+                                                //00 00 00 00 00 00 00 00 00 00 00 80 00 00 00 00
+                                                //4D 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+                                                f.ReadBytes(0x10);
+                                            }
+                                            break;
+                                        default:
+                                            Console.WriteLine("!!! new case??");
+                                            f.ReadBytes(0x20);
+                                            break;
+                                    }
+                                }
+                                Console.WriteLine($"MeshName5: {obj.Name} Id: {id} MeshId: {MeshId} Pos: {f.BaseStream.Position}");
+
+                            }
+                            if (f.ReadBoolean()) //7.5
+                            {
+                                //AA 47 2B 06 FF 2F
+                                f.ReadBytes(0x6);
+                                id = f.ReadInt16();
+                                //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 E8 03 00 00 
+                                f.ReadBytes(0x20);
+                                type = f.ReadBytes(0x2);
+                                if (type[0] == 0xBB && type[1] == 0x27)
+                                {
+                                    MeshId = f.ReadInt16();
+                                }
+                                else if (type[0] == 0xAA && type[1] == 0x27)
+                                {
+                                    MeshId = f.ReadInt16();
+                                    switch (f.ReadInt32()) //03 00 00 00 / 00 00 00 00
+                                    {
+                                        case 3:
+                                            int count = f.ReadInt32();
+                                            for (int i = 0; i < count; i++)
+                                            {
+                                                f.ReadBytes(0x8);
+                                            }
+                                            break;
+                                        case 0:
+                                            count = f.ReadInt32();
+                                            for (int i = 0; i < count; i++)
+                                            {
+                                                //00 00 00 00 00 00 00 00 00 00 00 80 00 00 00 00
+                                                //4D 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+                                                f.ReadBytes(0x10);
+                                            }
+                                            break;
+                                        default:
+                                            Console.WriteLine("!!! new case??");
+                                            f.ReadBytes(0x20);
+                                            break;
+                                    }
+                                }
+                                Console.WriteLine($"MeshName6: {obj.Name} Id: {id} MeshId: {MeshId} Value: {null}");
+                            }
+                            //00 00 80 3F /00 00 00 3F結尾 / 00 00 00 00??
+                            //type = f.ReadBytes(0x4);
+                            //if (type[0] == 0x0 && type[1] == 0x0 && type[3] == 0x3F)
+                            //{
+
+                            //}
+                            //else if (type[0] == 0x0 && type[1] == 0x0 && type[2] == 0x0 && type[3] == 0x0)
+                            //{
+                            //    //type = f.ReadBytes(0x3);
+                            //    //if (type[0] == 0x1 && type[1] == 0xAA && type[2] == 0x47)
+                            //    //{
+
+                            //    //}
+                            //    Console.WriteLine($"   00 00 80 3F / 00 00 00 3F / 00 00 00 00????");
+                            //}
+                            //else
+                            //{
+                            //    Console.WriteLine($"bool error!! Pos:{f.BaseStream.Position}");
+                            //}
+                            var checkFloat = f.ReadSingle();
+                            if (checkFloat > 1 || checkFloat < -1)
+                            {
+                                //不正常
+                                Console.WriteLine($"  00 00 80 3F: {checkFloat}");
                             }
                             else
                             {
-                                //f.BaseStream.Seek(-0xB, SeekOrigin.Current);
-
-                                f.BaseStream.Seek(-0xC, SeekOrigin.Current);
-                                break;
+                                //正常
+                                //Console.WriteLine($"  00 00 80 3F: {checkFloat}");
                             }
                         }
-                        else if (check[0] == 0x0 && check[1] == 0x0 && check[2] == 0x80 && check[3] != 0x0)
+
+                        if (f.ReadBoolean()) // 8
                         {
-                            f.BaseStream.Seek(-0xC, SeekOrigin.Current);
-                            break;
+                            //AA 47 2B 06 FF 2F 72 00 00 00 00 00 D8 10 00 7C 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 AA 27 32 00
+                            //AA 47 2B 06 FF 2F 18 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 29 07 00 00 AA 27 09 00
+                            //AA 47 2B 06 FF 2F 64 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 29 07 00 00 BB 27 09 00
+                            f.ReadBytes(0x6);
+                            id = f.ReadInt16();
+                            f.ReadBytes(0x20);
+                            Console.WriteLine($"MeshName8: {obj.Name} Id: {id} Value: {null} Pos:{f.BaseStream.Position}");
+
+                            //AA 27 / BB 27
+                            byte[] check = f.ReadBytes(0x2);
+                            if (check[0] == 0xBB && check[1] == 0x27)
+                            {
+                                MeshId = f.ReadInt16();
+                                Console.WriteLine($"MeshName8.BB: {obj.Name} Id: {MeshId} Value: {null} Pos:{f.BaseStream.Position}");
+                            }
+                            else if (check[0] == 0xAA && check[1] == 0x27)
+                            {
+                                MeshId = f.ReadInt16();
+                                f.ReadBytes(0x4);// 00 00 00 00 / 03 00 00 00
+                                int count = f.ReadInt32();
+                                for (int i = 0; i < count; i++)
+                                {
+                                    //00 00 00 00 00 00 00 00 00 00 00 80 00 00 00 00
+                                    //29 07 00 00 00 00 00 00 00 00 00 80 00 00 00 00
+                                    //F2 04 00 00 00 00 80 3F 00 00 00 00 00 00 00 00
+                                    f.ReadBytes(0x10);
+                                }
+                                Console.WriteLine($"MeshName8.AA: {obj.Name} Id: {MeshId} Value: {count} Pos:{f.BaseStream.Position}");
+                            }
+
+
                         }
-                        //else if (check[0] == 0x0 && check[1] == 0x0 && check[5] != 0x0 && check[6] != 0x0 && check[7] == 0x0 && check[8] == 0x0)
-                        //{
-                        //    //Console.WriteLine($"!!!debug4: {string.Join(" ", check.Select(b => b.ToString("X2")))} Pos: {f.BaseStream.Position - 0xC}");
-                        //    f.BaseStream.Seek(0xE, SeekOrigin.Current);
-                        //}
-                        else if (check[0] == 0x0 && check[1] == 0x0 && check[2] == 0xAA && check[3] == 0x47)
+                        if (f.ReadBoolean()) //9
                         {
-                            f.BaseStream.Seek(-0xA, SeekOrigin.Current);
-                            break;
-                        }
-                        else if (check[4] == 0xAA && check[5] == 0x47 && check[6] == 0x49 && check[7] == 0x02 && check[8] == 0xDE && check[9] == 0x07) //AA 47 49 02 DE 07 動畫track特權
-                        {
-                            f.BaseStream.Seek(-0xC, SeekOrigin.Current);
-                            break;
+                            //AA 27 / BB 27
+                            var check = f.ReadBytes(0x2);
+                            if (check[0] == 0xBB && check[1] == 0x27)
+                            {
+                                MeshId = f.ReadInt16();
+                            }
+                            else if (check[0] == 0xAA && check[1] == 0x27)
+                            {
+                                MeshId = f.ReadInt16();
+                                var PropertyList = ParseProperty(f);
+                                Console.WriteLine($"Tree: {f.BaseStream.Position}\r\n{PrintPropertyTree(PropertyList)}");
+
+                                //property父級
+                                //var PropertyName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //property
+                                //var PropertyDesc = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //LastPose = undefined / NiOptimizeKeep
+                                //f.ReadBytes(0x4);//00 00 00 00 / padding?
+                                //obj.Properties.Add(PropertyName, PropertyDesc);
+                                //int Property子級GroupCount = f.ReadInt32(); 
+                                //for (int i = 0; i < Property子級GroupCount; i++)
+                                //{
+                                //    var PropertyGroupName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //road / alphaBias / camera
+                                //    var PropertyGroupDesc = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
+                                //    f.ReadBytes(0x4);//00 00 00 00 / padding?
+                                //    obj.Properties.Add(PropertyGroupName, PropertyGroupDesc);
+                                //    int Property孫級GroupCount = f.ReadInt32();
+                                //    for (int j = 0; j < Property孫級GroupCount; j++)
+                                //    {
+                                //        var ChildName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //dust / sound / surface
+                                //        var ChildDesc = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //desertdust / 모래바닥
+                                //    }
+                                //}
+                            }
+                            else
+                            {
+                                Console.WriteLine($"wtf3Name: {obj.Name} Id: {id} Value: {null} Pos:{f.BaseStream.Position}");
+                            }
                         }
                         else
                         {
-                            uint raw = BitConverter.ToUInt32(check, 0);
-                            float ff = BitConverter.ToSingle(check, 0);
-                            // --- IEEE754 位層級檢查 ---
-                            // exponent == 0 -> zero 或 subnormal（我們視為不正常）
-                            // exponent == 255 -> Inf / NaN（不正常）
-                            int exponent = (int)((raw >> 23) & 0xFF);
-
-                            bool isInfOrNaN = (exponent == 0xFF);
-                            bool isZeroOrSubnormal = (exponent == 0); // 包含 0.0 與 subnormal
-                            bool outOfRange = Math.Abs(ff) < 1e-6f || Math.Abs(ff) > 1e7f;
-                            bool outOfExpectedRange = (ff < -1.0f || ff > 1.0f);
-
-                            // 最終判斷條件：若有任何不正常情形，就當作不正常（走 if 分支）
-                            if (isZeroOrSubnormal || isInfOrNaN || outOfRange || outOfExpectedRange)
-                            {
-                                //不正常
-                                Console.WriteLine($"!!!debug3: {string.Join(" ", check.Select(b => b.ToString("X2")))} Pos: {f.BaseStream.Position - 0xC}");
-                                f.BaseStream.Seek(-0xB, SeekOrigin.Current);
-                            }
-                            else
-                            {
-                                //正確的
-                                Console.WriteLine($"!!!debug3.3: {string.Join(" ", check.Select(b => b.ToString("X2")))} Pos: {f.BaseStream.Position - 0xC}");
-                                f.BaseStream.Seek(-0xC, SeekOrigin.Current);
-                                break;
-                            }
+                            //基本確定結尾 8字節
+                            //00 00 00 00 00 00 00 00
+                            //00 00 00 00 00 00 FA 45
+                            //f.ReadBytes(0x8);
                         }
+                    }
+                    //基本確定結尾 8字節
+                    //00 00 00 00 00 00 00 00
+                    //00 00 00 00 00 00 FA 45
+                    if (f.ReadBoolean())
+                    {
+                        Console.WriteLine("DEBUG_5");
+                    }
+                    if (f.ReadBoolean())
+                    {
+                        //AA 47 / BB 47
+                        var check = f.ReadBytes(0x2);
+                        if (check[0] == 0xBB && check[1] == 0x47)
+                        {
+                            id = f.ReadInt16();
+                        }
+                        else if (check[0] == 0xAA && check[1] == 0x47)
+                        {
+                            //AA 47 FC 04 4B 1F
+                            f.ReadBytes(0x4);
+                            id = f.ReadInt16();
+                            f.ReadBytes(0x1);//00
+                        }
+                    }
+                    //f.ReadBytes(0x6);
+                    if (f.ReadBoolean())
+                    {
+                        //AA 47 / BB 47
+                        var check = f.ReadBytes(0x2);
+                        if (check[0] == 0xBB && check[1] == 0x47)
+                        {
+                            id = f.ReadInt16();
+                        }
+                        else if (check[0] == 0xAA && check[1] == 0x47)
+                        {
+                            //AA 47 DC 04 E9 1D
+                            f.ReadBytes(0x4);
+                            id = f.ReadInt16();
+                            //f.ReadBytes(0x5);//04 00 00 00 00 00 00 00 00 00
+                            f.ReadBytes(0x1);//04
+                        }
+                        else
+                        {
+                            Console.WriteLine($"wtf4Name: {obj.Name} Id: {id} Value: {null} Pos:{f.BaseStream.Position}");
+                        }
+                    }
+                    //00 00 00 00 00
+                    //00 00 00 7A 45
+                    f.ReadBytes(0x5);
+
+                //-----------------------------------------解析結束 已經到達AA 27 模型
+                //檢查一下
+                CheckDataEndCode:
+                    byte[] bytes = f.ReadBytes(0xE);
+                    f.BaseStream.Seek(-0xE, SeekOrigin.Current);
+                    if ((bytes[0] == 0xAA && bytes[1] == 0x47) || (bytes[0] == 0xBB && bytes[1] == 0x27))
+                    {
+                        Console.WriteLine($"-----Mesh 屬性解析正確 Pos: {f.BaseStream.Position}");
+                    }
+                    else if (bytes[4] == 0xAA && bytes[5] == 0x47)
+                    {
+                        Console.WriteLine($"-----Mesh 偏移 0x4 Pos: {f.BaseStream.Position}");
+                        f.ReadBytes(0x4);
+                    }
+                    else if (bytes[8] == 0xAA && bytes[9] == 0x47)
+                    {
+                        Console.WriteLine($"-----Mesh 偏移 X8 Pos: {f.BaseStream.Position}");
+                        f.ReadBytes(0x8);
+                    }
+                    else if (bytes[2] == 0x80 && bytes[3] == 0x3F)
+                    {
+                        Console.WriteLine($"-----Sky 屬性解析正確 Pos: {f.BaseStream.Position}");
+                    }
+                    else
+                    {
+                        Console.WriteLine($"wtf: {string.Join(" ", bytes.Select(b => b.ToString("X2")))} Pos: {f.BaseStream.Position}");
+                        Console.WriteLine();
                     }
                 }
             }
@@ -1202,11 +2029,10 @@ namespace _1S2Obj
             f.ReadBytes(0x19);
             return obj;
         }
-
+        
         public static PartObj ReadTrackMesh(BinaryReader f)
         {
             PartObj obj = new PartObj();
-
             short id = f.ReadInt16();
             short MeshId = 0;
             string name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
@@ -1315,6 +2141,12 @@ namespace _1S2Obj
                 if (f.ReadBoolean()) // 6
                 {
                     Console.WriteLine("DEBUG_4");
+                    //AA 47 92 04 56 1A
+                    f.ReadBytes(0x6);
+                    id = f.ReadInt16();
+                    //02 00 00 00 FF FF FF FF FF FF FF FF FF FF FF FF 00 00 80 3F 00 00 00 00 FF 00 00 00 00 00 00 00 00
+                    //02 00 00 00 FF FF FF FF FF FF FF FF FF FF FF FF 00 00 80 3F 00 00 00 00 FF 00 00 00 00 00 00 00 00 00
+
                 }
 
                 if (f.ReadBoolean()) // 7 材質相關

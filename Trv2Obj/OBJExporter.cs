@@ -274,6 +274,11 @@ namespace Trv2Obj
             // 递归导出子对象
             foreach (var child in obj.Child)
             {
+                if (child.Name == "")
+                {
+                    child.Name = obj.Name; //如果子物件沒有名字就用父物件的名字
+                    child.Properties = obj.Properties;
+                }
                 string childPath = hierarchyPath + "__" + SanitizeName(child.Name);
                 ExportChildObjRecursive(child, savePath, type, currentTransform, childPath, nameCounts , filepath);
             }

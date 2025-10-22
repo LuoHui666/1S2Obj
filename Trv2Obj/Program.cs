@@ -30,6 +30,14 @@ namespace _1S2Obj
                 Z = values[2];
             }
         }
+        public static Vector3 Cross(Vector3 a, Vector3 b)
+        {
+            return new Vector3(
+                a.Y * b.Z - a.Z * b.Y,
+                a.Z * b.X - a.X * b.Z,
+                a.X * b.Y - a.Y * b.X
+            );
+        }
     }
     public class PropertyNode
     {
@@ -96,7 +104,7 @@ namespace _1S2Obj
         public static Dictionary<int, (List<float[]> Vertices, List<float[]> Normals, List<float[]> Uvs, List<int[]> Indices)> ModelList= new Dictionary<int, (List<float[]>, List<float[]>, List<float[]>, List<int[]>)>();
         public static void Main(string[] args)
         {
-            Console.Title = "1S to Obj By LuoHui v1.3.4";
+            Console.Title = "1S to Obj By LuoHui v1.3.5";
             Console.OutputEncoding = Encoding.UTF8;
 
             string filepath = "",SavePath = "";
@@ -108,7 +116,7 @@ namespace _1S2Obj
             else
             {
                 // 默认测试文件路径
-                filepath = @"C:\Users\Administrator\Desktop\kart\Data\track\china_R09\skydome.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\ice_S01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\Data\_rhoOut\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\kart_\beatX\model.1s";
                 SavePath = @"C:\Users\Administrator\Desktop\1\";
@@ -131,9 +139,9 @@ namespace _1S2Obj
                     ReadCharacter(filepath, SavePath);
                     break;
                 case FileType.Track:
-                    //支持track + skydome
+                    //支持track / skydome / track_rvs反向地圖
                     ReadTrack(filepath, SavePath);
-                    ReadTrack(filepath.Replace("track.1s", "skydome.1s"), SavePath);
+                    ReadTrack(filepath.Replace(Path.GetFileNameWithoutExtension(filepath) + ".1s", "skydome.1s"), SavePath);
                     break;
                 case FileType.Unknown:
                     ReadTrack(filepath, SavePath);
@@ -921,7 +929,7 @@ namespace _1S2Obj
                 f.ReadInt16(); //id
                 Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //dummy name
 
-                if (Path.GetFileNameWithoutExtension(filepath) == "track")
+                if (Path.GetFileNameWithoutExtension(filepath).Contains("track"))
                 {
                     //f.ReadBytes(0x48); // 基本固定的組名
                     //AA 47 3C 03 07 0E Dummy
@@ -977,45 +985,131 @@ namespace _1S2Obj
 
                     }
                     //AA 47 49 02 DE 07
-                    else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x49 && flag[3] == 0x02 && flag[4] == 0xDE && flag[5] == 0x07) //track動畫? start / end / rail
+                    else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x49 && flag[3] == 0x02 && flag[4] == 0xDE && flag[5] == 0x07) //起點終點檢查點復活點 start / end / rail
                     {
                         //Console.WriteLine($"track動畫 未開發解析: {flag[0]:X2} {flag[1]:X2} {flag[2]:X2} {flag[3]:X2} {flag[4]:X2} {flag[5]:X2} at position {f.BaseStream.Position - 6}");
                         //break;
                         var id = f.ReadInt16();
                         string name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //RoadObj01
-                        string AnimationName = "";
+                        string TypeName = "";
+
 
                         f.ReadBoolean();
                         f.ReadBoolean();
                         var count1 = f.ReadInt32();
                         for (int j = 0; j < count1; j++)
                         {
-                            AnimationName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //end2 / ed02 / st02
-                            var count2 = f.ReadInt32();
-                            for (int l = 0; l < count2; l++)
+                            //輸出起點復活點 obj
+                            var obj = new PartObj();
+                            List<float[]> vertices = new List<float[]>();
+                            List<int[]> faces = new List<int[]>();
+
+                            TypeName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //end2 / ed02 / st02
+                            if (TypeName == "") TypeName = j.ToString();
+                            var PointZoneCountV = f.ReadInt32();
+                            for (int l = 0; l < PointZoneCountV; l++)
                             {
-                                //CA BC 34 44 00 00 AA 42 FF 3F AC 43
-                                //C5 BC 34 44 00 00 0C 42 FF 3F AC 43
-                                //C5 BC 34 44 00 00 0C 42 FE 3F B6 43
-                                //A3 05 99 43 08 24 EF 42 F6 28 4D 42
-                                //6B E1 90 43 6C AD 17 43 F6 28 4D 42
-                                //A3 05 99 43 08 24 EF 42 F6 28 7D 42
-                                //6B E1 90 43 6C AD 17 43 F6 28 7D 42
-                                f.ReadBytes(0xC);
+                                //復活點起點區域的頂點座標
+                                var x = f.ReadSingle();
+                                var y = f.ReadSingle();
+                                var z = f.ReadSingle();
+                                vertices.Add(new float[] { x,y,z });
+                                //Console.WriteLine($"\"{TypeName}\" = v {x} {y} {z}");
                             }
+
                             //02 00 00 00 00 00 01 00 03 00 00 00 03 00 02 00 00 00 00 00 00 00 00 00 02 00 00 00
                             //02 00 00 00 00 00 01 00 03 00 00 00 03 00 02 00 00 00 00 00 02 00 00 00 04 00 06 00 07 00 04 00 07 00 05 00
                             //02 00 00 00 00 00 01 00 03 00 00 00 03 00 02 00 00 00 00 00 04 00 00 00 04 00 06 00 07 00 04 00 07 00 05 00 08 00 0A 00 0B 00 08 00 0B 00 09 00
-                            //02 00 00 00 00 00 01 00 03 00 00 00 03 00 02 00 0C 00 00 00 65 00 76 00 65 00 6E 00 74 00 3A 00 64 00 65 00 76 00 69 00 6C 00 30 00 00 00 00 00
-                            //f.ReadBytes(0x18);
                             f.ReadBytes(0x10);
                             string EventName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //event:devil0
-                            var count4 = f.ReadInt32();
-                            for (int o = 0; o < count4; o++)
+                            var PointZoneCountF = f.ReadInt32();
+                            ushort[] indices = new ushort[PointZoneCountF*3];
+                            if (PointZoneCountF != 0)
                             {
-                                f.ReadInt16();
-                                f.ReadInt16();
-                                f.ReadInt16();
+                                //for (int o = 0; o < PointZoneCountF; o++)
+                                //{
+                                //    //復活點起點區域的面索引
+                                //    var f1 = f.ReadInt16();
+                                //    var f2 = f.ReadInt16();
+                                //    var f3 = f.ReadInt16();
+                                //    faces.Add(new int[] { f1, f2, f3 });
+                                //    Console.WriteLine($"\"{TypeName}\" = f {f1} {f2} {f3} P: {f.BaseStream.Position}");
+                                //}
+                                for (int m = 0; m < PointZoneCountF*3; m++)
+                                {
+                                    indices[m] = (ushort)(f.ReadUInt16() + 1);
+                                    //Console.WriteLine(indices[m]);
+                                }
+                                // ---------------------------
+                                // 自動判斷算法
+                                // ---------------------------
+                                bool useTriangleList = false;
+
+                                if (PointZoneCountF % 3 == 0 && PointZoneCountF >= 6) // 至少兩個三角形
+                                {
+                                    //int testTriangles = Math.Min(5, FacesLen / 3); // 前 5 個三角形檢測
+                                    int testTriangles = PointZoneCountF / 3; //檢測整個 mesh 的退化比例
+                                    int degenerateCount = 0;
+
+                                    for (int m = 0; m < testTriangles * 3; m += 3)
+                                    {
+                                        ushort a = indices[m];
+                                        ushort b = indices[m + 1];
+                                        ushort c = indices[m + 2];
+                                        if (a == b || b == c || a == c)
+                                            degenerateCount++;
+                                    }
+
+                                    double degenerateRatio = (double)degenerateCount / testTriangles;
+                                    if (degenerateRatio < 0.09) // 退化三角形少於 9% 就認為可以用 Triangle List
+                                        useTriangleList = true;
+                                }
+
+                                if (useTriangleList)
+                                {
+                                    // ---------------------------
+                                    // Triangle List 模式
+                                    // ---------------------------
+                                    for (int m = 0; m < indices.Length; m += 3)
+                                    {
+                                        ushort a = indices[m];
+                                        ushort b = indices[m + 1];
+                                        ushort c = indices[m + 2];
+
+                                        if (a != b && b != c && a != c) // 避免退化
+                                            faces.Add(new int[] { a, b, c });
+                                    }
+                                }
+                                else
+                                {
+                                    // ---------------------------
+                                    // Triangle Strip 模式
+                                    // ---------------------------
+                                    for (int m = 2; m < indices.Length; m++)
+                                    {
+                                        ushort a, b, c;
+                                        if (m % 2 == 0)
+                                        {
+                                            a = indices[m - 2];
+                                            b = indices[m - 1];
+                                            c = indices[m];
+                                        }
+                                        else
+                                        {
+                                            a = indices[m - 1];
+                                            b = indices[m - 2];
+                                            c = indices[m];
+                                        }
+
+                                        if (a != b && b != c && a != c)
+                                            faces.Add(new int[] { a, b, c });
+                                    }
+                                }
+                            }
+                            else
+                            {
+                                //Console.WriteLine(PointZoneCountV);
+                                faces.Add(new int[] { 1,2,4,3 });
                             }
 
                             var count3 = f.ReadInt32();
@@ -1024,9 +1118,32 @@ namespace _1S2Obj
                                 //00 40 83 44 00 A0 8C 44 00 00 70 43 00 00 80 3F 28 19 C9 36 A2 90 4A B6 A2 90 4A 36 45 51 11 2D 00 00 80 3F
                                 //F1 20 A3 43 00 01 16 43 F6 28 51 42 2B 51 64 3F 78 94 E7 3E 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F
                                 //13 E0 A3 43 E4 C2 16 43 F6 28 51 42 2A 4E 64 3F 52 A0 E7 3E 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F
-                                f.ReadBytes(0x24);
+                                //f.ReadBytes(0x24); 
+                                var x = f.ReadSingle();
+                                var y = f.ReadSingle();
+                                var z = f.ReadSingle();
+                                Vector3 bx = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
+                                Vector3 by = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
+                                Vector3 bz = Vector3.Cross(bx, by);
+                                // 旋轉矩陣元素
+                                double r11 = bx.X, r12 = by.X, r13 = bz.X;
+                                double r21 = bx.Y, r22 = by.Y, r23 = bz.Y;
+                                double r31 = bx.Z, r32 = by.Z, r33 = bz.Z;
+
+                                // 提取 Euler 角 ZXY
+                                double yaw = Math.Atan2(r21, r11) * 180.0 / Math.PI;
+                                double pitch = Math.Asin(-r31) * 180.0 / Math.PI;
+                                double roll = Math.Atan2(r32, r33) * 180.0 / Math.PI;
+
+                                Console.WriteLine($"起點復活點{m}: x:{x} y:{y} z:{z} Yaw: {yaw:F5}°, Pitch: {pitch:F5}°, Roll: {roll:F5}°");
                             }
-                            Console.WriteLine($"type: track動畫: {name} > \"{AnimationName}\" > \"{EventName}\" id: {id} Value: {count1} Pos: {f.BaseStream.Position}");
+
+                            obj.Name = $"{name}_{TypeName}";
+                            obj.Vertices = vertices;
+                            obj.Indices = faces;
+                            objs.Add(obj);
+
+                            Console.WriteLine($"type: track起點終點檢查點: {name} > \"{TypeName}\" > \"{EventName}\" id: {id} Value: {count1} Pos: {f.BaseStream.Position}");
                         }
 
                     }
@@ -1262,13 +1379,13 @@ namespace _1S2Obj
                     bool is1 = f.ReadBoolean();
                     if (is1) //1
                     {
-                        //AA 47 2A 05 4B 22
+                        //AA 47 2A 05 4B 22 模型動畫
                         f.ReadBytes(0x6);
                         id = f.ReadInt16();
                         //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 D0 07 00 00
-                        //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 2A 68 00 00 00
+                        //00 00 00 00 00 00 00 00 00 00 00 00 2D 30 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00
                         byte[] value = f.ReadBytes(0x20);
-                        Console.WriteLine($"組參數1.1: {obj.Name} id: {id} Value: {BitConverter.ToString(value)} Pos: {f.BaseStream.Position}");
+                        Console.WriteLine($"動畫組參數1.1: {obj.Name} id: {id} Value: {BitConverter.ToString(value)} Pos: {f.BaseStream.Position}");
                     }
                     bool is2 = f.ReadBoolean();
                     if (is2) //2
@@ -1306,7 +1423,7 @@ namespace _1S2Obj
                                 break;
                         }
                         
-                        Console.WriteLine($"組參數2.1: {obj.Name} Id: {id} Value: {count} Pos: {f.BaseStream.Position}");
+                        Console.WriteLine($"動畫組參數2.1: {obj.Name} Id: {id} Value: {count} Pos: {f.BaseStream.Position}");
                     }
 
                     // 7個bool?
@@ -1332,21 +1449,21 @@ namespace _1S2Obj
                                     {
                                         f.ReadBytes(0x10);
                                     }
-                                    Console.WriteLine($"組參數3.4.1: {obj.Name} Id: {id} Value: {count} Pos: {f.BaseStream.Position}");
+                                    Console.WriteLine($"動畫組參數3.4.1: {obj.Name} Id: {id} Value: {count} Pos: {f.BaseStream.Position}");
                                     f.ReadBytes(0x4);// 00 00 00 00
                                     count = f.ReadInt32();
                                     for (int i = 0; i < count; i++)
                                     {
                                         f.ReadBytes(0x10);
                                     }
-                                    Console.WriteLine($"組參數3.4.2: {obj.Name} Id: {id} Value: {count} Pos: {f.BaseStream.Position}");
+                                    Console.WriteLine($"動畫組參數3.4.2: {obj.Name} Id: {id} Value: {count} Pos: {f.BaseStream.Position}");
                                     f.ReadBytes(0x4);// 00 00 00 00
                                     count = f.ReadInt32();
                                     for (int i = 0; i < count; i++)
                                     {
                                         f.ReadBytes(0x10);
                                     }
-                                    Console.WriteLine($"組參數3.4.3: {obj.Name} Id: {id} Value: {count} Pos: {f.BaseStream.Position}");
+                                    Console.WriteLine($"動畫組參數3.4.3: {obj.Name} Id: {id} Value: {count} Pos: {f.BaseStream.Position}");
                                     break;
                                 }
                             case 1:
@@ -1356,7 +1473,7 @@ namespace _1S2Obj
                                     {
                                         f.ReadBytes(0x14);
                                     }
-                                    Console.WriteLine($"組參數3.1.1: {obj.Name} Id: {id} Value: {count} Pos: {f.BaseStream.Position}");
+                                    Console.WriteLine($"動畫組參數3.1.1: {obj.Name} Id: {id} Value: {count} Pos: {f.BaseStream.Position}");
                                     break;
                                 }
                             default:
@@ -1994,6 +2111,7 @@ namespace _1S2Obj
                     }
                     else if (bytes[2] == 0x80 && bytes[3] == 0x3F)
                     {
+                        //sky應該返回到父級dummy 偷懶了
                         Console.WriteLine($"-----Sky 屬性解析正確 Pos: {f.BaseStream.Position}");
                     }
                     else
@@ -2846,8 +2964,8 @@ namespace _1S2Obj
                     int ChildCount = f.ReadInt32();
                     for (int j = 0; j < ChildCount; j++)
                     {
-                        PropertyName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); // surface
-                        PropertyDesc = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); // slip
+                        PropertyName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); // surface = (DF/BS) slip(打滑) AC B9 4B C1(復活)
+                        PropertyDesc = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); // 
                         PropertyNode nodechild = new PropertyNode { Name = $"\"{PropertyName}\"", Desc = $"\"{PropertyDesc}\"" };
                         //Console.WriteLine($"Property: {nodechild.Name} / {nodechild.Desc}");// debug
                         nodefather.Children.Add(nodechild);

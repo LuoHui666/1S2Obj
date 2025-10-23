@@ -116,7 +116,7 @@ namespace _1S2Obj
             else
             {
                 // 默认测试文件路径
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\ice_S01\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\Data\_rhoOut\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\kart_\beatX\model.1s";
                 SavePath = @"C:\Users\Administrator\Desktop\1\";
@@ -1176,6 +1176,10 @@ namespace _1S2Obj
                                 f.ReadBytes(0x3C);
                             }
                         }
+                        else
+                        {
+                            Console.WriteLine();
+                        }
                     }
                     //AA 47 4C 04 53 19
                     else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x4C && flag[3] == 0x04 && flag[4] == 0x53 && flag[5] == 0x19) //track 全局屬性?
@@ -1212,7 +1216,7 @@ namespace _1S2Obj
                 }
 
 
-                //ObjPrinter.PrintObjTree(objs);
+                ObjPrinter.PrintObjTree(objs);
                 foreach (var obj in objs)
                 {
                     OBJExporter.ExportEachChildObj(obj, SavePath, Path.GetFileNameWithoutExtension(filepath), filepath);
@@ -2795,7 +2799,8 @@ namespace _1S2Obj
                 long uvSeek = f.BaseStream.Position;//位置
                 for (int i = 0; i < VertLen; i++)
                 {
-                    uvs.Add(new float[] { f.ReadSingle(), 1 - f.ReadSingle() });
+                    //uvs.Add(new float[] { f.ReadSingle(), 1 - f.ReadSingle() });
+                    uvs.Add(new float[] { f.ReadSingle(), f.ReadSingle() });
                 }
                 f.ReadBytes(1);//unknow 00/01
             }
@@ -2880,6 +2885,10 @@ namespace _1S2Obj
                     if (a != b && b != c && a != c)
                         faces.Add(new int[] { a, b, c });
                 }
+            }
+            if (obj.Name == "Plane2250784@s0")
+            {
+                Console.WriteLine();
             }
 
             obj.Vertices = vertices;

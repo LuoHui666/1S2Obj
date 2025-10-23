@@ -92,16 +92,16 @@ namespace Trv2Obj
                 {
                     float det = TransformStack.Determinant(currentTransform.M);
                     Console.WriteLine($"[LEAF] path={hierarchyPath} name={uniqueBase} v={obj.Vertices.Count} uv={(obj.Uvs == null ? 0 : obj.Uvs.Count)} n={(obj.Normals == null ? 0 : obj.Normals.Count)} f={obj.Indices.Count}");
-                    Console.WriteLine($"       M=[[{currentTransform.M[0, 0]:F6},{currentTransform.M[0, 1]:F6},{currentTransform.M[0, 2]:F6}],[{currentTransform.M[1, 0]:F6},{currentTransform.M[1, 1]:F6},{currentTransform.M[1, 2]:F6}],[{currentTransform.M[2, 0]:F6},{currentTransform.M[2, 1]:F6},{currentTransform.M[2, 2]:F6}]] T=[{currentTransform.T[0]:F6},{currentTransform.T[1]:F6},{currentTransform.T[2]:F6}] det={det:F6}");
+                    Console.WriteLine($"       M=[[{currentTransform.M[0, 0]:R},{currentTransform.M[0, 1]:R},{currentTransform.M[0, 2]:R}],[{currentTransform.M[1, 0]:R},{currentTransform.M[1, 1]:R},{currentTransform.M[1, 2]:R}],[{currentTransform.M[2, 0]:R},{currentTransform.M[2, 1]:R},{currentTransform.M[2, 2]:R}]] T=[{currentTransform.T[0]:R},{currentTransform.T[1]:R},{currentTransform.T[2]:R}] det={det:R}");
                     if (obj.Scale != null && obj.Scale.Length == 3)
                     {
-                        Console.WriteLine($"       Scale=[{obj.Scale[0]:F6},{obj.Scale[1]:F6},{obj.Scale[2]:F6}] Coord=[{(obj.Coord == null ? 0 : obj.Coord[0]):F6},{(obj.Coord == null ? 0 : obj.Coord[1]):F6},{(obj.Coord == null ? 0 : obj.Coord[2]):F6}]");
+                        Console.WriteLine($"       Scale=[{obj.Scale[0]:R},{obj.Scale[1]:R},{obj.Scale[2]:R}] Coord=[{(obj.Coord == null ? 0 : obj.Coord[0]):R},{(obj.Coord == null ? 0 : obj.Coord[1]):R},{(obj.Coord == null ? 0 : obj.Coord[2]):R}]");
                     }
                     if (obj.ScaleBase != null && obj.ScaleBase.Length == 3)
                     {
-                        Console.WriteLine($"       ScaleBaseRows r0=[{obj.ScaleBase[0].X:F6},{obj.ScaleBase[0].Y:F6},{obj.ScaleBase[0].Z:F6}] r1=[{obj.ScaleBase[1].X:F6},{obj.ScaleBase[1].Y:F6},{obj.ScaleBase[1].Z:F6}] r2=[{obj.ScaleBase[2].X:F6},{obj.ScaleBase[2].Y:F6},{obj.ScaleBase[2].Z:F6}]");
+                        Console.WriteLine($"       ScaleBaseRows r0=[{obj.ScaleBase[0].X:R},{obj.ScaleBase[0].Y:R},{obj.ScaleBase[0].Z:R}] r1=[{obj.ScaleBase[1].X:R},{obj.ScaleBase[1].Y:R},{obj.ScaleBase[1].Z:R}] r2=[{obj.ScaleBase[2].X:R},{obj.ScaleBase[2].Y:R},{obj.ScaleBase[2].Z:R}]");
                     }
-                    Console.WriteLine($"       BBmin=[{bbmin[0]:F6},{bbmin[1]:F6},{bbmin[2]:F6}] BBmax=[{bbmax[0]:F6},{bbmax[1]:F6},{bbmax[2]:F6}] extent=[{ex:F6},{ey:F6},{ez:F6}] ratio={ratio:F2}");
+                    Console.WriteLine($"       BBmin=[{bbmin[0]:R},{bbmin[1]:R},{bbmin[2]:R}] BBmax=[{bbmax[0]:R},{bbmax[1]:R},{bbmax[2]:R}] extent=[{ex:R},{ey:R},{ez:R}] ratio={ratio:F2}");
                 }
 
                 using (StreamWriter writer = new StreamWriter(objFile, false, Encoding.UTF8))
@@ -122,14 +122,14 @@ namespace Trv2Obj
                     for (int i = 0; i < transformed.Length; i++)
                     {
                         float[] tv = transformed[i];
-                        writer.WriteLine($"v {tv[0]:F6} {tv[1]:F6} {tv[2]:F6}");
+                        writer.WriteLine($"v {tv[0]:R} {tv[1]:R} {tv[2]:R}");
                     }
 
                     // 写UV
                     if (obj.Uvs != null)
                     {
                         foreach (var uv in obj.Uvs)
-                            writer.WriteLine($"vt {uv[0]:F6} {uv[1]:F6}");
+                            writer.WriteLine($"vt {uv[0]:R} {uv[1]:R}");
                     }
 
                     // 写法线
@@ -138,7 +138,7 @@ namespace Trv2Obj
                         foreach (var n in obj.Normals)
                         {
                             float[] tn = currentTransform.ApplyToNormal(n);
-                            writer.WriteLine($"vn {tn[0]:F6} {tn[1]:F6} {tn[2]:F6}");
+                            writer.WriteLine($"vn {tn[0]:R} {tn[1]:R} {tn[2]:R}");
                         }
                     }
 
@@ -269,7 +269,7 @@ namespace Trv2Obj
                     }
 
                 }
-                Console.WriteLine($"Exported OBJ: {objFile}");
+                //Console.WriteLine($"Exported OBJ: {objFile}");
             }
             // 递归导出子对象
             foreach (var child in obj.Child)

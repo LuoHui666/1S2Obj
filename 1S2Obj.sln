@@ -5,6 +5,8 @@ VisualStudioVersion = 17.9.34728.123
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "1S2Obj", "Trv2Obj\1S2Obj.csproj", "{5451A64D-B153-4161-95D8-24F442848522}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Obj21S", "Obj21S\Obj21S.csproj", "{9BC69E53-82D4-4AAD-97D2-4BF6F507610C}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -15,6 +17,10 @@ Global
 		{5451A64D-B153-4161-95D8-24F442848522}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{5451A64D-B153-4161-95D8-24F442848522}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{5451A64D-B153-4161-95D8-24F442848522}.Release|Any CPU.Build.0 = Release|Any CPU
+		{9BC69E53-82D4-4AAD-97D2-4BF6F507610C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9BC69E53-82D4-4AAD-97D2-4BF6F507610C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9BC69E53-82D4-4AAD-97D2-4BF6F507610C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9BC69E53-82D4-4AAD-97D2-4BF6F507610C}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

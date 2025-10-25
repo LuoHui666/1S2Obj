@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Text;
-using System.Threading.Tasks;
 
 namespace Obj21S
 {
@@ -14,64 +14,84 @@ namespace Obj21S
         {
             Console.Title = "Obj21S By LuoHui v1.0.0";
             Console.OutputEncoding = Encoding.UTF8;
-            test();
+            //test();
 
             string objFile = @"C:\Users\Administrator\Desktop\1\track_Plane2250784@s0.obj";
+            //string objFile = @"C:\Users\Administrator\Desktop\1\track_Object274361468@s1.obj";
             string hexOut = @"C:\Users\Administrator\Desktop\1\test.1s";
             ConvertObjTo1S(objFile, hexOut);
         }
-
         private static void test()
         {
             byte[] data = new byte[] {
-            0x04,0x00,0x04,0x00,0x01,0x00,0x05,0x00,0x01,0x00,0x02,0x00,
-            0x00,0x00,0x03,0x00,0x00,0x00,0x06,0x00,0x07,0x00,0x05,0x00,0x07,0x00,
-            0x04,0x00,0x08,0x00,0x01,0x00,0x08,0x00,0x00,0x00,0x07,0x00
+            0x01, 0x00, 0x04, 0x00, 0x05, 0x00, 0x01, 0x00,
+            0x05, 0x00, 0x02, 0x00, 0x01, 0x00, 0x02, 0x00,
+            0x00, 0x00, 0x00, 0x00, 0x02, 0x00, 0x03, 0x00,
+            0x00, 0x00, 0x03, 0x00, 0x06, 0x00, 0x00, 0x00,
+            0x06, 0x00, 0x07, 0x00, 0x07, 0x00, 0x06, 0x00,
+            0x05, 0x00, 0x07, 0x00, 0x05, 0x00, 0x04, 0x00,
+            0x07, 0x00, 0x04, 0x00, 0x08, 0x00, 0x08, 0x00,
+            0x04, 0x00, 0x01, 0x00, 0x08, 0x00, 0x01, 0x00,
+            0x00, 0x00, 0x08, 0x00, 0x00, 0x00, 0x07, 0x00
         };
 
 
             // 計算 short 數量
             int count = data.Length / 2;
-            ushort[] indices = new ushort[count];
+            List<ushort> indices = new List<ushort>();
+            List<ushort> indices2 = new List<ushort>();
 
             for (int i = 0; i < count; i++)
             {
-                // 每兩個字節解析一次
-                indices[i] = BitConverter.ToUInt16(data, i * 2);
+                indices.Add(BitConverter.ToUInt16(data, i * 2));
             }
-            // 產生 triangle strip 面列表
-            //for (int i = 0; i + 2 < indices.Length; i++)
-            //{
-            //    ushort a = indices[i];
-            //    ushort b = indices[i + 1];
-            //    ushort c = indices[i + 2];
 
-            //    if (i % 2 == 0)
-            //    {
-            //        Console.WriteLine($"f1 {a} {b} {c}");
-            //    }
-            //    else
-            //    {
-            //        Console.WriteLine($"f2 {c} {b} {a}");
-            //    }
-            //}
-            // triangle strip -> f，固定順序滑動窗口
-            for (int i = 0; i + 2 < indices.Length; i++)
+            var count2 = 0;
+            for (int i = 0; i < indices.Count; i += 3)
             {
                 ushort a = indices[i];
-                ushort c = indices[i + 2];
                 ushort b = indices[i + 1];
-                Console.WriteLine($"f {c} {b} {a}");
+                ushort c = indices[i + 2];
+
+                if (a != b && b != c && a != c)
+                {
+                    Console.WriteLine($"f {a} {b} {c}");
+                    // 添加到新的 indices2
+                    indices2.Add(a);
+                    indices2.Add(b);
+                    indices2.Add(c);
+                    //count2++;
+                    //if (count2 % 3 == 0)
+                    //{
+                    //    Console.WriteLine($"f1 {a} {b} {c}");
+                    //}
+                    //else
+                    //{
+                    //    Console.WriteLine($"f2 {c} {a} {b}");
+                    //}
+
+                }
             }
+
+            // 轉成 byte[]
+            List<byte> bytes = new List<byte>();
+            foreach (var v in indices2)
+                bytes.AddRange(BitConverter.GetBytes(v)); // 小端序
+
+            // 輸出十六進制
+            Console.WriteLine(string.Join(" ", bytes.Select(b => b.ToString("X2"))));
             Console.WriteLine();
         }
-
         public static void ConvertObjTo1S(string objPath, string outputPath)
         {
+            if (!File.Exists(objPath))
+            {
+                Console.WriteLine($"File not found: {objPath}");
+                return;
+            }
             var vertices = new List<float[]>();
             var uvs = new List<float[]>();
-            var faces = new List<int[]>();
-            var indicesList = new List<int>();
+            List<ushort> indices = new List<ushort>();
 
             // -----------------------------
             // 讀取 OBJ
@@ -100,22 +120,9 @@ namespace Obj21S
                 else if (line.StartsWith("f ", StringComparison.Ordinal))
                 {
                     var parts = line.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-                    var tri = new List<int>();
-                    foreach (var p in parts.Skip(1))
-                    {
-                        var seg = p.Split('/');
-                        tri.Add(int.Parse(seg[0]) - 1); // 0 基索引
-                    }
-
-                    // 如果是三角形，直接加入
-                    if (tri.Count == 3)
-                        faces.Add(tri.ToArray());
-                    // 如果是多邊形，按扇形拆成三角形
-                    else if (tri.Count > 3)
-                    {
-                        for (int i = 1; i < tri.Count - 1; i++)
-                            faces.Add(new int[] { tri[0], tri[i], tri[i + 1] });
-                    }
+                    indices.Add((ushort)(int.Parse(parts[1].Split('/')[0]) - 1));
+                    indices.Add((ushort)(int.Parse(parts[2].Split('/')[0]) - 1));
+                    indices.Add((ushort)(int.Parse(parts[3].Split('/')[0]) - 1));
                 }
             }
 
@@ -167,15 +174,17 @@ namespace Obj21S
                 bw.Write((byte)0x00);
 
                 // -----------------------------
-                // Faces - 直接連續輸出
+                // FACE (Triangle Strip)
                 // -----------------------------
-                bw.Write((short)(faces.Count * 3)); // 所有索引數量
-                foreach (var f3 in faces)
-                {
-                    bw.Write((ushort)f3[0]);
-                    bw.Write((ushort)f3[1]);
-                    bw.Write((ushort)f3[2]);
-                }
+                //bw.Write((short)indices.Count);
+                //foreach (var index in indices)
+                //{
+                //    bw.Write((short)index);
+                //}
+                var stripBytes = ConvertTriangleListToStripBytes(indices);
+                bw.Write((short)(stripBytes.Length / 2)); // 写入 ushort 数量
+                bw.Write(stripBytes); // 直接写入整个字节数组
+
 
                 // -----------------------------
                 // 寫入文件
@@ -183,6 +192,107 @@ namespace Obj21S
                 File.WriteAllBytes(outputPath, ms.ToArray());
                 Console.WriteLine($"✅ 生成完成: {outputPath}");
             }
+        }
+        private class Triangle
+        {
+            public ushort A, B, C;
+            public bool Used;
+
+            public Triangle(ushort a, ushort b, ushort c)
+            {
+                A = a; B = b; C = c;
+            }
+
+            public void Reorient(ushort e0, ushort e1)
+            {
+                if (A == e0 && B == e1) { }
+                else if (B == e0 && C == e1) { (A, B, C) = (B, C, A); }
+                else if (C == e0 && A == e1) { (A, B, C) = (C, A, B); }
+                else if (A == e1 && B == e0) { (A, B, C) = (B, A, C); }
+                else if (B == e1 && C == e0) { (A, B, C) = (C, B, A); }
+                else if (C == e1 && A == e0) { (A, B, C) = (A, C, B); }
+                else
+                    throw new InvalidOperationException($"Edge ({e0},{e1}) not in triangle ({A},{B},{C})");
+            }
+        }
+
+        public static byte[] ConvertTriangleListToStripBytes(List<ushort> triangleList)
+        {
+            if (triangleList == null || triangleList.Count == 0 || triangleList.Count % 3 != 0)
+                return Array.Empty<byte>();
+
+            int n = triangleList.Count / 3;
+            var tris = new List<Triangle>();
+            for (int i = 0; i < n; i++)
+            {
+                tris.Add(new Triangle(
+                    triangleList[i * 3],
+                    triangleList[i * 3 + 1],
+                    triangleList[i * 3 + 2]));
+            }
+
+            var strip = new List<ushort>();
+            var used = new bool[n];
+
+            // Start with first triangle
+            var first = tris[0];
+            used[0] = true;
+
+            // Initialize strip: [B, B, A, C]
+            strip.Add(first.B);
+            strip.Add(first.B);
+            strip.Add(first.A);
+            strip.Add(first.C);
+
+            ushort prevB = first.B;
+            ushort prevC = first.C;
+
+            for (int count = 1; count < n; count++)
+            {
+                Triangle nextTri = null;
+                int nextIndex = -1;
+
+                for (int i = 0; i < n; i++)
+                {
+                    if (used[i]) continue;
+                    var t = tris[i];
+                    var edges = new (ushort, ushort)[3]
+                    {
+                (t.A, t.B), (t.B, t.C), (t.C, t.A)
+                    };
+                    if (edges.Any(e => (e.Item1 == prevB && e.Item2 == prevC) ||
+                                       (e.Item1 == prevC && e.Item2 == prevB)))
+                    {
+                        nextTri = t;
+                        nextIndex = i;
+                        break;
+                    }
+                }
+
+                if (nextTri == null)
+                    throw new InvalidOperationException("Mesh is not stripifiable in single strip");
+
+                // Reorient so that shared edge is (prevB, prevC) → becomes (A,B)
+                nextTri.Reorient(prevB, prevC);
+
+                // New vertex is C
+                strip.Add(nextTri.C);
+
+                // Update shared edge for next triangle: (B, C)
+                prevB = nextTri.B;
+                prevC = nextTri.C;
+
+                used[nextIndex] = true;
+            }
+
+            // Convert to bytes (little-endian)
+            var bytes = new byte[strip.Count * 2];
+            for (int i = 0; i < strip.Count; i++)
+            {
+                bytes[i * 2] = (byte)(strip[i] & 0xFF);
+                bytes[i * 2 + 1] = (byte)(strip[i] >> 8);
+            }
+            return bytes;
         }
     }
 }

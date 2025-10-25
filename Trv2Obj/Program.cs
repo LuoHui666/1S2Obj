@@ -1216,7 +1216,7 @@ namespace _1S2Obj
                 }
 
 
-                ObjPrinter.PrintObjTree(objs);
+                //ObjPrinter.PrintObjTree(objs);
                 foreach (var obj in objs)
                 {
                     OBJExporter.ExportEachChildObj(obj, SavePath, Path.GetFileNameWithoutExtension(filepath), filepath);
@@ -2846,19 +2846,40 @@ namespace _1S2Obj
                     useTriangleList = true;
             }
 
+            var count2 = 0;
             if (useTriangleList)
             {
                 // ---------------------------
                 // Triangle List 模式
                 // ---------------------------
+                ushort a, b, c;
                 for (int i = 0; i < indices.Length; i += 3)
                 {
-                    ushort a = indices[i];
-                    ushort b = indices[i + 1];
-                    ushort c = indices[i + 2];
+                    a = indices[i];
+                    b = indices[i + 1];
+                    c = indices[i + 2];
 
-                    if (a != b && b != c && a != c) // 避免退化
-                        faces.Add(new int[] { a, b, c });
+                    if (a != b && b != c && a != c)
+                    {
+                        //model research 格式
+                        if (false)
+                        {
+                            count2++;
+                            if (count2 % 3 == 0)
+                            {
+                                faces.Add(new int[] { a, b, c });
+                            }
+                            else
+                            {
+                                faces.Add(new int[] { c, a, b });
+                            }
+                        }
+                        else
+                        {
+                            faces.Add(new int[] { a, b, c });
+                        }
+
+                    }
                 }
             }
             else
@@ -2866,9 +2887,9 @@ namespace _1S2Obj
                 // ---------------------------
                 // Triangle Strip 模式
                 // ---------------------------
+                ushort a, b, c;
                 for (int i = 2; i < indices.Length; i++)
                 {
-                    ushort a, b, c;
                     if (i % 2 == 0)
                     {
                         a = indices[i - 2];
@@ -2883,12 +2904,28 @@ namespace _1S2Obj
                     }
 
                     if (a != b && b != c && a != c)
-                        faces.Add(new int[] { a, b, c });
+                    {
+
+                        //model research 格式
+                        if (false)
+                        {
+                            count2++;
+                            if (count2 % 3 == 0)
+                            {
+                                faces.Add(new int[] { a, b, c });
+                            }
+                            else
+                            {
+                                faces.Add(new int[] { c, a, b });
+                            }
+                        }
+                        else
+                        {
+                            faces.Add(new int[] { a, b, c });
+                        }
+
+                    }
                 }
-            }
-            if (obj.Name == "Plane2250784@s0")
-            {
-                Console.WriteLine();
             }
 
             obj.Vertices = vertices;

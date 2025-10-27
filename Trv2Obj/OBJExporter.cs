@@ -107,7 +107,6 @@ namespace Trv2Obj
                 using (StreamWriter writer = new StreamWriter(objFile, false, Encoding.UTF8))
                 {
                     writer.WriteLine($"# OBJ for {obj.Name} By LuoHui");
-                    writer.WriteLine($"mtllib {Path.GetFileName(mtlFile)}");
 
                     string objName = obj.Name;
                     if (Regex.IsMatch(obj.Name, @"[\uAC00-\uD7A3]"))
@@ -118,66 +117,92 @@ namespace Trv2Obj
                     writer.WriteLine($"usemtl material_{objName}");
                     writer.WriteLine($"g {obj.Name}");
 
-                    // 写顶点（已应用世界变换）
-                    for (int i = 0; i < transformed.Length; i++)
+                    //判斷是模型還是線
+                    if (obj.Vertices.Count != 0 && obj.Indices.Count == 0)
                     {
-                        float[] tv = transformed[i];
-                        writer.WriteLine($"v {tv[0]:R} {tv[1]:R} {tv[2]:R}");
-                    }
-
-                    // 写UV
-                    if (obj.Uvs != null)
-                    {
-                        foreach (var uv in obj.Uvs)
-                            writer.WriteLine($"vt {uv[0]:R} {uv[1]:R}");
-                    }
-
-                    // 写法线
-                    if (obj.Normals != null)
-                    {
-                        foreach (var n in obj.Normals)
+                        //是樣條線
+                        // 写顶点（已应用世界变换）
+                        for (int i = 0; i < transformed.Length; i++)
                         {
-                            float[] tn = currentTransform.ApplyToNormal(n);
-                            writer.WriteLine($"vn {tn[0]:R} {tn[1]:R} {tn[2]:R}");
+                            float[] tv = transformed[i];
+                            writer.WriteLine($"v {tv[0]:R} {tv[1]:R} {tv[2]:R}");
                         }
-                    }
 
-                    // 写面
-                    for (int i = 0; i < obj.Indices.Count; i++)
-                    {
-                        int[] f = obj.Indices[i];
-                        int[] uvf = obj.Uvindices != null && obj.Uvindices.Count > i ? obj.Uvindices[i] : null;
-
-                        writer.Write("f");
-                        for (int j = 0; j < f.Length; j++)
+                        // 写Line
+                        writer.Write("l");
+                        var L = 1;
+                        for (int i = 0; i < transformed.Length; i++)
                         {
-                            // 读取阶段已将索引转换为1基，这里不要再+1
-                            int vi = f[j];
-                            int uvi = uvf != null ? uvf[j] + 1 : 0; // vt 需要1基
-                            int ni = (obj.Normals != null && obj.Normals.Count > 0) ? Math.Min(vi, obj.Normals.Count) : 0;
+                            writer.Write($" {L++}");
+                        }
 
-                            if (uvf != null && uvi > 0)
+                    }
+                    else
+                    {
+                        writer.WriteLine($"mtllib {Path.GetFileName(mtlFile)}");
+                        //是模型
+                        // 写顶点（已应用世界变换）
+                        for (int i = 0; i < transformed.Length; i++)
+                        {
+                            float[] tv = transformed[i];
+                            writer.WriteLine($"v {tv[0]:R} {tv[1]:R} {tv[2]:R}");
+                        }
+
+                        // 写UV
+                        if (obj.Uvs != null)
+                        {
+                            foreach (var uv in obj.Uvs)
+                                writer.WriteLine($"vt {uv[0]:R} {uv[1]:R}");
+                        }
+
+                        // 写法线
+                        if (obj.Normals != null)
+                        {
+                            foreach (var n in obj.Normals)
                             {
-                                if (ni > 0)
-                                    writer.Write($" {vi}/{uvi}/{ni}");
-                                else
-                                    writer.Write($" {vi}/{uvi}");
-                            }
-                            else if (obj.Uvs.Count == 0)
-                            {
-                                //Console.WriteLine(obj.Name);
-                                writer.Write($" {vi}");
-                            }
-                            else
-                            {
-                                if (ni > 0)
-                                    writer.Write($" {vi}/{ni}");
-                                else
-                                    writer.Write($" {vi}/{vi}");
+                                float[] tn = currentTransform.ApplyToNormal(n);
+                                writer.WriteLine($"vn {tn[0]:R} {tn[1]:R} {tn[2]:R}");
                             }
                         }
-                        writer.WriteLine();
+
+                        // 写面
+                        for (int i = 0; i < obj.Indices.Count; i++)
+                        {
+                            int[] f = obj.Indices[i];
+                            int[] uvf = obj.Uvindices != null && obj.Uvindices.Count > i ? obj.Uvindices[i] : null;
+
+                            writer.Write("f");
+                            for (int j = 0; j < f.Length; j++)
+                            {
+                                // 读取阶段已将索引转换为1基，这里不要再+1
+                                int vi = f[j];
+                                int uvi = uvf != null ? uvf[j] + 1 : 0; // vt 需要1基
+                                int ni = (obj.Normals != null && obj.Normals.Count > 0) ? Math.Min(vi, obj.Normals.Count) : 0;
+
+                                if (uvf != null && uvi > 0)
+                                {
+                                    if (ni > 0)
+                                        writer.Write($" {vi}/{uvi}/{ni}");
+                                    else
+                                        writer.Write($" {vi}/{uvi}");
+                                }
+                                else if (obj.Uvs.Count == 0)
+                                {
+                                    //Console.WriteLine(obj.Name);
+                                    writer.Write($" {vi}");
+                                }
+                                else
+                                {
+                                    if (ni > 0)
+                                        writer.Write($" {vi}/{ni}");
+                                    else
+                                        writer.Write($" {vi}/{vi}");
+                                }
+                            }
+                            writer.WriteLine();
+                        }
                     }
+                    
                 }
 
                 // 简单 MTL 文件

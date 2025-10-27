@@ -91,7 +91,7 @@ namespace Obj21S
             }
             var vertices = new List<float[]>();
             var uvs = new List<float[]>();
-            List<ushort> indices = new List<ushort>();
+            var indices = new List<int>();
 
             // -----------------------------
             // 讀取 OBJ
@@ -181,9 +181,32 @@ namespace Obj21S
                 //{
                 //    bw.Write((short)index);
                 //}
-                var stripBytes = ConvertTriangleListToStripBytes(indices);
-                bw.Write((short)(stripBytes.Length / 2)); // 写入 ushort 数量
-                bw.Write(stripBytes); // 直接写入整个字节数组
+                var faces = new List<int[]>
+{
+   new[]{6,2,5},
+    new[]{3,2,6},
+    new[]{2,3,1},
+    new[]{4,1,3},
+    new[]{7,1,4},
+    new[]{1,7,8},
+    new[]{6,8,7},
+    new[]{5,8,6},
+    new[]{8,5,9},
+    new[]{2,9,5},
+    new[]{1,9,2},
+    new[]{9,1,8}
+};
+
+                var stripBytes = BuildTriangleStrip(faces);
+                //bw.Write((short)indices.Count);
+                //for (var i = 0; i < indices.Count/3; i +=3)
+                //{
+                //    bw.Write(indices[i * 3]);
+                //    bw.Write(indices[i * 3 + 1]);
+                //    bw.Write(indices[i * 3 + 2]);
+                //} // s是這個意思
+                //bw.Write((short)(stripBytes.Length / 2)); // 写入 ushort 数量
+                //bw.Write(stripBytes); // 直接写入整个字节数组
 
 
                 // -----------------------------
@@ -193,106 +216,52 @@ namespace Obj21S
                 Console.WriteLine($"✅ 生成完成: {outputPath}");
             }
         }
-        private class Triangle
+        static List<int> BuildTriangleStrip(List<int[]> faces)
         {
-            public ushort A, B, C;
-            public bool Used;
+            var strip = new List<int>();
+            if (faces.Count == 0)
+                return strip;
 
-            public Triangle(ushort a, ushort b, ushort c)
-            {
-                A = a; B = b; C = c;
-            }
-
-            public void Reorient(ushort e0, ushort e1)
-            {
-                if (A == e0 && B == e1) { }
-                else if (B == e0 && C == e1) { (A, B, C) = (B, C, A); }
-                else if (C == e0 && A == e1) { (A, B, C) = (C, A, B); }
-                else if (A == e1 && B == e0) { (A, B, C) = (B, A, C); }
-                else if (B == e1 && C == e0) { (A, B, C) = (C, B, A); }
-                else if (C == e1 && A == e0) { (A, B, C) = (A, C, B); }
-                else
-                    throw new InvalidOperationException($"Edge ({e0},{e1}) not in triangle ({A},{B},{C})");
-            }
-        }
-
-        public static byte[] ConvertTriangleListToStripBytes(List<ushort> triangleList)
-        {
-            if (triangleList == null || triangleList.Count == 0 || triangleList.Count % 3 != 0)
-                return Array.Empty<byte>();
-
-            int n = triangleList.Count / 3;
-            var tris = new List<Triangle>();
-            for (int i = 0; i < n; i++)
-            {
-                tris.Add(new Triangle(
-                    triangleList[i * 3],
-                    triangleList[i * 3 + 1],
-                    triangleList[i * 3 + 2]));
-            }
-
-            var strip = new List<ushort>();
-            var used = new bool[n];
-
-            // Start with first triangle
-            var first = tris[0];
+            var used = new bool[faces.Count];
+            var current = faces[0];
             used[0] = true;
+            strip.AddRange(current);
 
-            // Initialize strip: [B, B, A, C]
-            strip.Add(first.B);
-            strip.Add(first.B);
-            strip.Add(first.A);
-            strip.Add(first.C);
-
-            ushort prevB = first.B;
-            ushort prevC = first.C;
-
-            for (int count = 1; count < n; count++)
+            while (true)
             {
-                Triangle nextTri = null;
-                int nextIndex = -1;
-
-                for (int i = 0; i < n; i++)
+                bool found = false;
+                for (int i = 0; i < faces.Count; i++)
                 {
                     if (used[i]) continue;
-                    var t = tris[i];
-                    var edges = new (ushort, ushort)[3]
+                    var next = faces[i];
+                    var shared = current.Intersect(next).ToList();
+                    if (shared.Count == 2)
                     {
-                (t.A, t.B), (t.B, t.C), (t.C, t.A)
-                    };
-                    if (edges.Any(e => (e.Item1 == prevB && e.Item2 == prevC) ||
-                                       (e.Item1 == prevC && e.Item2 == prevB)))
-                    {
-                        nextTri = t;
-                        nextIndex = i;
+                        // 找出 next 中不共用的頂點
+                        int newV = next.First(v => !shared.Contains(v));
+
+                        // 檢查方向是否一致，不一致就反轉
+                        int sharedIdx1 = Array.IndexOf(current, shared[0]);
+                        int sharedIdx2 = Array.IndexOf(current, shared[1]);
+                        if (Math.Abs(sharedIdx1 - sharedIdx2) != 1)
+                        {
+                            Array.Reverse(next);
+                            newV = next.First(v => !shared.Contains(v));
+                        }
+
+                        strip.Add(newV);
+                        current = next;
+                        used[i] = true;
+                        found = true;
                         break;
                     }
                 }
 
-                if (nextTri == null)
-                    throw new InvalidOperationException("Mesh is not stripifiable in single strip");
-
-                // Reorient so that shared edge is (prevB, prevC) → becomes (A,B)
-                nextTri.Reorient(prevB, prevC);
-
-                // New vertex is C
-                strip.Add(nextTri.C);
-
-                // Update shared edge for next triangle: (B, C)
-                prevB = nextTri.B;
-                prevC = nextTri.C;
-
-                used[nextIndex] = true;
+                if (!found)
+                    break;
             }
 
-            // Convert to bytes (little-endian)
-            var bytes = new byte[strip.Count * 2];
-            for (int i = 0; i < strip.Count; i++)
-            {
-                bytes[i * 2] = (byte)(strip[i] & 0xFF);
-                bytes[i * 2 + 1] = (byte)(strip[i] >> 8);
-            }
-            return bytes;
+            return strip;
         }
     }
 }

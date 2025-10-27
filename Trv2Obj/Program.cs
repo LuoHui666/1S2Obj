@@ -116,7 +116,7 @@ namespace _1S2Obj
             else
             {
                 // 默认测试文件路径
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_L03_02\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\Data\_rhoOut\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\kart_\beatX\model.1s";
                 SavePath = @"C:\Users\Administrator\Desktop\1\";
@@ -1021,7 +1021,7 @@ namespace _1S2Obj
                             //02 00 00 00 00 00 01 00 03 00 00 00 03 00 02 00 00 00 00 00 02 00 00 00 04 00 06 00 07 00 04 00 07 00 05 00
                             //02 00 00 00 00 00 01 00 03 00 00 00 03 00 02 00 00 00 00 00 04 00 00 00 04 00 06 00 07 00 04 00 07 00 05 00 08 00 0A 00 0B 00 08 00 0B 00 09 00
                             f.ReadBytes(0x10);
-                            string EventName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //event:devil0
+                            string EventName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //event:devil / slowRight / slow / 機關
                             var PointZoneCountF = f.ReadInt32();
                             ushort[] indices = new ushort[PointZoneCountF*3];
                             if (PointZoneCountF != 0)
@@ -1112,16 +1112,20 @@ namespace _1S2Obj
                                 faces.Add(new int[] { 1,2,4,3 });
                             }
 
+                            Console.WriteLine($"檢查點: {name} => \"{TypeName}\" 機關: \"{EventName}\" id: {id} Value: {count1} Pos: {f.BaseStream.Position}");
                             var count3 = f.ReadInt32();
+                            var TrackLinePoints = new List<float[]> { };
                             for (int m = 0; m < count3; m++)
                             {
                                 //00 40 83 44 00 A0 8C 44 00 00 70 43 00 00 80 3F 28 19 C9 36 A2 90 4A B6 A2 90 4A 36 45 51 11 2D 00 00 80 3F
                                 //F1 20 A3 43 00 01 16 43 F6 28 51 42 2B 51 64 3F 78 94 E7 3E 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F
                                 //13 E0 A3 43 E4 C2 16 43 F6 28 51 42 2A 4E 64 3F 52 A0 E7 3E 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F
                                 //f.ReadBytes(0x24); 
-                                var x = f.ReadSingle();
-                                var y = f.ReadSingle();
-                                var z = f.ReadSingle();
+                                var LineX = f.ReadSingle();
+                                var LineY = f.ReadSingle();
+                                var LineZ = f.ReadSingle();
+                                TrackLinePoints.Add(new float[] { LineX, LineY, LineZ });
+
                                 Vector3 bx = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
                                 Vector3 by = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
                                 Vector3 bz = Vector3.Cross(bx, by);
@@ -1135,15 +1139,25 @@ namespace _1S2Obj
                                 double pitch = Math.Asin(-r31) * 180.0 / Math.PI;
                                 double roll = Math.Atan2(r32, r33) * 180.0 / Math.PI;
 
-                                Console.WriteLine($"起點復活點{m}: x:{x} y:{y} z:{z} Yaw: {yaw:F5}°, Pitch: {pitch:F5}°, Roll: {roll:F5}°");
+                                Console.WriteLine($"Track Line Point:{m}: x:{LineX} y:{LineY} z:{LineZ} Yaw:{yaw:F5}° Pitch:{pitch:F5}° Roll:{roll:F5}°");
                             }
-
-                            obj.Name = $"{name}_{TypeName}";
+                            //檢查點模型
+                            obj.Name = $"{name}_CheckPoint_{TypeName}";
+                            if (EventName != "") obj.Name += $"_{EventName}";
                             obj.Vertices = vertices;
                             obj.Indices = faces;
+                            obj.Properties.Add("TextureName", "elf_water06"); //手動選個材質方便看
                             objs.Add(obj);
 
-                            Console.WriteLine($"type: track起點終點檢查點: {name} > \"{TypeName}\" > \"{EventName}\" id: {id} Value: {count1} Pos: {f.BaseStream.Position}");
+                            //Track路線模型
+                            PartObj lineObj = new PartObj();
+                            // 添加所有頂點
+                            foreach (var p in TrackLinePoints)
+                                lineObj.Vertices.Add(new float[] { p[0], p[1], p[2] });
+
+                            lineObj.Name = $"{name}_CheckPoint_{TypeName}_TrackLine";
+                            if (EventName != "") lineObj.Name += $"_{EventName}";
+                            objs.Add(lineObj);
                         }
 
                     }

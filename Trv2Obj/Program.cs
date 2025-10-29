@@ -116,7 +116,7 @@ namespace _1S2Obj
             else
             {
                 // 默认测试文件路径
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_L03_02\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\Data\_rhoOut\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\kart_\beatX\model.1s";
                 SavePath = @"C:\Users\Administrator\Desktop\1\";
@@ -237,6 +237,7 @@ namespace _1S2Obj
                     }
                     else if (line.StartsWith("l "))
                     {
+                        Console.WriteLine(file);
                         string adjustedLine = Regex.Replace(line, @"\d+", match =>
                         {
                             int v = int.Parse(match.Value) + vOffset;
@@ -1085,9 +1086,30 @@ namespace _1S2Obj
                                     // ---------------------------
                                     // Triangle Strip 模式
                                     // ---------------------------
+                                    //for (int m = 2; m < indices.Length; m++)
+                                    //{
+                                    //    ushort a, b, c;
+                                    //    if (m % 2 == 0)
+                                    //    {
+                                    //        a = indices[m - 2];
+                                    //        b = indices[m - 1];
+                                    //        c = indices[m];
+                                    //    }
+                                    //    else
+                                    //    {
+                                    //        a = indices[m - 1];
+                                    //        b = indices[m - 2];
+                                    //        c = indices[m];
+                                    //    }
+
+                                    //    if (a != b && b != c && a != c)
+                                    //        faces.Add(new int[] { a, b, c });
+                                    //}
                                     for (int m = 2; m < indices.Length; m++)
                                     {
                                         ushort a, b, c;
+                                        if (indices[m] == 0xFFFF) continue; // skip restart marker
+
                                         if (m % 2 == 0)
                                         {
                                             a = indices[m - 2];
@@ -1101,7 +1123,7 @@ namespace _1S2Obj
                                             c = indices[m];
                                         }
 
-                                        if (a != b && b != c && a != c)
+                                        if (a != b && b != c && a != c && a != 0xFFFF && b != 0xFFFF && c != 0xFFFF)
                                             faces.Add(new int[] { a, b, c });
                                     }
                                 }
@@ -1229,7 +1251,7 @@ namespace _1S2Obj
                     }
                 }
 
-
+                //打印樹
                 //ObjPrinter.PrintObjTree(objs);
                 foreach (var obj in objs)
                 {
@@ -2108,7 +2130,7 @@ namespace _1S2Obj
                     //00 00 00 7A 45
                     f.ReadBytes(0x5);
 
-                //-----------------------------------------解析結束 已經到達AA 27 模型
+                //-----------------------------------------解析結束 已經到達AA 27
                 //檢查一下
                 CheckDataEndCode:
                     byte[] bytes = f.ReadBytes(0xE);
@@ -2732,7 +2754,7 @@ namespace _1S2Obj
 
             
 
-            //AA 27 01 00 到達模型位置
+            //AA 27 01 00 到達模型開始位置
             var flag = f.ReadBytes(0x2);
             MeshId = f.ReadInt16();
             if (flag[0] == 0xBB && flag[1] == 0x27)

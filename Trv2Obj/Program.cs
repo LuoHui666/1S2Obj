@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Windows;
 using Trv2Obj;
 
 namespace _1S2Obj
@@ -100,8 +101,10 @@ namespace _1S2Obj
     }
     public class ImportKart
     {
+        public static List<PartObj> objs = new List<PartObj>();
         public static Dictionary<int, string> TextureList = new Dictionary<int, string>();
         public static Dictionary<int, (List<float[]> Vertices, List<float[]> Normals, List<float[]> Uvs, List<int[]> Indices)> ModelList= new Dictionary<int, (List<float[]>, List<float[]>, List<float[]>, List<int[]>)>();
+        [STAThread]
         public static void Main(string[] args)
         {
             Console.Title = "1S to Obj By LuoHui v1.3.5";
@@ -151,6 +154,17 @@ namespace _1S2Obj
                     //ReadKart(filepath);
                     break;
             }
+
+            // 创建根 PartObj 整合所有子对象
+            var partObj = new PartObj();
+            partObj.Name = "ObjByLuoHui";
+            partObj.Child = objs;
+
+            // 启动 WPF UI（同一个进程！）
+            var app = new Application();
+            var window = new _1SEditor.MainWindow(partObj, filepath);
+            app.Run(window); // 进入 WPF 消息循环
+
             Console.WriteLine("開始合併obj");
             MergeExportedObjs(SavePath,$"{SavePath}1merge.mtl", "1merge", 1);
 
@@ -540,7 +554,7 @@ namespace _1S2Obj
             using (FileStream fs = new FileStream(filepath, FileMode.Open, FileAccess.Read, FileShare.Read))
             using (BinaryReader f = new BinaryReader(fs))
             {
-                List<PartObj> objs = new List<PartObj>(); //轉成共享函數 方便查找id
+                //List<PartObj> objs = new List<PartObj>(); //轉成共享函數 方便查找id
                 //主節點開始
                 f.BaseStream.Seek(0x6, SeekOrigin.Begin); //AA 47 98 05 F9 28 dummy type
                 f.ReadInt16(); //id

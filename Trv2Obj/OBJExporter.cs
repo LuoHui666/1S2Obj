@@ -312,7 +312,7 @@ namespace Trv2Obj
         /// <summary>
         /// 用于累积父子对象的变换（3x3 线性矩阵 + 平移）
         /// </summary>
-        private class TransformStack
+        public class TransformStack
         {
             public float[,] M { get; set; } // 3x3 线性
             public float[] T { get; set; }  // 平移

@@ -175,7 +175,7 @@ namespace Obj21S
 
                 // 打印十六進制結果
                 string hexOutput = string.Join(" ", hexList);
-                Console.WriteLine("HEX data:");
+                Console.WriteLine("strip data:");
                 Console.WriteLine(hexOutput);
 
 

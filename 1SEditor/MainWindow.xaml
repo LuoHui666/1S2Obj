@@ -1,0 +1,21 @@
+﻿<Window x:Class="_1SEditor.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:helix="http://helix-toolkit.org/wpf"
+        Title="Kartrider 1S Editor" 
+        Height="600" Width="800"
+        Background="#646464">
+    <!-- RGB(100,100,100) 的十六进制 -->
+
+    <Grid>
+        <helix:HelixViewport3D x:Name="viewport"
+                               ZoomExtentsWhenLoaded="True"
+                               ShowCoordinateSystem="True"
+                               CameraMode="Inspect"
+                               RotateGesture="Alt+MiddleClick"
+                               ZoomAroundMouseDownPoint="True"
+                               IsHeadLightEnabled="False">
+            <helix:SunLight />
+        </helix:HelixViewport3D>
+    </Grid>
+</Window>

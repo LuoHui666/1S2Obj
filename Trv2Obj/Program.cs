@@ -119,7 +119,7 @@ namespace _1S2Obj
             else
             {
                 // 默认测试文件路径
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_R01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\Data\_rhoOut\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\kart_\beatX\model.1s";
                 SavePath = @"C:\Users\Administrator\Desktop\1\";
@@ -143,8 +143,8 @@ namespace _1S2Obj
                     break;
                 case FileType.Track:
                     //支持track / skydome / track_rvs反向地圖
-                    ReadTrack(filepath, SavePath);
                     ReadTrack(filepath.Replace(Path.GetFileNameWithoutExtension(filepath) + ".1s", "skydome.1s"), SavePath);
+                    ReadTrack(filepath, SavePath,true);
                     break;
                 case FileType.Unknown:
                     ReadTrack(filepath, SavePath);
@@ -154,6 +154,8 @@ namespace _1S2Obj
                     //ReadKart(filepath);
                     break;
             }
+            //Console.WriteLine("開始合併obj");
+            //MergeExportedObjs(SavePath, $"{SavePath}1merge.mtl", "1merge", 1);
 
             // 创建根 PartObj 整合所有子对象
             var partObj = new PartObj();
@@ -165,8 +167,6 @@ namespace _1S2Obj
             var window = new _1SEditor.MainWindow(partObj, filepath);
             app.Run(window); // 进入 WPF 消息循环
 
-            Console.WriteLine("開始合併obj");
-            MergeExportedObjs(SavePath,$"{SavePath}1merge.mtl", "1merge", 1);
 
         }
         public static void MergeExportedObjs(string objFolder = ".", string outputMtl = "", string ansiName = "", int objCount = 1)
@@ -545,7 +545,7 @@ namespace _1S2Obj
             }
         }
         
-        public static void ReadTrack(string filepath, string SavePath)
+        public static void ReadTrack(string filepath, string SavePath, bool isSaveObj = false)
         {
             if (!File.Exists(filepath))
             {
@@ -655,6 +655,7 @@ namespace _1S2Obj
                             string EventName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //event:devil / slowRight / slow / 機關
                             var PointZoneCountF = f.ReadInt32();
                             ushort[] indices = new ushort[PointZoneCountF*3];
+                            double degenerateRatio = -1;
                             if (PointZoneCountF != 0)
                             {
                                 //for (int o = 0; o < PointZoneCountF; o++)
@@ -675,8 +676,7 @@ namespace _1S2Obj
                                 // 自動判斷算法
                                 // ---------------------------
                                 bool useTriangleList = false;
-
-                                if (PointZoneCountF % 3 == 0 && PointZoneCountF >= 6) // 至少兩個三角形
+                                if (PointZoneCountF >= 2) // 至少兩個三角形
                                 {
                                     //int testTriangles = Math.Min(5, FacesLen / 3); // 前 5 個三角形檢測
                                     int testTriangles = PointZoneCountF / 3; //檢測整個 mesh 的退化比例
@@ -691,7 +691,7 @@ namespace _1S2Obj
                                             degenerateCount++;
                                     }
 
-                                    double degenerateRatio = (double)degenerateCount / testTriangles;
+                                    degenerateRatio = (double)degenerateCount / testTriangles;
                                     if (degenerateRatio < 0.09) // 退化三角形少於 9% 就認為可以用 Triangle List
                                         useTriangleList = true;
                                 }
@@ -764,7 +764,7 @@ namespace _1S2Obj
                                 faces.Add(new int[] { 1,2,4,3 });
                             }
 
-                            Console.WriteLine($"檢查點: {name} => \"{TypeName}\" 機關: \"{EventName}\" id: {id} Value: {count1} Pos: {f.BaseStream.Position}");
+                            Console.WriteLine($"檢查點: {name} => \"{TypeName}\" 機關: \"{EventName}\" 退化: {PointZoneCountF} => {degenerateRatio} id: {id} Value: {count1} Pos: {f.BaseStream.Position}");
                             var count3 = f.ReadInt32();
                             var TrackLinePoints = new List<float[]> { };
                             for (int m = 0; m < count3; m++)
@@ -883,9 +883,12 @@ namespace _1S2Obj
 
                 //打印樹
                 //ObjPrinter.PrintObjTree(objs);
-                foreach (var obj in objs)
+                if (isSaveObj)
                 {
-                    OBJExporter.ExportEachChildObj(obj, SavePath, Path.GetFileNameWithoutExtension(filepath), filepath);
+                    foreach (var obj in objs)
+                    {
+                        OBJExporter.ExportEachChildObj(obj, SavePath, Path.GetFileNameWithoutExtension(filepath), filepath);
+                    }
                 }
 
                 Console.WriteLine($"OBJ: 导出完成！{SavePath}");

@@ -2,9 +2,11 @@
 using HelixToolkit.Wpf;
 using Microsoft.Win32;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Media.Media3D;
@@ -16,6 +18,8 @@ namespace _1SEditor
     public partial class MainWindow : Window
     {
         private string _filepath; // 用于贴图查找
+        private GeometryModel3D _highlightedModel = null;
+        private Dictionary<PartObj, GeometryModel3D> _partToModel = new Dictionary<PartObj, GeometryModel3D>();
         public MainWindow(PartObj obj, string filepath = null)
         {
             InitializeComponent();
@@ -30,11 +34,11 @@ namespace _1SEditor
                 viewport.Children.Clear();
                 viewport.Children.Add(new SunLight());
 
-                if (obj != null)
-                {
-                    var modelGroup = BuildModelRecursive(obj, new TransformStack());
-                    viewport.Children.Add(new ModelVisual3D { Content = modelGroup });
-                }
+                // 渲染obj
+                var modelGroup = BuildModelRecursive(obj, new TransformStack());
+                viewport.Children.Add(new ModelVisual3D { Content = modelGroup });
+                // 同步樹狀結構
+                treeParts.ItemsSource = new List<PartObj> { obj };
 
                 // 自动调整视角
                 viewport.ZoomExtents();
@@ -43,6 +47,44 @@ namespace _1SEditor
             {
                 MessageBox.Show($"加载失败:\n{ex.Message}", "错误",
                     MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+        // ✅ 點擊樹節點事件
+        private void treeParts_SelectedItemChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
+        {
+            if (e.NewValue is PartObj selectedPart)
+            {
+                HighlightPart(selectedPart);
+            }
+        }
+
+        // ✅ 高亮功能
+        private void HighlightPart(PartObj part)
+        {
+            // 清除前一次高亮
+            if (_highlightedModel != null)
+            {
+                _highlightedModel.Material = new DiffuseMaterial(new SolidColorBrush(Colors.LightGray));
+                _highlightedModel.BackMaterial = _highlightedModel.Material;
+            }
+
+            // 找到對應模型
+            if (_partToModel.TryGetValue(part, out var model))
+            {
+                // 高亮
+                model.Material = new DiffuseMaterial(new SolidColorBrush(Colors.Yellow));
+                model.BackMaterial = model.Material;
+                _highlightedModel = model;
+            }
+        }
+
+        // ✅ 按 Z 鍵聚焦
+        private void MainWindow_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Z && _highlightedModel != null)
+            {
+                var bounds = _highlightedModel.Bounds;
+                viewport.ZoomExtents(bounds);
             }
         }
         // 递归构建模型树

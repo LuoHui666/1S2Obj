@@ -3,12 +3,36 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:helix="http://helix-toolkit.org/wpf"
         Title="Kartrider 1S Editor" 
-        Height="600" Width="800"
+        Height="600" Width="900"
         Background="#646464">
-    <!-- RGB(100,100,100) 的十六进制 -->
 
     <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="250"/>
+            <!-- 左側樹狀列表 -->
+            <ColumnDefinition Width="*"/>
+            <!-- 右側 3D 視圖 -->
+        </Grid.ColumnDefinitions>
+
+        <!-- ✅ 左側：樹狀結構 -->
+        <Border Background="#2D2D2D" Padding="5" BorderBrush="#444" BorderThickness="0,0,1,0">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <TreeView x:Name="treeParts" 
+                          Foreground="White"
+                          FontSize="13"
+                          SelectedItemChanged="treeParts_SelectedItemChanged">
+                    <TreeView.ItemTemplate>
+                        <HierarchicalDataTemplate ItemsSource="{Binding Child}">
+                            <TextBlock Text="{Binding Name}" />
+                        </HierarchicalDataTemplate>
+                    </TreeView.ItemTemplate>
+                </TreeView>
+            </ScrollViewer>
+        </Border>
+
+        <!-- ✅ 右側：3D 視圖 -->
         <helix:HelixViewport3D x:Name="viewport"
+                               Grid.Column="1"
                                ZoomExtentsWhenLoaded="True"
                                ShowCoordinateSystem="True"
                                CameraMode="Inspect"

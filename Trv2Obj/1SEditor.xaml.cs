@@ -26,6 +26,7 @@ namespace _1SEditor
             //Loaded += (s, e) => LoadObj();
             _filepath = filepath;
             Loaded += (s, e) => Load1S(obj);
+            this.KeyDown += MainWindow_KeyDown;
         }
         private void Load1S(PartObj obj)
         {
@@ -93,10 +94,8 @@ namespace _1SEditor
             var group = new Model3DGroup();
             if (part == null) return group;
 
-            // 累積變換
             var currentTransform = TransformStack.Combine(parentTransform, part);
 
-            // 構建當前幾何
             if (part.Vertices?.Count > 0 && part.Indices?.Count > 0)
             {
                 var geometry = CreateGeometry(part, _filepath);
@@ -104,20 +103,18 @@ namespace _1SEditor
                 {
                     geometry.Transform = CreateTransformFromStack(currentTransform);
                     group.Children.Add(geometry);
+
+                    // ✅ 記錄 PartObj -> GeometryModel3D 對應
+                    _partToModel[part] = geometry;
                 }
             }
 
-            // 遞歸子節點
             if (part.Child != null)
             {
                 foreach (var child in part.Child)
                 {
                     if (child != null)
-                    {
-                        var childGroup = BuildModelRecursive(child, currentTransform);
-                        if (childGroup.Children.Count > 0)
-                            group.Children.Add(childGroup);
-                    }
+                        group.Children.Add(BuildModelRecursive(child, currentTransform));
                 }
             }
 

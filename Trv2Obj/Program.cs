@@ -32,7 +32,7 @@ namespace _1S2Obj
             else
             {
                 // 默认测试文件路径
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_R15\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\Data\_rhoOut\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\kart_\beatX\model.1s";
                 SavePath = @"C:\Users\Administrator\Desktop\1\";
@@ -57,7 +57,7 @@ namespace _1S2Obj
                 case FileType.Track:
                     //支持track / skydome / track_rvs反向地圖
                     Console.WriteLine($"Loading skydome.1s");
-                    //ReadTrack(filepath.Replace(Path.GetFileNameWithoutExtension(filepath) + ".1s", "skydome.1s"), SavePath);
+                    ReadTrack(filepath.Replace(Path.GetFileNameWithoutExtension(filepath) + ".1s", "skydome.1s"), SavePath);
                     Console.WriteLine($"Loading track.1s");
                     ReadTrack(filepath, SavePath);
                     break;
@@ -81,7 +81,7 @@ namespace _1S2Obj
             //app.Run(window); // 进入 WPF 消息循环
 
             //打印樹
-            ObjPrinter.PrintObjTree(objs);
+            //ObjPrinter.PrintObjTree(objs);
             foreach (var obj in objs)
             {
                 OBJExporter.ExportEachChildObj(obj, SavePath, Path.GetFileNameWithoutExtension(filepath), filepath);
@@ -524,7 +524,7 @@ namespace _1S2Obj
                     // AA 47 F8 03 FC 14
                     else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xF8 && flag[3] == 0x03 && flag[4] == 0xFC && flag[5] == 0x14) //ReTriStrip
                     {
-                        objs.Add(ReadTrackMesh(f));
+                        objs.Add(ReadTrackMesh(f , true)); //使用 strip
                     }
                     //AA 47 82 03 D4 10
                     else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x82 && flag[3] == 0x03 && flag[4] == 0xD4 && flag[5] == 0x10) //ReTriList
@@ -865,7 +865,7 @@ namespace _1S2Obj
                 else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xF8 && flag[3] == 0x03 && flag[4] == 0xFC && flag[5] == 0x14)
                 {
                     Console.WriteLine(" Type: ReTriStrip");
-                    obj.Child.Add(ReadTrackMesh(f));
+                    obj.Child.Add(ReadTrackMesh(f, true));
                 }
                 //AA 47 82 03 D4 10 ReTriList
                 else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x82 && flag[3] == 0x03 && flag[4] == 0xD4 && flag[5] == 0x10)
@@ -1738,7 +1738,7 @@ namespace _1S2Obj
             return obj;
         }
         
-        public static PartObj ReadTrackMesh(BinaryReader f)
+        public static PartObj ReadTrackMesh(BinaryReader f , bool isStrip = false)
         {
             PartObj obj = new PartObj();
             short id = f.ReadInt16();
@@ -2410,30 +2410,30 @@ namespace _1S2Obj
             // ---------------------------
             // 自動判斷算法
             // ---------------------------
-            bool useTriangleList = false;
+            //bool useTriangleList = false;
 
-            if (FacesLen % 3 == 0 && FacesLen >= 6) // 至少兩個三角形
-            {
-                //int testTriangles = Math.Min(5, FacesLen / 3); // 前 5 個三角形檢測
-                int testTriangles = FacesLen / 3; //檢測整個 mesh 的退化比例
-                int degenerateCount = 0;
+            //if (FacesLen % 3 == 0 && FacesLen >= 6) // 至少兩個三角形
+            //{
+            //    //int testTriangles = Math.Min(5, FacesLen / 3); // 前 5 個三角形檢測
+            //    int testTriangles = FacesLen / 3; //檢測整個 mesh 的退化比例
+            //    int degenerateCount = 0;
 
-                for (int i = 0; i < testTriangles * 3; i += 3)
-                {
-                    ushort a = indices[i];
-                    ushort b = indices[i + 1];
-                    ushort c = indices[i + 2];
-                    if (a == b || b == c || a == c)
-                        degenerateCount++;
-                }
+            //    for (int i = 0; i < testTriangles * 3; i += 3)
+            //    {
+            //        ushort a = indices[i];
+            //        ushort b = indices[i + 1];
+            //        ushort c = indices[i + 2];
+            //        if (a == b || b == c || a == c)
+            //            degenerateCount++;
+            //    }
 
-                double degenerateRatio = (double)degenerateCount / testTriangles;
-                if (degenerateRatio < 0.09) // 退化三角形少於 9% 就認為可以用 Triangle List
-                    useTriangleList = true;
-            }
+            //    double degenerateRatio = (double)degenerateCount / testTriangles;
+            //    if (degenerateRatio < 0.09) // 退化三角形少於 9% 就認為可以用 Triangle List
+            //        useTriangleList = true;
+            //}
 
             var count2 = 0;
-            if (useTriangleList)
+            if (!isStrip)
             {
                 // ---------------------------
                 // Triangle List 模式

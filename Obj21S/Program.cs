@@ -10,23 +10,6 @@ namespace Obj21S
 {
     internal class Program
     {
-        [DllImport("meshoptimizer32.dll", CallingConvention = CallingConvention.Cdecl, EntryPoint = "meshopt_stripify")]
-        private static extern UIntPtr meshopt_stripify(
-            [Out] uint[] destination,
-            [In] uint[] indices,
-            UIntPtr index_count,
-            UIntPtr vertex_count,
-            uint restart_index);
-
-        public static int Stripify(uint[] indices, int vertexCount, out uint[] outStrip, uint restartIndex = 0xFFFFFFFFu)
-        {
-            var dest = new uint[indices.Length * 2];
-            UIntPtr len = meshopt_stripify(dest, indices, new UIntPtr((uint)indices.Length), new UIntPtr((uint)vertexCount), restartIndex);
-            int count = (int)len;
-            outStrip = new uint[count];
-            Array.Copy(dest, 0, outStrip, 0, count);
-            return count;
-        }
         static void Main(string[] args)
         {
             Console.Title = "Obj21S By LuoHui v1.0.1";
@@ -52,10 +35,8 @@ namespace Obj21S
             var finalUvs = new List<float[]>();   // 展開後UV
             var indices = new List<uint>();
 
-
             // 用於合併相同(v, vt)組合
             var map = new Dictionary<(int v, int vt), ushort>();
-
             foreach (var raw in File.ReadAllLines(objPath))
             {
                 var line = raw.Trim();
@@ -113,6 +94,69 @@ namespace Obj21S
             using (var ms = new MemoryStream())
             using (var bw = new BinaryWriter(ms))
             {
+                string Hex = "AA 47 98 05 F9 28 00 00 00 00 00 00 AA 47 3C 03 07 0E 01 00 0C 00 00 00 72 00 6F 00 6F 00 74 00 52 00 65 00 6C 00 65 00 6D 00 65 00 6E 00 74 00 01 00 00 00 AA 47 3C 03 07 0E 02 00 0A 00 00 00 53 00 63 00 65 00 6E 00 65 00 20 00 52 00 6F 00 6F 00 74 00 01 00 00 00 AA 47 3C 03 07 0E 03 00 08 00 00 00 42 00 79 00 4C 00 75 00 6F 00 48 00 75 00 69 00";
+                bw.Write(Str2Hex(Hex)); //固定頭
+                short id = 4 ,MeshId = 0;
+
+                //模型對象數量
+                bw.Write((int)1);
+
+                bw.Write(Str2Hex("AA 47 F8 03 FC 14"));
+                bw.Write((short)id++);
+                string ModelName = "TrackName";
+                bw.Write((int)ModelName.Length);
+                bw.Write(Encoding.Unicode.GetBytes(ModelName));
+                bw.Write((int)0);
+
+                //模型的旋轉和坐標
+                Hex = "00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 80 3F 00 00 80 3F";
+                bw.Write(Str2Hex(Hex));
+
+                //0x18 bbmin bbmax計算
+                Hex = "00 00 FA C3 00 00 FA C3 00 00 FA C3 00 00 FA 43 00 00 FA 43 00 00 FA 43";
+                bw.Write(Str2Hex(Hex));
+                
+                Hex = "00 00 00 00 00 EE E3 6C 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00";
+                bw.Write(Str2Hex(Hex));
+
+                //未知功能
+                bw.Write(false);
+                bw.Write(false);
+
+                if (true)
+                {
+                    bw.Write(true);
+                    bw.Write(Str2Hex("AA 47 4B 05 59 23"));
+                    bw.Write((short)id++);
+                    //未知參數
+                    bw.Write(Str2Hex("01 05 00 00 00 06 00 00 00 00 05 00 00 00 00"));
+
+                }
+
+                //AA 47 45 06 39 32
+                bw.Write(false);
+
+                bw.Write(false);
+                bw.Write(false);
+
+                //AA 47 96 04 79 1A 材質
+                if (true)
+                {
+                    bw.Write(true);
+                    bw.Write(Str2Hex("AA 47 96 04 79 1A"));
+                    bw.Write((short)id++);
+                    //未知參數
+                    bw.Write(Str2Hex("01 05 00 00 00 06 00 00 00 00 05 00 00 00 00"));
+
+                }
+
+
+
+
+                //模型數據
+                bw.Write(Str2Hex("AA 27"));
+                bw.Write((short)MeshId++); // Mesh ID
+
                 // ---- Vertices ----
                 bw.Write((short)finalVerts.Count);
                 bw.Write(true);
@@ -121,7 +165,7 @@ namespace Obj21S
                     bw.Write(v[0]);
                     bw.Write(v[1]);
                     bw.Write(v[2]);
-                    Console.WriteLine($"f {v[0]} {v[1]} {v[2]}");
+                    //Console.WriteLine($"f {v[0]} {v[1]} {v[2]}");
                 }
 
                 // ---- Normals ----
@@ -149,47 +193,21 @@ namespace Obj21S
                 bw.Write((byte)0x00); // 結尾標記
 
                 // ---- Faces ----
-                //LIST OR STRIP
-                if (true)
-                {
-                    bw.Write((short)indices.Count);
-                    foreach (var index in indices)
-                        bw.Write((short)(index - 1)); // 回到0基（若你的reader會+1）
-                }
-                else
-                {
-                    uint[] strip;
-                    int stripLen = Stripify(indices.ToArray(), finalVerts.Count, out strip);
-
-                    // 寫入 strip 數據
-                    bw.Write((short)stripLen);
-
-                    // 同時收集 Hex 輸出
-                    List<string> hexList = new List<string>();
-                    byte[] lenBytes = BitConverter.GetBytes((short)stripLen);
-                    hexList.Add(lenBytes[0].ToString("X2"));
-                    hexList.Add(lenBytes[1].ToString("X2"));
-                    foreach (var index in strip)
-                    {
-                        short val = (short)(index - 1); // 回到0基（若reader會+1）
-                        bw.Write(val);
-
-                        // 將 short 轉為兩個 byte，小端序 (Little Endian)
-                        byte[] bytes = BitConverter.GetBytes(val);
-                        hexList.Add(bytes[0].ToString("X2"));
-                        hexList.Add(bytes[1].ToString("X2"));
-                    }
-
-                    // 打印十六進制結果
-                    string hexOutput = string.Join(" ", hexList);
-                    Console.WriteLine("strip data:");
-                    Console.WriteLine(hexOutput);
-                }
+                bw.Write((short)indices.Count);
+                foreach (var index in indices)
+                    bw.Write((short)(index - 1)); // 回到0基（若你的reader會+1）
 
 
                 File.WriteAllBytes(outputPath, ms.ToArray());
                 Console.WriteLine($"頂點數: {finalVerts.Count}, UV數: {finalUvs.Count}, 面索引數: {indices.Count} Done: {outputPath}");
             }
+        }
+        public static byte[] Str2Hex(string hexString)
+        {
+            return hexString
+            .Split(' ', (char)StringSplitOptions.RemoveEmptyEntries)   // 按空格分割
+            .Select(b => Convert.ToByte(b, 16))                 // 每個轉成byte
+            .ToArray();
         }
     }
 }

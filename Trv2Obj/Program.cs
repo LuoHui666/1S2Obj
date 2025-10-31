@@ -1,108 +1,17 @@
 ﻿using EditorCore;
-using EditorCore.Interfaces;
-using ExtensionMethods;
+using EditorCore.Common;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net.NetworkInformation;
 using System.Text;
 using System.Text.RegularExpressions;
-using System.Timers;
 using System.Windows.Forms;
 using Trv2Obj;
 
 namespace _1S2Obj
 {
-    public class Vector3
-    {
-        public float X { get; set; }
-        public float Y { get; set; }
-        public float Z { get; set; }
-
-        public Vector3(float x, float y, float z)
-        {
-            X = x;
-            Y = y;
-            Z = z;
-        }
-
-        public Vector3(float[] values)
-        {
-            if (values.Length >= 3)
-            {
-                X = values[0];
-                Y = values[1];
-                Z = values[2];
-            }
-        }
-        public static Vector3 Cross(Vector3 a, Vector3 b)
-        {
-            return new Vector3(
-                a.Y * b.Z - a.Z * b.Y,
-                a.Z * b.X - a.X * b.Z,
-                a.X * b.Y - a.Y * b.X
-            );
-        }
-    }
-    public class PropertyNode
-    {
-        public string Name { get; set; }
-        public string Desc { get; set; }
-        public List<PropertyNode> Children { get; set; } = new List<PropertyNode>();
-    }
-    public class PartObj
-    {
-        public string Name { get; set; }
-        public List<float[]> Vertices { get; set; }
-        public List<float[]> Uvs { get; set; }
-        public List<int[]> Indices { get; set; }
-        public List<int[]> Uvindices { get; set; }
-        public List<float[]> Normals { get; set; }
-        public List<int> Normalindice { get; set; }
-        public List<PartObj> Child { get; set; }
-        public float[] Coord { get; set; }
-        
-        // Kart格式使用的属性
-        public Vector3[] ScaleBase { get; set; }
-        
-        // Character格式使用的属性
-        public float[] Scale { get; set; }      // Character格式的简单缩放
-        public float[] Rotation { get; set; }   // Character格式的旋转
-        public float[] ScaleBefore { get; set; } // Character格式的额外缩放
-        
-        // 通用属性
-        public float[] Bbmax { get; set; }
-        public float[] Bbmin { get; set; }
-        public bool IsTransformApplied { get; set; }
-        //鍵值
-        public Dictionary<string, string> Properties { get; set; }
-
-        public PartObj()
-        {
-            Name = "";
-            Vertices = new List<float[]>(); //v
-            Uvs = new List<float[]>(); //vt
-            Indices = new List<int[]>(); //f
-            Uvindices = new List<int[]>(); //f vt
-            Normals = new List<float[]>(); //vn
-            Normalindice = new List<int>();
-            Child = new List<PartObj>();
-            Coord = new float[3];
-            
-            // Kart格式默认值
-            ScaleBase = new Vector3[] { new Vector3(1, 0, 0), new Vector3(0, 1, 0), new Vector3(0, 0, 1) };
-            
-            // Character格式默认值
-            Scale = new float[3] { 1, 1, 1 };
-            Rotation = new float[3];
-            ScaleBefore = new float[3] { 1, 1, 1 };
-            
-            Bbmax = new float[3];
-            Bbmin = new float[3];
-
-            Properties = new Dictionary<string, string>();
-        }
-    }
     public class ImportKart
     {
         public static List<PartObj> objs = new List<PartObj>();
@@ -123,7 +32,7 @@ namespace _1S2Obj
             else
             {
                 // 默认测试文件路径
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_R01\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\Data\_rhoOut\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\kart_\beatX\model.1s";
                 SavePath = @"C:\Users\Administrator\Desktop\1\";
@@ -147,8 +56,10 @@ namespace _1S2Obj
                     break;
                 case FileType.Track:
                     //支持track / skydome / track_rvs反向地圖
-                    ReadTrack(filepath.Replace(Path.GetFileNameWithoutExtension(filepath) + ".1s", "skydome.1s"), SavePath);
-                    ReadTrack(filepath, SavePath,true);
+                    Console.WriteLine($"Loading skydome.1s");
+                    //ReadTrack(filepath.Replace(Path.GetFileNameWithoutExtension(filepath) + ".1s", "skydome.1s"), SavePath);
+                    Console.WriteLine($"Loading track.1s");
+                    ReadTrack(filepath, SavePath);
                     break;
                 case FileType.Unknown:
                     ReadTrack(filepath, SavePath);
@@ -158,8 +69,6 @@ namespace _1S2Obj
                     //ReadKart(filepath);
                     break;
             }
-            //Console.WriteLine("開始合併obj");
-            //MergeExportedObjs(SavePath, $"{SavePath}1merge.mtl", "1merge", 1);
 
             // 创建根 PartObj 整合所有子对象
             var partObj = new PartObj();
@@ -171,10 +80,20 @@ namespace _1S2Obj
             //var window = new _1SEditor.MainWindow(partObj, filepath);
             //app.Run(window); // 进入 WPF 消息循环
 
-            // 使用 EditorCore 编辑器
-            var firstForm = new EditorForm(args, new List<ExtensionManifest>().ToArray());
-            Application.Run(firstForm); // 启动 Windows Forms 应用程序
+            //打印樹
+            ObjPrinter.PrintObjTree(objs);
+            foreach (var obj in objs)
+            {
+                OBJExporter.ExportEachChildObj(obj, SavePath, Path.GetFileNameWithoutExtension(filepath), filepath);
+            }
+            Console.WriteLine($"OBJ: 导出完成！{SavePath}");
 
+            //Console.WriteLine("開始合併obj");
+            MergeExportedObjs(SavePath, $"{SavePath}1merge.mtl", "1merge", 1);
+
+            // 使用 EditorCore 编辑器
+            //var firstForm = new EditorForm(args, partObj);
+            //Application.Run(firstForm); // 启动 Windows Forms 应用程序
         }
         public static void MergeExportedObjs(string objFolder = ".", string outputMtl = "", string ansiName = "", int objCount = 1)
         {
@@ -552,7 +471,7 @@ namespace _1S2Obj
             }
         }
         
-        public static void ReadTrack(string filepath, string SavePath, bool isSaveObj = false)
+        public static void ReadTrack(string filepath, string SavePath)
         {
             if (!File.Exists(filepath))
             {
@@ -597,23 +516,23 @@ namespace _1S2Obj
                         //Console.WriteLine();
                         break;
                     }
-                    // AA 47 3C 03 07 0E
-                    if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x3C && flag[3] == 0x03 && flag[4] == 0x07 && flag[5] == 0x0E) //dummy組
+                    // AA 47 3C 03 07 0E Relement
+                    if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x3C && flag[3] == 0x03 && flag[4] == 0x07 && flag[5] == 0x0E) //Relement dummy 
                     {
                         objs.Add(ReadDummy(f, false)); // isCharacterFormat=false for kart files
                     }
                     // AA 47 F8 03 FC 14
-                    else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xF8 && flag[3] == 0x03 && flag[4] == 0xFC && flag[5] == 0x14) //track 無碰撞 ?
+                    else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xF8 && flag[3] == 0x03 && flag[4] == 0xFC && flag[5] == 0x14) //ReTriStrip
                     {
                         objs.Add(ReadTrackMesh(f));
                     }
                     //AA 47 82 03 D4 10
-                    else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x82 && flag[3] == 0x03 && flag[4] == 0xD4 && flag[5] == 0x10) //帶動畫的模型 geom
+                    else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x82 && flag[3] == 0x03 && flag[4] == 0xD4 && flag[5] == 0x10) //ReTriList
                     {
                         objs.Add(ReadTrackMesh(f));
                     }
                     //AA 47 8E 03 40 11
-                    else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x8E && flag[3] == 0x03 && flag[4] == 0x40 && flag[5] == 0x11) //track 有碰撞 ?
+                    else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x8E && flag[3] == 0x03 && flag[4] == 0x40 && flag[5] == 0x11) //ToMinimap
                     {
                         var id = f.ReadInt16();
                         //00 00 00 00 00 00 C0 3C 44 FA 3F 1C 44 FD F0 3E 3E 00 01 00 00 00 01 00 00 04 00 00 00
@@ -622,7 +541,7 @@ namespace _1S2Obj
                         f.ReadBytes(0x1D);
 
                     }
-                    //AA 47 49 02 DE 07
+                    //AA 47 49 02 DE 07 ToRoad
                     else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x49 && flag[3] == 0x02 && flag[4] == 0xDE && flag[5] == 0x07) //起點終點檢查點復活點 start / end / rail
                     {
                         //Console.WriteLine($"track動畫 未開發解析: {flag[0]:X2} {flag[1]:X2} {flag[2]:X2} {flag[3]:X2} {flag[4]:X2} {flag[5]:X2} at position {f.BaseStream.Position - 6}");
@@ -820,7 +739,7 @@ namespace _1S2Obj
                         }
 
                     }
-                    //AA 47 CF 02 A8 0A
+                    //AA 47 CF 02 A8 0A ToDummy
                     else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xCF && flag[3] == 0x02 && flag[4] == 0xA8 && flag[5] == 0x0A) //start 全局屬性?
                     {
                         Console.WriteLine($"type: start 全局屬性: {flag[0]:X2} {flag[1]:X2} {flag[2]:X2} {flag[3]:X2} {flag[4]:X2} {flag[5]:X2} at position {f.BaseStream.Position - 6}");
@@ -854,7 +773,7 @@ namespace _1S2Obj
                             Console.WriteLine();
                         }
                     }
-                    //AA 47 4C 04 53 19
+                    //AA 47 4C 04 53 19 TrackObject
                     else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x4C && flag[3] == 0x04 && flag[4] == 0x53 && flag[5] == 0x19) //track 全局屬性?
                     {
                         Console.WriteLine($"track 全局屬性: {flag[0]:X2} {flag[1]:X2} {flag[2]:X2} {flag[3]:X2} {flag[4]:X2} {flag[5]:X2} at position {f.BaseStream.Position - 6}");
@@ -887,18 +806,6 @@ namespace _1S2Obj
                         break;
                     }
                 }
-
-                //打印樹
-                //ObjPrinter.PrintObjTree(objs);
-                if (isSaveObj)
-                {
-                    foreach (var obj in objs)
-                    {
-                        OBJExporter.ExportEachChildObj(obj, SavePath, Path.GetFileNameWithoutExtension(filepath), filepath);
-                    }
-                }
-
-                Console.WriteLine($"OBJ: 导出完成！{SavePath}");
             }
         }
         // 读取dummy对象 - 兼容Kart和Character格式
@@ -916,9 +823,10 @@ namespace _1S2Obj
             for (int z = 0; z < numberOfChild; z++)
             {
                 byte[] flag = f.ReadBytes(6);
+                // AA 47 46 04 2A 19 ReToonRigid
                 if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x46 && flag[3] == 0x04 && flag[4] == 0x2A && flag[5] == 0x19)
                 {
-                    Console.WriteLine(" Type: ??");
+                    Console.WriteLine(" Type: ReToonRigid");
                     if (numberOfChild == 1)
                     {
                         obj = ReadMesh(f, false, isCharacterFormat);
@@ -928,14 +836,16 @@ namespace _1S2Obj
                         obj.Child.Add(ReadMesh(f, false, isCharacterFormat));
                     }
                 }
+                // AA 47 3C 03 07 0E Relement
                 else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x3C && flag[3] == 0x03 && flag[4] == 0x07 && flag[5] == 0x0E) //dummy
                 {
-                    Console.WriteLine(" Type: dummy");
+                    Console.WriteLine(" Type: Relement");
                     obj.Child.Add(ReadDummy(f, isCharacterFormat));
                 }
+                // AA 47 23 05 33 23 ReToonSkinned
                 else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x23 && flag[3] == 0x05 && flag[4] == 0x33 && flag[5] == 0x23)
                 {
-                    Console.WriteLine(" Type: ????");
+                    Console.WriteLine(" Type: ReToonSkinned");
                     if (numberOfChild == 1)
                     {
                         obj = ReadMesh(f, true, isCharacterFormat);
@@ -945,22 +855,22 @@ namespace _1S2Obj
                         obj.Child.Add(ReadMesh(f, true, isCharacterFormat));
                     }
                 }
-                //AA 47 00 03 F2 0C CAMREA
+                //AA 47 00 03 F2 0C ReCamera
                 else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x00 && flag[3] == 0x03 && flag[4] == 0xF2 && flag[5] == 0x0C)
                 {
-                    Console.WriteLine(" Type: Cam");
+                    Console.WriteLine(" Type: ReCamera");
                     obj.Child.Add(ReadCamera(f));
                 }
-                //AA 47 F8 03 FC 14 track.Geom
+                //AA 47 F8 03 FC 14 ReTriStrip
                 else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xF8 && flag[3] == 0x03 && flag[4] == 0xFC && flag[5] == 0x14)
                 {
-                    Console.WriteLine(" Type: track.Geom");
+                    Console.WriteLine(" Type: ReTriStrip");
                     obj.Child.Add(ReadTrackMesh(f));
                 }
-                //AA 47 82 03 D4 10 Geom
+                //AA 47 82 03 D4 10 ReTriList
                 else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x82 && flag[3] == 0x03 && flag[4] == 0xD4 && flag[5] == 0x10)
                 {
-                    Console.WriteLine(" Type: Geom"); //帶動畫的模型
+                    Console.WriteLine(" Type: ReTriList");
                     var GeomObj = ReadTrackMesh(f);
                     if (GeomObj.Name == "")
                     {
@@ -968,10 +878,10 @@ namespace _1S2Obj
                     }
                     obj.Child.Add(GeomObj);
                 }
-                //AA 47 42 04 9F 18
+                //AA 47 42 04 9F 18 ReBillboard
                 else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x42 && flag[3] == 0x04 && flag[4] == 0x9F && flag[5] == 0x18)
                 {
-                    Console.WriteLine(" Type: Geom Group"); //動畫組??
+                    Console.WriteLine(" Type: ReBillboard");
 
                     obj.Child.Add(ReadDummy(f));
                 }
@@ -3604,6 +3514,27 @@ namespace _1S2Obj
             }
 
             return new float[] { x, y, z };
+        }
+
+        /// <summary>
+        /// 它是一種用於檢查數據完整性的快速哈希演算法，比 CRC32 簡單，常見於像是 zlib、PNG 等壓縮格式中。
+        /// ToRoad取字节，然后用这个二进制就是49 02 DE 07
+        /// </summary>
+        /// <param name="src"></param>
+        /// <returns></returns>
+        public static int Adler32(byte[] src)
+        {
+            const int MOD_ADLER = 65521;
+            int a = 1; // 注意，Adler32 標準算法 a 初始值是 1，不是 0
+            int b = 0;
+
+            for (int i = 0; i < src.Length; i++)
+            {
+                a = (a + (src[i] & 0xFF)) % MOD_ADLER;
+                b = (b + a) % MOD_ADLER;
+            }
+
+            return (b << 16) | a;
         }
     }
     public static class ObjPrinter

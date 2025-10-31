@@ -1,5 +1,4 @@
 ﻿using ModelViewer;
-using EditorCore;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -7,17 +6,14 @@ using System.Data;
 using System.Drawing;
 using System.IO;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.Windows.Input;
 using System.Windows.Media.Media3D;
-using System.IO.Compression;
 using EditorCore.EditorFroms;
 using System.Diagnostics;
 using EditorCore.Interfaces;
-using ExtensionMethods;
 using EditorCoreCommon;
+using EditorCore.Common;
 
 namespace EditorCore
 {
@@ -111,8 +107,28 @@ namespace EditorCore
         }
 
         bool EditingList { get { return ListEditingStack.Count != 0; } }
+        private void Form1_Load(object sender, EventArgs e)
+        {
+            //if (GameModule == null)
+            //{
+            //	MessageBox.Show("No GameModule found in loaded extensions !");
+            //	this.Close();
+            //	return;
+            //}
 
-        public EditorForm(string[] args, ExtensionManifest[] Modules, ExtensionManifest selectedModule = null)
+            //GamePathAndModelCheck();
+
+            if (FileOpenArgs != null)
+                GameModule.ParseArgs(FileOpenArgs);
+            this.Text += $" - Kartrider 1S module - By LuoHui v1.0.0";
+
+			//實現partobj 導入
+            openToolStripMenuItem_Click(null, null);
+
+
+		}
+
+        public EditorForm(string[] args, PartObj obj)
         {
 			InitializeComponent();
 #if DEBUG
@@ -245,26 +261,56 @@ namespace EditorCore
 		}
 
 		string[] FileOpenArgs = null;
-        private void Form1_Load(object sender, EventArgs e)
-		{
-			//if (GameModule == null)
-			//{
-			//	MessageBox.Show("No GameModule found in loaded extensions !");
-			//	this.Close();
-			//	return;
-			//}
 
-			//GamePathAndModelCheck();
+		private void openToolStripMenuItem_Click(object sender, EventArgs e) => Load1S();
 
-			if (FileOpenArgs != null)
-				GameModule.ParseArgs(FileOpenArgs);
-			//openToolStripMenuItem_Click(null, null);
-			this.Text += $" - Kartrider 1S module - By LuoHui v1.0.0";
-		}
+        private void Load1S()
+        {
+			//ILevel lev;
+   //         if (lev == null) return;
+   //         UnloadLevel();
+   //         LoadedLevel = lev;
+   //         this.Text = GameModule.ModuleName + " - " + lev.FilePath;
 
-		private void openToolStripMenuItem_Click(object sender, EventArgs e) => LoadLevel();
+            if (LoadedLevel.LevelFiles != null)
+            {
+                //Populate szs file list
+                int index = 0;
+                List<ToolStripMenuItem> Files = new List<ToolStripMenuItem>();
+                foreach (var f in LoadedLevel.LevelFiles)
+                {
+                    ToolStripMenuItem btn = new ToolStripMenuItem();
+                    btn.Name = "LoadFile" + index.ToString();
+                    btn.Text = f.Key;
+                    btn.Click += OpenSzsFile_click;
+                    Files.Add(btn);
+                    index++;
+                }
+                LevelFilesMenu.DropDownItems.AddRange(Files.ToArray());
+            }
+            //LoadedLevel.OpenBymlViewer();
+            //Load models
+            LoadingForm.ShowLoading(this, "Loading models...\r\nOpening a Level for the first time will take longer");
+            foreach (string k in LoadedLevel.objs.Keys.ToArray())
+            {
+                LoadObjListModels(LoadedLevel.objs[k], k);
+            }
 
-		void UnloadLevel()
+            foreach (string l in GameModule.AutoHideList)
+                if (LoadedLevel.HasList(l)) HideList(LoadedLevel.objs[l], true);
+
+            HideGroup_CB.CheckedChanged += HideGroup_CB_CheckedChanged;
+            //Populate combobox
+            comboBox1.Items.AddRange(LoadedLevel.objs.Keys.ToArray());
+            comboBox1.SelectedIndex = 0;
+            splitContainer2.Enabled = true;
+            FindMenu.Visible = true;
+            saveAsToolStripMenuItem.Enabled = true;
+            saveToolStripMenuItem.Enabled = true;
+            LoadingForm.EndLoading();
+        }
+
+        void UnloadLevel()
         {
 			this.Text = "EditorCore - " + GameModule.ModuleName;
 
@@ -1223,7 +1269,7 @@ namespace EditorCore
 
 		private void newEditorInstanceToolStripMenuItem_Click(object sender, EventArgs e)
 		{
-			new EditorForm(null, LoadedModules, SelectedGameModuleExtension).Show();
+			new EditorForm(null, new PartObj()).Show();
 		}
 
 		private void EditorForm_Closed(object sender, FormClosedEventArgs e)
@@ -1263,7 +1309,7 @@ namespace EditorCore
 
 		public IEditorFormContext NewInstance(params string[] args)
 		{
-			var inst = new EditorForm(args, LoadedModules, SelectedGameModuleExtension);
+			var inst = new EditorForm(args, new PartObj());
 			inst.Show();
 			return inst;
 		}

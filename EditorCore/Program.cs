@@ -1,11 +1,12 @@
-﻿using System;
+﻿using EditorCore.Common;
+using EditorCore.Interfaces;
+using EditorCoreCommon;
+using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using System.IO;
-using EditorCore.Interfaces;
-using EditorCoreCommon;
 
 namespace EditorCore
 {
@@ -54,7 +55,7 @@ namespace EditorCore
 			if (Properties.Settings.Default.CheckUpdates)
 				foreach (var m in extensions) m.CheckForUpdates();
 
-			var firstForm = new EditorForm(args, extensions.ToArray());
+			var firstForm = new EditorForm(args, new PartObj());
 			firstForm.Show();
 
 			Timer ApplicationExitCheck = new Timer()

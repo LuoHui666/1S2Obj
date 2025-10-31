@@ -121,6 +121,7 @@ namespace Obj21S
                     bw.Write(v[0]);
                     bw.Write(v[1]);
                     bw.Write(v[2]);
+                    Console.WriteLine($"f {v[0]} {v[1]} {v[2]}");
                 }
 
                 // ---- Normals ----
@@ -148,35 +149,42 @@ namespace Obj21S
                 bw.Write((byte)0x00); // 結尾標記
 
                 // ---- Faces ----
-                //bw.Write((short)indices.Count);
-                //foreach (var index in indices)
-                //    bw.Write((short)(index - 1)); // 回到0基（若你的reader會+1）
-                uint[] strip;
-                int stripLen = Stripify(indices.ToArray(), finalVerts.Count, out strip);
-
-                // 寫入 strip 數據
-                bw.Write((short)stripLen);
-
-                // 同時收集 Hex 輸出
-                List<string> hexList = new List<string>();
-                byte[] lenBytes = BitConverter.GetBytes((short)stripLen);
-                hexList.Add(lenBytes[0].ToString("X2"));
-                hexList.Add(lenBytes[1].ToString("X2"));
-                foreach (var index in strip)
+                //LIST OR STRIP
+                if (true)
                 {
-                    short val = (short)(index - 1); // 回到0基（若reader會+1）
-                    bw.Write(val);
-
-                    // 將 short 轉為兩個 byte，小端序 (Little Endian)
-                    byte[] bytes = BitConverter.GetBytes(val);
-                    hexList.Add(bytes[0].ToString("X2"));
-                    hexList.Add(bytes[1].ToString("X2"));
+                    bw.Write((short)indices.Count);
+                    foreach (var index in indices)
+                        bw.Write((short)(index - 1)); // 回到0基（若你的reader會+1）
                 }
+                else
+                {
+                    uint[] strip;
+                    int stripLen = Stripify(indices.ToArray(), finalVerts.Count, out strip);
 
-                // 打印十六進制結果
-                string hexOutput = string.Join(" ", hexList);
-                Console.WriteLine("strip data:");
-                Console.WriteLine(hexOutput);
+                    // 寫入 strip 數據
+                    bw.Write((short)stripLen);
+
+                    // 同時收集 Hex 輸出
+                    List<string> hexList = new List<string>();
+                    byte[] lenBytes = BitConverter.GetBytes((short)stripLen);
+                    hexList.Add(lenBytes[0].ToString("X2"));
+                    hexList.Add(lenBytes[1].ToString("X2"));
+                    foreach (var index in strip)
+                    {
+                        short val = (short)(index - 1); // 回到0基（若reader會+1）
+                        bw.Write(val);
+
+                        // 將 short 轉為兩個 byte，小端序 (Little Endian)
+                        byte[] bytes = BitConverter.GetBytes(val);
+                        hexList.Add(bytes[0].ToString("X2"));
+                        hexList.Add(bytes[1].ToString("X2"));
+                    }
+
+                    // 打印十六進制結果
+                    string hexOutput = string.Join(" ", hexList);
+                    Console.WriteLine("strip data:");
+                    Console.WriteLine(hexOutput);
+                }
 
 
                 File.WriteAllBytes(outputPath, ms.ToArray());

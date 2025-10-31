@@ -9,7 +9,97 @@ using System.Windows.Media.Media3D;
 
 namespace EditorCore.Common
 {
-	public class OBJ
+    public class Vector3
+    {
+        public float X { get; set; }
+        public float Y { get; set; }
+        public float Z { get; set; }
+
+        public Vector3(float x, float y, float z)
+        {
+            X = x;
+            Y = y;
+            Z = z;
+        }
+
+        public Vector3(float[] values)
+        {
+            if (values.Length >= 3)
+            {
+                X = values[0];
+                Y = values[1];
+                Z = values[2];
+            }
+        }
+        public static Vector3 Cross(Vector3 a, Vector3 b)
+        {
+            return new Vector3(
+                a.Y * b.Z - a.Z * b.Y,
+                a.Z * b.X - a.X * b.Z,
+                a.X * b.Y - a.Y * b.X
+            );
+        }
+    }
+    public class PropertyNode
+    {
+        public string Name { get; set; }
+        public string Desc { get; set; }
+        public List<PropertyNode> Children { get; set; } = new List<PropertyNode>();
+    }
+    public class PartObj
+    {
+        public string Name { get; set; }
+        public List<float[]> Vertices { get; set; }
+        public List<float[]> Uvs { get; set; }
+        public List<int[]> Indices { get; set; }
+        public List<int[]> Uvindices { get; set; }
+        public List<float[]> Normals { get; set; }
+        public List<int> Normalindice { get; set; }
+        public List<PartObj> Child { get; set; }
+        public float[] Coord { get; set; }
+
+        // Kart格式使用的属性
+        public Vector3[] ScaleBase { get; set; }
+
+        // Character格式使用的属性
+        public float[] Scale { get; set; }      // Character格式的简单缩放
+        public float[] Rotation { get; set; }   // Character格式的旋转
+        public float[] ScaleBefore { get; set; } // Character格式的额外缩放
+
+        // 通用属性
+        public float[] Bbmax { get; set; }
+        public float[] Bbmin { get; set; }
+        public bool IsTransformApplied { get; set; }
+        //鍵值
+        public Dictionary<string, string> Properties { get; set; }
+
+        public PartObj()
+        {
+            Name = "";
+            Vertices = new List<float[]>(); //v
+            Uvs = new List<float[]>(); //vt
+            Indices = new List<int[]>(); //f
+            Uvindices = new List<int[]>(); //f vt
+            Normals = new List<float[]>(); //vn
+            Normalindice = new List<int>();
+            Child = new List<PartObj>();
+            Coord = new float[3];
+
+            // Kart格式默认值
+            ScaleBase = new Vector3[] { new Vector3(1, 0, 0), new Vector3(0, 1, 0), new Vector3(0, 0, 1) };
+
+            // Character格式默认值
+            Scale = new float[3] { 1, 1, 1 };
+            Rotation = new float[3];
+            ScaleBefore = new float[3] { 1, 1, 1 };
+
+            Bbmax = new float[3];
+            Bbmin = new float[3];
+
+            Properties = new Dictionary<string, string>();
+        }
+    }
+    public class OBJ
 	{
 
 		static Vector3D Vec(string x, string y, string z) => new Vector3D(float.Parse(x), float.Parse(y), float.Parse(z));

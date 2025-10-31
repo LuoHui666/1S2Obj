@@ -1,4 +1,4 @@
-﻿using _1S2Obj;
+﻿using EditorCore.Common;
 using System;
 using System.Collections.Generic;
 using System.IO;

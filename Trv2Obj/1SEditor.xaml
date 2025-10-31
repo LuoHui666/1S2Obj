@@ -40,6 +40,8 @@
                                ZoomAroundMouseDownPoint="True"
                                IsHeadLightEnabled="False">
             <helix:SunLight />
+
+            <helix:GridLinesVisual3D Width="1000" Length="1000" MinorDistance="100" MajorDistance="100" Thickness="1"/>
         </helix:HelixViewport3D>
     </Grid>
 </Window>

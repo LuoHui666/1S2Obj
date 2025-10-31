@@ -1,10 +1,14 @@
-﻿using System;
+﻿using EditorCore;
+using EditorCore.Interfaces;
+using ExtensionMethods;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
-using System.Windows;
+using System.Timers;
+using System.Windows.Forms;
 using Trv2Obj;
 
 namespace _1S2Obj
@@ -162,11 +166,14 @@ namespace _1S2Obj
             partObj.Name = "ObjByLuoHui";
             partObj.Child = objs;
 
-            // 启动 WPF UI（同一个进程！）
-            var app = new Application();
-            var window = new _1SEditor.MainWindow(partObj, filepath);
-            app.Run(window); // 进入 WPF 消息循环
+            // 自己寫的wpf預覽
+            //var app = new Application();
+            //var window = new _1SEditor.MainWindow(partObj, filepath);
+            //app.Run(window); // 进入 WPF 消息循环
 
+            // 使用 EditorCore 编辑器
+            var firstForm = new EditorForm(args, new List<ExtensionManifest>().ToArray());
+            Application.Run(firstForm); // 启动 Windows Forms 应用程序
 
         }
         public static void MergeExportedObjs(string objFolder = ".", string outputMtl = "", string ansiName = "", int objCount = 1)

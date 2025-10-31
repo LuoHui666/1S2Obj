@@ -55,8 +55,12 @@
     <Prefer32Bit>true</Prefer32Bit>
   </PropertyGroup>
   <ItemGroup>
+    <Reference Include="HelixToolkit">
+      <HintPath>..\EditorCore\bin\Debug\HelixToolkit.dll</HintPath>
+    </Reference>
     <Reference Include="HelixToolkit.Wpf, Version=2.27.3.0, Culture=neutral, PublicKeyToken=52aa3500039caf0d, processorArchitecture=MSIL">
-      <HintPath>..\packages\HelixToolkit.Wpf.2.27.3\lib\net462\HelixToolkit.Wpf.dll</HintPath>
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\EditorCore\bin\Debug\HelixToolkit.Wpf.dll</HintPath>
     </Reference>
     <Reference Include="PresentationCore" />
     <Reference Include="PresentationFramework" />
@@ -64,6 +68,7 @@
     <Reference Include="System.Core" />
     <Reference Include="Microsoft.CSharp" />
     <Reference Include="System.Data" />
+    <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Xaml" />
     <Reference Include="WindowsBase" />
   </ItemGroup>
@@ -90,6 +95,20 @@
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\EditorCoreCommon\EditorCoreCommon.csproj">
+      <Project>{ee9882d0-f7a7-45e1-971a-1527b7e399f5}</Project>
+      <Name>EditorCoreCommon</Name>
+    </ProjectReference>
+    <ProjectReference Include="..\EditorCore\EditorCore.csproj">
+      <Project>{df37f616-9cb6-4594-b30a-d5dd52ee1b3e}</Project>
+      <Name>EditorCore</Name>
+    </ProjectReference>
+    <ProjectReference Include="..\ModelViewer\ModelViewerCore.csproj">
+      <Project>{44045645-b2ab-43d0-a1b7-a67a9d00dc4b}</Project>
+      <Name>ModelViewerCore</Name>
+    </ProjectReference>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

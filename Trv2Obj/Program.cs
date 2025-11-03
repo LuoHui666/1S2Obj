@@ -33,6 +33,7 @@ namespace _1S2Obj
             {
                 // 默认测试文件路径
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_R15\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\Data\_rhoOut\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\kart_\beatX\model.1s";
                 SavePath = @"C:\Users\Administrator\Desktop\1\";
@@ -526,7 +527,7 @@ namespace _1S2Obj
                     {
                         objs.Add(ReadTrackMesh(f , true)); //使用 strip
                     }
-                    //AA 47 82 03 D4 10
+                    // AA 47 82 03 D4 10
                     else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x82 && flag[3] == 0x03 && flag[4] == 0xD4 && flag[5] == 0x10) //ReTriList
                     {
                         objs.Add(ReadTrackMesh(f));
@@ -1194,7 +1195,7 @@ namespace _1S2Obj
                     }
                     //後面可能有13個bool
 
-                    if (f.ReadBoolean()) // 3
+                    if (f.ReadBoolean()) // 3 AlphaProperty
                     {
                         //AA 47 4B 05 59 23 10 00 00 05 00 00 00 06 00 00 00 01 05 00 00 00 7F
                         //AA 47 4B 05 59 23 10 00 00 02 00 00 00 01 00 00 00 01 05 00 00 00 7F
@@ -1213,7 +1214,7 @@ namespace _1S2Obj
                         }
                         Console.WriteLine($"Name1: {obj.Name} id: {id} Pos: {f.BaseStream.Position} Value: 0xF");
                     }
-                    if (f.ReadBoolean()) // 4
+                    if (f.ReadBoolean()) // 4 BackFaceProperty
                     {
                         //AA 47 45 06 39 32 83 00 01 00 00 00
                         byte[] type = f.ReadBytes(0x2);
@@ -1236,7 +1237,7 @@ namespace _1S2Obj
                     if (f.ReadBoolean()) // 6
                     {
                         Console.WriteLine("DEBUG_4");
-                        //AA 47 92 04 56 1A
+                        //AA 47 92 04 56 1A MtlProperty
                         f.ReadBytes(0x6);
                         id = f.ReadInt16();
                         //02 00 00 00 FF FF FF FF FF FF FF FF FF FF FF FF 00 00 80 3F 00 00 00 00 FF 00 00 00 00 00 00 00 00
@@ -1244,7 +1245,7 @@ namespace _1S2Obj
 
                     }
 
-                    if (f.ReadBoolean()) // 7 材質相關
+                    if (f.ReadBoolean()) // 7 材質相關 TexProperty
                     {
                         byte[] type = f.ReadBytes(0x2);
                         if (type[0] == 0xBB && type[1] == 0x47)
@@ -1305,7 +1306,7 @@ namespace _1S2Obj
                             }
                             if (f.ReadBoolean()) //7.1
                             {
-                                //AA 47 2B 06 FF 2F
+                                //AA 47 2B 06 FF 2F FloatTontroller
                                 f.ReadBytes(0x6);
                                 id = f.ReadInt16();
                                 //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 E8 03 00 00 
@@ -1346,7 +1347,7 @@ namespace _1S2Obj
                             }
                             if (f.ReadBoolean()) //7.2
                             {
-                                //AA 47 2B 06 FF 2F
+                                //AA 47 2B 06 FF 2F FloatTontroller
                                 f.ReadBytes(0x6);
                                 id = f.ReadInt16();
                                 //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 E8 03 00 00 
@@ -1385,7 +1386,7 @@ namespace _1S2Obj
                                 }
                                 else if (type[0] == 0xAA && type[1] == 0x47)
                                 {
-                                    //AA 47 2B 06 FF 2F
+                                    //AA 47 2B 06 FF 2F FloatTontroller
                                     f.ReadBytes(0x4);
                                     MeshId = f.ReadInt16();
 
@@ -1396,7 +1397,7 @@ namespace _1S2Obj
                             }
                             if (f.ReadBoolean()) //7.3
                             {
-                                //AA 47 2B 06 FF 2F
+                                //AA 47 2B 06 FF 2F FloatTontroller
                                 f.ReadBytes(0x6);
                                 id = f.ReadInt16();
                                 //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 E8 03 00 00 
@@ -1437,7 +1438,7 @@ namespace _1S2Obj
                             }
                             if (f.ReadBoolean()) //7.4
                             {
-                                //AA 47 2B 06 FF 2F
+                                //AA 47 2B 06 FF 2F FloatTontroller
                                 f.ReadBytes(0x6);
                                 id = f.ReadInt16();
                                 //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 E8 03 00 00 
@@ -1479,7 +1480,7 @@ namespace _1S2Obj
                             }
                             if (f.ReadBoolean()) //7.5
                             {
-                                //AA 47 2B 06 FF 2F
+                                //AA 47 2B 06 FF 2F FloatTontroller
                                 f.ReadBytes(0x6);
                                 id = f.ReadInt16();
                                 //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 E8 03 00 00 
@@ -1550,7 +1551,7 @@ namespace _1S2Obj
                             }
                         }
 
-                        if (f.ReadBoolean()) // 8
+                        if (f.ReadBoolean()) // 8 FloatTontroller
                         {
                             //AA 47 2B 06 FF 2F 72 00 00 00 00 00 D8 10 00 7C 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 AA 27 32 00
                             //AA 47 2B 06 FF 2F 18 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 29 07 00 00 AA 27 09 00
@@ -1807,7 +1808,7 @@ namespace _1S2Obj
                 }
                 //後面可能有13個bool
 
-                if (f.ReadBoolean()) // 3
+                if (f.ReadBoolean()) // 3 AlphaProperty
                 {
                     //AA 47 4B 05 59 23 10 00 00 05 00 00 00 06 00 00 00 01 05 00 00 00 7F
                     //AA 47 4B 05 59 23 10 00 00 02 00 00 00 01 00 00 00 01 05 00 00 00 7F
@@ -1826,7 +1827,7 @@ namespace _1S2Obj
                     }
                     Console.WriteLine($"Name1: {name} id: {id} Pos: {f.BaseStream.Position} Value: 0xF");
                 }
-                if (f.ReadBoolean()) // 4
+                if (f.ReadBoolean()) // 4 BackFaceProperty
                 {
                     //AA 47 45 06 39 32 83 00 01 00 00 00
                     byte[] type = f.ReadBytes(0x2);
@@ -1849,7 +1850,7 @@ namespace _1S2Obj
                 if (f.ReadBoolean()) // 6
                 {
                     Console.WriteLine("DEBUG_4");
-                    //AA 47 92 04 56 1A
+                    //AA 47 92 04 56 1A MtlProperty
                     f.ReadBytes(0x6);
                     id = f.ReadInt16();
                     //02 00 00 00 FF FF FF FF FF FF FF FF FF FF FF FF 00 00 80 3F 00 00 00 00 FF 00 00 00 00 00 00 00 00
@@ -1857,7 +1858,7 @@ namespace _1S2Obj
 
                 }
 
-                if (f.ReadBoolean()) // 7 材質相關
+                if (f.ReadBoolean()) // 7 材質相關 TexProperty
                 {
                     byte[] type = f.ReadBytes(0x2);
                     if (type[0] == 0xBB && type[1] == 0x47)
@@ -1916,9 +1917,9 @@ namespace _1S2Obj
                             Console.WriteLine($"MeshName1: {name} Id: {id} MeshId: {MeshId} Pos: {f.BaseStream.Position} Value: {BitConverter.ToString(MeshValue)}");
 
                         }
-                        if (f.ReadBoolean()) //7.1
+                        if (f.ReadBoolean()) //7.1 
                         {
-                            //AA 47 2B 06 FF 2F
+                            //AA 47 2B 06 FF 2F FloatTontroller
                             f.ReadBytes(0x6);
                             id = f.ReadInt16();
                             //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 E8 03 00 00 
@@ -1959,7 +1960,7 @@ namespace _1S2Obj
                         }
                         if (f.ReadBoolean()) //7.2
                         {
-                            //AA 47 2B 06 FF 2F
+                            //AA 47 2B 06 FF 2F FloatTontroller
                             f.ReadBytes(0x6);
                             id = f.ReadInt16();
                             //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 E8 03 00 00 
@@ -1998,7 +1999,7 @@ namespace _1S2Obj
                             }
                             else if (type[0] == 0xAA && type[1] == 0x47)
                             {
-                                //AA 47 2B 06 FF 2F
+                                //AA 47 2B 06 FF 2F FloatTontroller
                                 f.ReadBytes(0x4);
                                 MeshId = f.ReadInt16();
 
@@ -2009,7 +2010,7 @@ namespace _1S2Obj
                         }
                         if (f.ReadBoolean()) //7.3
                         {
-                            //AA 47 2B 06 FF 2F
+                            //AA 47 2B 06 FF 2F FloatTontroller
                             f.ReadBytes(0x6);
                             id = f.ReadInt16();
                             //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 E8 03 00 00 
@@ -2050,7 +2051,7 @@ namespace _1S2Obj
                         }
                         if (f.ReadBoolean()) //7.4
                         {
-                            //AA 47 2B 06 FF 2F
+                            //AA 47 2B 06 FF 2F FloatTontroller
                             f.ReadBytes(0x6);
                             id = f.ReadInt16();
                             //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 E8 03 00 00 
@@ -2092,7 +2093,7 @@ namespace _1S2Obj
                         }
                         if (f.ReadBoolean()) //7.5
                         {
-                            //AA 47 2B 06 FF 2F
+                            //AA 47 2B 06 FF 2F FloatTontroller
                             f.ReadBytes(0x6);
                             id = f.ReadInt16();
                             //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 E8 03 00 00 
@@ -2163,7 +2164,7 @@ namespace _1S2Obj
                         }
                     }
 
-                    if (f.ReadBoolean()) // 8
+                    if (f.ReadBoolean()) // 8 FloatTontroller
                     {
                         //AA 47 2B 06 FF 2F 72 00 00 00 00 00 D8 10 00 7C 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 AA 27 32 00
                         //AA 47 2B 06 FF 2F 18 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 29 07 00 00 AA 27 09 00

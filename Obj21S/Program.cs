@@ -35,79 +35,13 @@ namespace Obj21S
             string objFile = @"C:\Users\Administrator\Desktop\test.obj";
             string hexOut = @"C:\Users\Administrator\Desktop\1\test.1s";
 
-            var objs = ObjParser.LoadObjModelsCorrect(objFile);
+            var objs = ObjParser.LoadObjModels(objFile);
             //ObjParser.SaveObj($@"C:\Users\Administrator\Desktop\1\", objs);
-
-            ConvertObjTo1S(objFile, hexOut);
+            ConvertObjTo1S(objs, hexOut);
         }
 
-        public static void ConvertObjTo1S(string objPath, string outputPath)
+        public static void ConvertObjTo1S(List<ObjModel> objs, string outputPath)
         {
-            if (!File.Exists(objPath))
-            {
-                Console.WriteLine($"❌ 找不到文件: {objPath}");
-                return;
-            }
-
-            var vList = new List<float[]>();  // 幾何頂點
-            var vtList = new List<float[]>(); // UV座標
-            var finalVerts = new List<float[]>(); // 展開後頂點 (x,y,z)
-            var finalUvs = new List<float[]>();   // 展開後UV
-            var indices = new List<uint>();
-
-            // 用於合併相同(v, vt)組合
-            var map = new Dictionary<(int v, int vt), ushort>();
-            foreach (var raw in File.ReadAllLines(objPath))
-            {
-                var line = raw.Trim();
-                if (line.Length == 0 || line.StartsWith("#")) continue;
-
-                if (line.StartsWith("v ", StringComparison.Ordinal))
-                {
-                    var p = line.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-                    vList.Add(new float[] {
-                        float.Parse(p[1], CultureInfo.InvariantCulture),
-                        float.Parse(p[2], CultureInfo.InvariantCulture),
-                        float.Parse(p[3], CultureInfo.InvariantCulture)
-                    });
-                }
-                else if (line.StartsWith("vt ", StringComparison.Ordinal))
-                {
-                    var p = line.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-                    vtList.Add(new float[] {
-                        float.Parse(p[1], CultureInfo.InvariantCulture),
-                        float.Parse(p[2], CultureInfo.InvariantCulture)
-                    });
-                }
-                else if (line.StartsWith("f ", StringComparison.Ordinal))
-                {
-                    var parts = line.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Skip(1);
-
-                    foreach (var vert in parts)
-                    {
-                        var split = vert.Split('/');
-                        int vIndex = int.Parse(split[0]) - 1;
-                        int vtIndex = split.Length > 1 && !string.IsNullOrEmpty(split[1]) ? int.Parse(split[1]) - 1 : -1;
-
-                        var key = (vIndex, vtIndex);
-                        if (!map.TryGetValue(key, out ushort idx))
-                        {
-                            float[] pos = vList[vIndex];
-                            float[] uv = (vtIndex >= 0 && vtIndex < vtList.Count)
-                                ? vtList[vtIndex]
-                                : new float[] { 0f, 0f };
-
-                            finalVerts.Add(pos);
-                            finalUvs.Add(uv);
-                            idx = (ushort)(finalVerts.Count); // 1-based
-                            map[key] = idx;
-                        }
-
-                        indices.Add(idx);
-                    }
-                }
-            }
-
             // -----------------------------
             // 寫入二進制文件
             // -----------------------------
@@ -119,172 +53,131 @@ namespace Obj21S
                 short id = 4 ,MeshId = 0;
 
                 //模型對象數量
-                bw.Write((int)1);
+                bw.Write((int)objs.Count);
 
                 bw.Write(Str2Hex("AA 47 82 03 D4 10")); //ReTriList
                 bw.Write((short)id++);
-                string text = "TrackName";
-                bw.Write((int)text.Length);
-                bw.Write(Encoding.Unicode.GetBytes(text));
-                bw.Write((int)0);
 
-                //模型的旋轉和坐標
-                Hex = "00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 80 3F 00 00 80 3F";
-                bw.Write(Str2Hex(Hex));
-
-                //0x18 bbmin bbmax計算
-                Hex = "00 00 FA C3 00 00 FA C3 00 00 FA C3 00 00 FA 43 00 00 FA 43 00 00 FA 43";
-                bw.Write(Str2Hex(Hex));
-                
-                Hex = "00 00 00 00 00 EE E3 6C 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00";
-                bw.Write(Str2Hex(Hex));
-
-                //未知功能
-                bw.Write(false);
-                bw.Write(false);
-
-                if (true)
+                foreach (var obj in objs)
                 {
-                    bw.Write(true);
-                    bw.Write(Str2Hex("AA 47 4B 05 59 23"));
-                    bw.Write((short)id++);
-                    //未知參數
-                    bw.Write(Str2Hex("01 05 00 00 00 06 00 00 00 00 05 00 00 00 00"));
-
-                }
-
-                //AA 47 45 06 39 32 BackFaceProperty
-                bw.Write(false);
-
-                bw.Write(false);
-                bw.Write(false);
-
-                //AA 47 96 04 79 1A 材質 TexProperty
-                if (true)
-                {
-                    bw.Write(true);
-                    bw.Write(Str2Hex("AA 47 96 04 79 1A"));
-                    bw.Write((short)id++);
-                    //未知參數
-                    bw.Write(Str2Hex("01 00 00 00"));
-
-                    //材質名稱
-                    bw.Write(true);
-                    bw.Write(Str2Hex("AA 27"));
-                    bw.Write((short)MeshId++);
-
-                    text = "skydome"; //材質名字不需要格式
-                    text = "sand_w"; //材質名字不需要格式
+                    string text = obj.Name;
                     bw.Write((int)text.Length);
                     bw.Write(Encoding.Unicode.GetBytes(text));
-                    bw.Write(Str2Hex("01 00 00 00 01 00 00 00 02 00 00 00 02 00 00 00 02 00 00 00 01 00 00 00"));
+                    bw.Write((int)0);
 
-                    //臨時
-                    bw.Write(Str2Hex("00 00 00 00 00 00 00 80 3F 00 01 AA 27 01 00 08 00 00 00 70 00 72 00 6F 00 70 00 65 00 72 00 74 00 79 00 00 00 00 00 00 00 00 00 01 00 00 00 04 00 00 00 72 00 6F 00 61 00 64 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00"));
+                    //模型的旋轉和坐標
+                    Hex = "00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 80 3F 00 00 80 3F";
+                    bw.Write(Str2Hex(Hex));
 
-                }
+                    //0x18 bbmin bbmax計算
+                    Hex = "00 00 FA C3 00 00 FA C3 00 00 FA C3 00 00 FA 43 00 00 FA 43 00 00 FA 43";
+                    bw.Write(Str2Hex(Hex));
 
+                    Hex = "00 00 00 00 00 EE E3 6C 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00";
+                    bw.Write(Str2Hex(Hex));
 
+                    //未知功能
+                    bw.Write(false);
+                    bw.Write(false);
 
-
-
-
-                //模型數據
-                bw.Write(Str2Hex("AA 27"));
-                bw.Write((short)MeshId++); // Mesh ID
-
-                // ---- Vertices ----
-                bw.Write((short)finalVerts.Count);
-                bw.Write(true);
-                foreach (var v in finalVerts)
-                {
-                    bw.Write(v[0]);
-                    bw.Write(v[1]);
-                    bw.Write(v[2]);
-                    //Console.WriteLine($"f {v[0]} {v[1]} {v[2]}");
-                }
-
-                // ---- Normals ----
-                bw.Write(false); // 無法線
-
-                // ---- FF 區段 ----
-                bw.Write(false);
-
-                // ---- UV ----
-                bool hasUV = finalUvs.Count > 0;
-                bw.Write(hasUV);
-                if (hasUV)
-                {
-                    bw.Write((byte)0x00);
-                    foreach (var uv in finalUvs)
+                    //AlphaProperty
+                    if (true)
                     {
-                        bw.Write(uv[0]);
-                        bw.Write(uv[1]);
-                    }
-                }
-                else
-                {
-                    bw.Write((byte)0x00);
-                }
-                bw.Write((byte)0x00); // 結尾標記
+                        bw.Write(true);
+                        bw.Write(Str2Hex("AA 47 4B 05 59 23"));
+                        bw.Write((short)id++);
+                        //未知參數
+                        bw.Write(Str2Hex("01 05 00 00 00 06 00 00 00 00 05 00 00 00 00"));
 
-                // ---- Faces ----
-                //LIST OR STRIP
-                if (true)
-                {
-                    bw.Write((short)indices.Count);
-                    foreach (var index in indices)
-                        bw.Write((short)(index - 1)); // 回到0基（若你的reader會+1）
-                }
-                else
-                {
-                    uint[] strip;
-                    int originalStripLen = Stripify(indices.ToArray(), finalVerts.Count, out strip);
-
-                    // 过滤掉 strip restart 标识 (0xFFFFFFFF == 4294967295)
-                    var filteredStrip = new List<short>();
-                    foreach (uint index in strip)
-                    {
-                        if (index == 0xFFFFFFFF) // 即 4294967295
-                            continue;
-
-                        // 转为 0-based short（假设你的 reader 会 +1 回去）
-                        short val = (short)(index - 1);
-                        filteredStrip.Add(val);
                     }
 
-                    // 使用过滤后的长度
-                    short stripLen = (short)filteredStrip.Count;
+                    //AA 47 45 06 39 32 BackFaceProperty
+                    bw.Write(false);
 
-                    // 写入新的长度
-                    bw.Write(stripLen);
+                    bw.Write(false);
+                    bw.Write(false);
 
-                    // 收集 Hex 输出
-                    List<string> hexList = new List<string>();
-
-                    // 长度的两个字节（小端序）
-                    byte[] lenBytes = BitConverter.GetBytes(stripLen);
-                    hexList.Add(lenBytes[0].ToString("X2")); // 低字节
-                    hexList.Add(lenBytes[1].ToString("X2")); // 高字节
-
-                    // 写入并记录每个索引
-                    foreach (short val in filteredStrip)
+                    //AA 47 96 04 79 1A 材質 TexProperty
+                    if (true)
                     {
-                        bw.Write(val);
-                        byte[] bytes = BitConverter.GetBytes(val);
-                        hexList.Add(bytes[0].ToString("X2"));
-                        hexList.Add(bytes[1].ToString("X2"));
+                        bw.Write(true);
+                        bw.Write(Str2Hex("AA 47 96 04 79 1A"));
+                        bw.Write((short)id++);
+                        //未知參數
+                        bw.Write(Str2Hex("01 00 00 00"));
+
+                        //材質名稱
+                        bw.Write(true);
+                        bw.Write(Str2Hex("AA 27"));
+                        bw.Write((short)MeshId++);
+
+                        text = "skydome"; //材質名字不需要格式
+                        text = "sand_w"; //材質名字不需要格式
+                        bw.Write((int)text.Length);
+                        bw.Write(Encoding.Unicode.GetBytes(text));
+                        bw.Write(Str2Hex("01 00 00 00 01 00 00 00 02 00 00 00 02 00 00 00 02 00 00 00 01 00 00 00"));
+
+                        //臨時
+                        bw.Write(Str2Hex("00 00 00 00 00 00 00 80 3F 00 01 AA 27 01 00 08 00 00 00 70 00 72 00 6F 00 70 00 65 00 72 00 74 00 79 00 00 00 00 00 00 00 00 00 01 00 00 00 04 00 00 00 72 00 6F 00 61 00 64 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00"));
+
                     }
 
-                    // 打印十六进制结果
-                    string hexOutput = string.Join(" ", hexList);
-                    Console.WriteLine("strip data (restart markers removed):");
-                    Console.WriteLine(hexOutput);
+                    //模型數據
+                    bw.Write(Str2Hex("AA 27"));
+                    bw.Write((short)MeshId++); // Mesh ID
+
+                    // ---- Vertices ----
+                    bw.Write((short)obj.Vertices.Count);
+                    bw.Write(true);
+                    foreach (var v in obj.Vertices)
+                    {
+                        bw.Write(v[0]);
+                        bw.Write(v[1]);
+                        bw.Write(v[2]);
+                        //Console.WriteLine($"f {v[0]} {v[1]} {v[2]}");
+                    }
+
+                    // ---- Normals ----
+                    bw.Write(false); // 可添加優化
+
+                    // ---- FF 區段 ----
+                    bw.Write(false);
+
+                    // ---- UV ----
+                    bool hasUV = obj.UVs.Count > 0;
+                    bw.Write(hasUV);
+                    if (hasUV)
+                    {
+                        bw.Write((byte)0x00);
+                        foreach (var uv in obj.UVs)
+                        {
+                            bw.Write(uv[0]);
+                            bw.Write(uv[1]);
+                        }
+                    }
+                    else
+                    {
+                        bw.Write((byte)0x00);
+                    }
+                    bw.Write((byte)0x00); // 結尾標記
+
+                    // ---- Faces ----
+                    bw.Write((short)(obj.Faces.Count * 3));
+                    foreach (var face in obj.Faces)
+                    {
+                        // 每個面都是三個頂點索引
+                        bw.Write((short)(face.Item1)); // 已經是0基
+                        bw.Write((short)(face.Item2));
+                        bw.Write((short)(face.Item3));
+                    }
+                    Console.WriteLine($"頂點數: {obj.Vertices.Count}, UV數: {obj.UVs.Count}, 面索引數: {obj.Faces.Count} Done: {outputPath}");
                 }
+
+                Hex = "00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 80 3F 00 00 80 3F 99 76 96 7E 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 EE E3 6C 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 80 3F 00 00 80 3F 99 76 96 7E 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 EE E3 6C 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 80 3F 00 00 80 3F 99 76 96 7E 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 EE E3 6C 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 0D 00 00 00 AA 47 49 02 DE 07 CC 00 09 00 00 00 52 00 6F 00 61 00 64 00 4F 00 62 00 6A 00 38 00 31 00 00 00 00 00 00 00 AA 47 49 02 DE 07 CD 00 09 00 00 00 52 00 6F 00 61 00 64 00 4F 00 62 00 6A 00 38 00 32 00 00 00 00 00 00 00 AA 47 49 02 DE 07 CE 00 09 00 00 00 52 00 6F 00 61 00 64 00 4F 00 62 00 6A 00 30 00 31 00 00 00 03 00 00 00 00 00 00 00 04 00 00 00 3A CF D5 43 00 80 0E 44 00 00 C2 42 E0 CA D5 43 00 00 2A 43 00 00 C2 42 3A CF D5 43 00 80 0E 44 00 00 13 43 E0 CA D5 43 00 00 2A 43 00 00 13 43 02 00 00 00 00 00 01 00 03 00 00 00 03 00 02 00 00 00 00 00 00 00 00 00 02 00 00 00 0D CD D5 43 00 00 B9 43 00 00 EA 42 00 00 80 BF 01 50 AF 38 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 0E A5 CF 43 00 00 B9 43 00 00 EA 42 FA FF 7F BF 02 5C 5E BA 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 03 00 00 00 65 00 6E 00 64 00 04 00 00 00 60 8F CF 43 FE 7F 0E 44 00 00 C2 42 BA BA CF 43 07 00 2A 43 00 00 C2 42 60 8F CF 43 FE 7F 0E 44 00 00 13 43 BA BA CF 43 07 00 2A 43 00 00 13 43 02 00 00 00 00 00 01 00 03 00 00 00 03 00 02 00 00 00 00 00 00 00 00 00 02 00 00 00 0E A5 CF 43 00 00 B9 43 00 00 EA 42 FA FF 7F BF 02 2A 5E BA 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 88 93 A2 43 01 00 B9 43 00 00 EA 42 00 00 80 BF 01 80 71 B8 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 05 00 00 00 73 00 74 00 61 00 72 00 74 00 04 00 00 00 0C 92 A2 43 00 80 0E 44 00 00 C2 42 03 95 A2 43 04 00 2A 43 00 00 C2 42 0C 92 A2 43 00 80 0E 44 00 00 13 43 03 95 A2 43 04 00 2A 43 00 00 13 43 02 00 00 00 00 00 01 00 03 00 00 00 03 00 02 00 00 00 00 00 00 00 00 00 02 00 00 00 88 93 A2 43 01 00 B9 43 00 00 EA 42 00 00 80 BF 01 80 71 B8 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 2E E8 9B 43 00 00 B9 43 00 00 EA 42 FF FF 7F BF 01 F4 83 39 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F AA 47 8E 03 40 11 CF 00 00 00 00 00 00 9E DA B8 43 00 00 B9 43 9A 99 99 3E 00 01 00 00 00 01 00 00 04 00 00 00 AA 47 4C 04 53 19 D0 00 05 00 00 00 74 00 72 00 61 00 63 00 6B 00 01 AA 27 79 00 08 00 00 00 70 00 72 00 6F 00 70 00 65 00 72 00 74 00 79 00 00 00 00 00 00 00 00 00 03 00 00 00 06 00 00 00 63 00 61 00 6D 00 65 00 72 00 61 00 00 00 00 00 01 00 00 00 03 00 00 00 66 00 61 00 72 00 05 00 00 00 36 00 30 00 30 00 2E 00 30 00 00 00 00 00 03 00 00 00 66 00 6F 00 67 00 00 00 00 00 05 00 00 00 04 00 00 00 6D 00 6F 00 64 00 65 00 01 00 00 00 32 00 01 00 00 00 72 00 03 00 00 00 32 00 35 00 30 00 01 00 00 00 67 00 03 00 00 00 31 00 38 00 30 00 01 00 00 00 62 00 02 00 00 00 35 00 30 00 07 00 00 00 64 00 65 00 6E 00 73 00 69 00 74 00 79 00 03 00 00 00 31 00 2E 00 37 00 00 00 00 00 06 00 00 00 63 00 6F 00 75 00 72 00 73 00 65 00 00 00 00 00 00 00 00 00 01 00 00 00 04 00 00 00 72 00 6F 00 61 00 64 00 00 00 00 00 04 00 00 00 04 00 00 00 6E 00 61 00 6D 00 65 00 09 00 00 00 52 00 6F 00 61 00 64 00 4F 00 62 00 6A 00 30 00 31 00 05 00 00 00 73 00 74 00 61 00 72 00 74 00 05 00 00 00 73 00 74 00 61 00 72 00 74 00 03 00 00 00 65 00 6E 00 64 00 04 00 00 00 65 00 6E 00 64 00 32 00 05 00 00 00 66 00 69 00 6E 00 61 00 6C 00 03 00 00 00 65 00 6E 00 64 00 00 00 00 00 AA 47 CF 02 A8 0A D1 00 04 00 00 00 73 00 70 00 30 00 36 00 00 6B 85 87 3E DC E6 E3 BC 00 00 00 00 DC E6 E3 3C 6B 85 87 3E 00 00 00 00 00 00 00 00 00 00 00 00 85 44 88 3E B8 1B 9C 43 B0 05 B7 43 C0 F2 E9 42 00 00 80 3F 00 00 80 3F 00 00 80 3F AA 47 CF 02 A8 0A D2 00 04 00 00 00 73 00 70 00 30 00 33 00 00 98 C3 85 3E 2B 02 50 BD 00 00 00 00 2B 02 50 3D 98 C3 85 3E 00 00 00 00 00 00 00 00 00 00 00 00 85 44 88 3E 2F 72 D1 43 70 35 BD 43 C0 F2 E9 42 00 00 80 3F 00 00 80 3F 00 00 80 3F AA 47 CF 02 A8 0A D3 00 04 00 00 00 73 00 70 00 30 00 37 00 00 98 C3 85 3E 2B 02 50 BD 00 00 00 00 2B 02 50 3D 98 C3 85 3E 00 00 00 00 00 00 00 00 00 00 00 00 85 44 88 3E 5F 5F D5 43 D4 F8 BD 43 C0 F2 E9 42 00 00 80 3F 00 00 80 3F 00 00 80 3F AA 47 CF 02 A8 0A D4 00 04 00 00 00 73 00 70 00 30 00 32 00 00 6B 85 87 3E CB E6 E3 BC 00 00 00 00 CB E6 E3 3C 6B 85 87 3E 00 00 00 00 00 00 00 00 00 00 00 00 85 44 88 3E 1D 16 A0 43 BB 70 B7 43 C0 F2 E9 42 00 00 80 3F 00 00 80 3F 00 00 80 3F AA 47 CF 02 A8 0A D5 00 04 00 00 00 73 00 70 00 30 00 31 00 00 98 C3 85 BE 2A 02 50 3D 00 00 00 00 2A 02 50 BD 98 C3 85 BE 00 00 00 00 00 00 00 00 00 00 00 00 85 44 88 3E C7 68 D3 43 22 97 BD 43 C0 F2 E9 42 00 00 80 3F 00 00 80 3F 00 00 80 3F AA 47 CF 02 A8 0A D6 00 04 00 00 00 73 00 70 00 30 00 35 00 00 98 C3 85 BE 2A 02 50 3D 00 00 00 00 2A 02 50 BD 98 C3 85 BE 00 00 00 00 00 00 00 00 00 00 00 00 85 44 88 3E 97 7B CF 43 BE D3 BC 43 C0 F2 E9 42 00 00 80 3F 00 00 80 3F 00 00 80 3F AA 47 CF 02 A8 0A D7 00 04 00 00 00 73 00 70 00 30 00 30 00 00 6B 85 87 BE D2 E6 E3 3C 00 00 00 00 D2 E6 E3 BC 6B 85 87 BE 00 00 00 00 00 00 00 00 00 00 00 00 85 44 88 3E EA 18 9E 43 35 3B B7 43 C0 F2 E9 42 00 00 80 3F 00 00 80 3F 00 00 80 3F AA 47 CF 02 A8 0A D8 00 04 00 00 00 73 00 70 00 30 00 34 00 00 6B 85 87 BE B1 E6 E3 3C 00 00 00 00 B1 E6 E3 BC 6B 85 87 BE 00 00 00 00 00 00 00 00 00 00 00 00 85 44 88 3E 4E 13 A2 43 40 A6 B7 43 C0 F2 E9 42 00 00 80 3F 00 00 80 3F 00 00 80 3F";
+                bw.Write(Str2Hex(Hex));
 
 
                 File.WriteAllBytes(outputPath, ms.ToArray());
-                Console.WriteLine($"頂點數: {finalVerts.Count}, UV數: {finalUvs.Count}, 面索引數: {indices.Count} Done: {outputPath}");
             }
         }
         public static byte[] Str2Hex(string hexString)

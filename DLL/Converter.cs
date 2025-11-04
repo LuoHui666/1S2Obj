@@ -17,16 +17,14 @@ namespace _1S2Obj
         public static string Convert1SToObjJson(string filepath)
         {
             var partObj = Convert1SToObj(filepath);
-            return JsonConvert.SerializeObject(partObj, Newtonsoft.Json.Formatting.Indented);
+            return JsonConvert.SerializeObject(partObj, Formatting.Indented);
         }
         public static PartObj Convert1SToObj(string filepath)
         {
             Console.OutputEncoding = Encoding.UTF8;
-
             if (string.IsNullOrEmpty(filepath) || !File.Exists(filepath))
                 throw new FileNotFoundException($"File not found: {filepath}");
 
-            
             ReadTrack(filepath, "");
 
             var partObj = new PartObj
@@ -400,12 +398,6 @@ namespace _1S2Obj
                         obj.Child.Add(ReadMesh(f, false, isCharacterFormat));
                     }
                 }
-                // AA 47 3C 03 07 0E Relement
-                else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x3C && flag[3] == 0x03 && flag[4] == 0x07 && flag[5] == 0x0E) //dummy
-                {
-                    Console.WriteLine(" Type: Relement");
-                    obj.Child.Add(ReadDummy(f, isCharacterFormat));
-                }
                 // AA 47 23 05 33 23 ReToonSkinned
                 else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x23 && flag[3] == 0x05 && flag[4] == 0x33 && flag[5] == 0x23)
                 {
@@ -418,6 +410,12 @@ namespace _1S2Obj
                     {
                         obj.Child.Add(ReadMesh(f, true, isCharacterFormat));
                     }
+                }
+                // AA 47 3C 03 07 0E Relement
+                else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x3C && flag[3] == 0x03 && flag[4] == 0x07 && flag[5] == 0x0E) //dummy
+                {
+                    Console.WriteLine(" Type: Relement");
+                    obj.Child.Add(ReadDummy(f, isCharacterFormat));
                 }
                 //AA 47 00 03 F2 0C ReCamera
                 else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x00 && flag[3] == 0x03 && flag[4] == 0xF2 && flag[5] == 0x0C)

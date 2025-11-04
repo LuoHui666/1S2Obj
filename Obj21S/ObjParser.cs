@@ -14,6 +14,7 @@ namespace Obj21S
         public List<float[]> Vertices { get; set; } = new List<float[]>();
         public List<float[]> UVs { get; set; } = new List<float[]>();
         public List<(int, int, int)> Faces { get; set; } = new List<(int, int, int)>();
+        public List<int[]> Lines { get; set; } = new List<int[]>();
         internal Dictionary<(int vIndex, int vtIndex), int> IndexMap { get; } = new Dictionary<(int, int), int>();
     }
 
@@ -144,6 +145,42 @@ namespace Obj21S
                     // 三角化
                     for (int i = 1; i < indices.Count - 1; i++)
                         current.Faces.Add((indices[0], indices[i], indices[i + 1]));
+                }
+                else if (line.StartsWith("l "))
+                {
+                    if (current == null)
+                    {
+                        current = new ObjModel { Name = "unnamed_line" };
+                        models.Add(current);
+                    }
+
+                    var lineParts = line.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Skip(1).ToArray();
+                    var indices = new List<int>();
+
+                    foreach (var part in lineParts)
+                    {
+                        var split = part.Split('/');
+                        if (int.TryParse(split[0], out int vIndex))
+                        {
+                            int vtIndex = (split.Length > 1 && !string.IsNullOrEmpty(split[1])) ? int.Parse(split[1]) - 1 : -1;
+                            var key = (vIndex - 1, vtIndex); // OBJ 1-based -> 0-based
+
+                            if (!current.IndexMap.TryGetValue(key, out int localIndex))
+                            {
+                                // 添加頂點
+                                current.Vertices.Add(globalVertices[vIndex - 1]);
+
+                                localIndex = current.Vertices.Count - 1;
+                                current.IndexMap[key] = localIndex;
+                            }
+
+                            indices.Add(localIndex);
+                        }
+                    }
+
+                    // 將多點 polyline 拆成線段存入 Lines
+                    for (int i = 0; i < indices.Count - 1; i++)
+                        current.Lines.Add(new int[] { indices[i], indices[i + 1] });
                 }
             }
 

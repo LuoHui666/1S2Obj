@@ -36,6 +36,22 @@ namespace Obj21S
             string hexOut = @"C:\Users\Administrator\Desktop\1\test.1s";
 
             var objs = ObjParser.LoadObjModels(objFile);
+
+            foreach (var obj in objs)
+            {
+                Console.WriteLine($"Name: {obj.Name}");
+                if (obj.Lines.Count == 0)
+                {
+                    Console.WriteLine($"Vertices: {obj.Vertices.Count}");
+                    Console.WriteLine($"UV: {obj.UVs.Count}");
+                    Console.WriteLine($"Face: {obj.Faces.Count}");
+                }
+                else
+                {
+                    Console.WriteLine($"Line: {obj.Lines.Count}");
+                }
+                Console.WriteLine();
+            }
             //ObjParser.SaveObj($@"C:\Users\Administrator\Desktop\1\", objs);
             ConvertObjTo1S(objs, hexOut);
         }

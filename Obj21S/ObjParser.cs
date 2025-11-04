@@ -9,6 +9,8 @@ namespace Obj21S
     public class ObjModel
     {
         public string Name { get; set; } = "";
+        public string MaterialName { get; set; } = "";
+        public string TexturePath { get; set; } = "";
         public List<float[]> Vertices { get; set; } = new List<float[]>();
         public List<float[]> UVs { get; set; } = new List<float[]>();
         public List<(int, int, int)> Faces { get; set; } = new List<(int, int, int)>();
@@ -24,17 +26,70 @@ namespace Obj21S
             var globalVertices = new List<float[]>();
             var globalUVs = new List<float[]>();
             ObjModel current = null;
+            string currentMtlLib = ""; // ✅ 全局 mtl 文件名
+
+            // 先掃描 mtllib 行，記錄 MTL 檔案名稱
+            foreach (var raw in lines)
+            {
+                var line = raw.Trim();
+                if (line.StartsWith("mtllib "))
+                {
+                    currentMtlLib = line.Substring(7).Trim();
+                    break;
+                }
+            }
+
+            // ✅ 預先讀取 MTL 文件，建立材質對應表
+            var materialMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (!string.IsNullOrEmpty(currentMtlLib))
+            {
+                var mtlPath = Path.Combine(Path.GetDirectoryName(objPath) ?? ".", currentMtlLib);
+                if (File.Exists(mtlPath))
+                {
+                    string currentMat = null;
+                    foreach (var raw in File.ReadAllLines(mtlPath))
+                    {
+                        var line = raw.Trim();
+                        if (string.IsNullOrEmpty(line) || line.StartsWith("#")) continue;
+
+                        if (line.StartsWith("newmtl "))
+                            currentMat = line.Substring(7).Trim();
+                        else if (line.StartsWith("map_Kd ") && currentMat != null)
+                            materialMap[currentMat] = line.Substring(7).Trim();
+                    }
+                }
+            }
 
             foreach (var raw in lines)
             {
                 var line = raw.Trim();
                 if (string.IsNullOrEmpty(line) || line.StartsWith("#")) continue;
 
-                if (line.StartsWith("g "))
+                if (line.StartsWith("mtllib "))
+                {
+                    // ✅ 記錄整個 OBJ 使用的材質庫
+                    currentMtlLib = line.Substring(7).Trim();
+                }
+                else if(line.StartsWith("g "))
                 {
                     var name = line.Length > 2 ? line.Substring(2).Trim() : "unnamed";
                     current = new ObjModel { Name = name };
                     models.Add(current);
+                }
+                else if (line.StartsWith("usemtl "))
+                {
+                    if (current == null)
+                    {
+                        current = new ObjModel { Name = "unnamed" };
+                        models.Add(current);
+                    }
+
+                    var mtlName = line.Substring(7).Trim();
+                    current.MaterialName = mtlName;
+
+                    // ✅ 若在 mtl 表裡找到 map_Kd，存入材質貼圖路徑
+                    if (materialMap.TryGetValue(mtlName, out string mapKd))
+                        current.TexturePath = mapKd;
                 }
                 else if (line.StartsWith("v "))
                 {

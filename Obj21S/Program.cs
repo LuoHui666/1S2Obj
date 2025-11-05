@@ -1,4 +1,5 @@
-﻿using System;
+﻿using EditorCore.Common;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -64,7 +65,7 @@ namespace Obj21S
             {
                 string Hex = "AA 47 98 05 F9 28 00 00 00 00 00 00 AA 47 3C 03 07 0E 01 00 0C 00 00 00 72 00 6F 00 6F 00 74 00 52 00 65 00 6C 00 65 00 6D 00 65 00 6E 00 74 00 01 00 00 00 AA 47 3C 03 07 0E 02 00 0A 00 00 00 53 00 63 00 65 00 6E 00 65 00 20 00 52 00 6F 00 6F 00 74 00 01 00 00 00 AA 47 3C 03 07 0E 03 00 08 00 00 00 42 00 79 00 4C 00 75 00 6F 00 48 00 75 00 69 00";
                 bw.Write(Str2Hex(Hex)); //固定頭
-                short id = 4 ,MeshId = 0;
+                short id = 4, MeshId = 0;
                 string text;
 
                 var TrackModels = objs.Where(m =>
@@ -89,8 +90,8 @@ namespace Obj21S
                     //0x18 bbmin bbmax計算
                     //Hex = "00 40 1C C6 00 40 1C C6 00 40 1C C6 00 40 1C 46 00 40 1C 46 00 40 1C 46";
                     //bw.Write(Str2Hex(Hex));
-                    float[] first = obj.Vertices[0]; 
-                    var bbmin = new float[3] { first[0], first[1], first[2] }; 
+                    float[] first = obj.Vertices[0];
+                    var bbmin = new float[3] { first[0], first[1], first[2] };
                     var bbmax = new float[3] { first[0], first[1], first[2] };
                     foreach (var v in obj.Vertices)
                     {
@@ -272,7 +273,7 @@ namespace Obj21S
                     {
                         //檢查點名字
                         var name = checkpoint.Name.Split('_');
-                        text = name[name.Length-1];
+                        text = name[name.Length - 1];
                         bw.Write((int)text.Length);
                         bw.Write(Encoding.Unicode.GetBytes(text));
 
@@ -322,13 +323,54 @@ namespace Obj21S
                             }
                         }
 
-                        // 写入
+                        // 寫入line 並計算方向
                         bw.Write(trackPoints.Count);
-                        foreach (var (x, y, z) in trackPoints)
+
+                        Vector3 Normalize(Vector3 v)
                         {
-                            bw.Write(x); bw.Write(y); bw.Write(z); // 線的頂點坐標
-                            bw.Write((float)0.0); bw.Write((float)1.0); bw.Write((float)0.0); // bx
-                            bw.Write((float)0.0); bw.Write((float)0.0); bw.Write((float)1.0); // by
+                            float len = (float)Math.Sqrt(v.X * v.X + v.Y * v.Y + v.Z * v.Z);
+                            if (len < 1e-9f) return new Vector3(0, 0, 0);
+                            return new Vector3(v.X / len, v.Y / len, v.Z / len);
+                        }
+
+                        for (int i = 0; i < trackPoints.Count; i++)
+                        {
+                            var (x, y, z) = trackPoints[i];
+                            bw.Write(x); bw.Write(y); bw.Write(z);
+
+                            // 計算方向（最後一點用前一段）
+                            Vector3 dir;
+                            if (i < trackPoints.Count - 1)
+                            {
+                                var next = trackPoints[i + 1];
+                                dir = new Vector3(next.x - x, next.y - y, 0); // XY平面
+                            }
+                            else
+                            {
+                                var prev = trackPoints[i - 1];
+                                dir = new Vector3(x - prev.x, y - prev.y, 0); // XY平面
+                            }
+                            dir = Normalize(dir);
+
+                            // yaw = atan2(dy, dx)
+                            double yaw = Math.Atan2(dir.Y, dir.X) * 180.0 / Math.PI;
+
+                            // pitch 固定 0，roll 固定 90
+                            double pitch = 0;
+                            double roll = 90;
+
+                            // bx/bz/by
+                            Vector3 bz = new Vector3((float)Math.Cos(yaw * Math.PI / 180), (float)Math.Sin(yaw * Math.PI / 180), 0); // forward
+                            Vector3 bx = new Vector3(0, 0, 1);   // right，Roll=90°
+                            Vector3 by = Vector3.Cross(bz, bx);  // up = forward × right
+                            by = Normalize(by);
+
+                            // 寫入 bx, by
+                            bw.Write(bx.X); bw.Write(bx.Y); bw.Write(bx.Z);
+                            bw.Write(by.X); bw.Write(by.Y); bw.Write(by.Z);
+
+                            // optional log
+                            Console.WriteLine($"{name[name.Length - 1]} Point:{i}: x:{x} y:{y} z:{z} Yaw:{yaw:F5}° Pitch:{pitch:F5}° Roll:{roll:F5}°");
                         }
 
                     }
@@ -339,16 +381,14 @@ namespace Obj21S
                     bw.Write((float)500); //minimap X
                     bw.Write((float)399.45001220703125); //minimap Y
                     bw.Write(Str2Hex("9A 99 99 3E")); //minimap 改了小地圖位置也會變
-                    bw.Write(Str2Hex("00 01 00 00 00 01 00 00 04 00 00 00")); //minimap 不懂 每個地圖都一樣
-
+                    bw.Write(Str2Hex("00 01 00 00 00 01 00 00 04 00 00 00")); //minimap 其他參數 每個地圖都一樣
                     //臨時
                     bw.Write(Str2Hex("AA 47 4C 04 53 19 0D 01 05 00 00 00 74 00 72 00 61 00 63 00 6B 00 01 AA 27 C5 00 08 00 00 00 70 00 72 00 6F 00 70 00 65 00 72 00 74 00 79 00 00 00 00 00 00 00 00 00 04 00 00 00 06 00 00 00 63 00 61 00 6D 00 65 00 72 00 61 00 00 00 00 00 01 00 00 00 03 00 00 00 66 00 61 00 72 00 03 00 00 00 38 00 30 00 30 00 00 00 00 00 03 00 00 00 66 00 6F 00 67 00 00 00 00 00 06 00 00 00 04 00 00 00 6D 00 6F 00 64 00 65 00 01 00 00 00 32 00 01 00 00 00 72 00 02 00 00 00 34 00 38 00 01 00 00 00 67 00 02 00 00 00 36 00 31 00 01 00 00 00 62 00 02 00 00 00 36 00 38 00 05 00 00 00 73 00 74 00 61 00 72 00 74 00 03 00 00 00 30 00 2E 00 33 00 03 00 00 00 65 00 6E 00 64 00 03 00 00 00 31 00 2E 00 30 00 00 00 00 00 03 00 00 00 73 00 75 00 6E 00 00 00 00 00 03 00 00 00 01 00 00 00 78 00 01 00 00 00 30 00 01 00 00 00 79 00 01 00 00 00 30 00 01 00 00 00 7A 00 02 00 00 00 2D 00 31 00 00 00 00 00 06 00 00 00 63 00 6F 00 75 00 72 00 73 00 65 00 00 00 00 00 00 00 00 00 01 00 00 00 04 00 00 00 72 00 6F 00 61 00 64 00 00 00 00 00 04 00 00 00 04 00 00 00 6E 00 61 00 6D 00 65 00 09 00 00 00 52 00 6F 00 61 00 64 00 4F 00 62 00 6A 00 30 00 31 00 05 00 00 00 73 00 74 00 61 00 72 00 74 00 05 00 00 00 73 00 74 00 61 00 72 00 74 00 03 00 00 00 65 00 6E 00 64 00 05 00 00 00 65 00 6E 00 64 00 30 00 32 00 05 00 00 00 66 00 69 00 6E 00 61 00 6C 00 03 00 00 00 65 00 6E 00 64 00 00 00 00 00"));
 
 
+
+                    File.WriteAllBytes(outputPath, ms.ToArray());
                 }
-
-
-                File.WriteAllBytes(outputPath, ms.ToArray());
             }
         }
         public static byte[] Str2Hex(string hexString)

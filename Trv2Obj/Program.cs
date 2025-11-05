@@ -536,7 +536,18 @@ namespace _1S2Obj
                         //00 00 00 00 00 00 C0 3C 44 FA 3F 1C 44 FD F0 3E 3E 00 01 00 00 00 01 00 00 04 00 00 00
                         //00 00 00 00 00 38 70 3B 44 07 5C 2F 44 38 F7 48 3E 00 01 00 00 00 01 00 00 04 00 00 00
                         //00 00 00 00 00 EA 95 02 44 33 12 A0 43 9A 99 99 3E 00 01 00 00 00 01 00 00 04 00 00 00
-                        f.ReadBytes(0x1D);
+                        //f.ReadBytes(0x1D);
+                        f.ReadBytes(0x5);
+
+                        var obj = new PartObj();
+                        obj.Name = "xt_minimap";
+                        var x = f.ReadSingle();
+                        var y = f.ReadSingle();
+                        var z = f.ReadSingle(); //所有地圖都是 0.30000001192092896 不一定是z軸
+                        obj.Vertices.Add(new float[] { x, y, z });
+                        //00 01 00 00 00 01 00 00 04 00 00 00
+                        f.ReadBytes(0xC);
+                        //objs.Add(obj);
 
                     }
                     //AA 47 49 02 DE 07 ToRoad
@@ -685,7 +696,8 @@ namespace _1S2Obj
                             else
                             {
                                 //Console.WriteLine(PointZoneCountV);
-                                faces.Add(new int[] { 1,2,4,3 });
+                                //faces.Add(new int[] { 1, 2, 3, 4 });
+                                faces.Add(new int[] { 1, 2, 4, 3 });
                             }
 
                             Console.WriteLine($"檢查點: {name} => \"{TypeName}\" 機關: \"{EventName}\" 退化: {PointZoneCountF} => {degenerateRatio} id: {id} Value: {count1} Pos: {f.BaseStream.Position}");

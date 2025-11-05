@@ -338,36 +338,42 @@ namespace Obj21S
                             var (x, y, z) = trackPoints[i];
                             bw.Write(x); bw.Write(y); bw.Write(z);
 
-                            // 計算方向（最後一點用前一段）
-                            Vector3 dir;
+                            // 計算 track XY 方向（最後一點用前一段）
+                            Vector3 forward;
                             if (i < trackPoints.Count - 1)
                             {
                                 var next = trackPoints[i + 1];
-                                dir = new Vector3(next.x - x, next.y - y, 0); // XY平面
+                                forward = new Vector3(next.x - x, next.y - y, 0); // XY平面
                             }
                             else
                             {
                                 var prev = trackPoints[i - 1];
-                                dir = new Vector3(x - prev.x, y - prev.y, 0); // XY平面
+                                forward = new Vector3(x - prev.x, y - prev.y, 0); // XY平面
                             }
-                            dir = Normalize(dir);
+                            forward = Normalize(forward);
 
-                            // yaw = atan2(dy, dx)
-                            double yaw = Math.Atan2(dir.Y, dir.X) * 180.0 / Math.PI;
+                            // 旋轉 -90° 適配模型本地 Forward 軸
+                            Vector3 rotatedForward = new Vector3(forward.Y, -forward.X, 0);
 
-                            // pitch 固定 0，roll 固定 90
-                            double pitch = 0;
-                            double roll = 90;
+                            // Up 向量保持 Z 軸
+                            Vector3 up = new Vector3(0, 0, 1);
 
-                            // bx/bz/by
-                            Vector3 bz = new Vector3((float)Math.Cos(yaw * Math.PI / 180), (float)Math.Sin(yaw * Math.PI / 180), 0); // forward
-                            Vector3 bx = new Vector3(0, 0, 1);   // right，Roll=90°
-                            Vector3 by = Vector3.Cross(bz, bx);  // up = forward × right
-                            by = Normalize(by);
+                            // Right = Up × Forward
+                            Vector3 right = Vector3.Cross(up, rotatedForward);
+                            right = Normalize(right);
 
-                            // 寫入 bx, by
-                            bw.Write(bx.X); bw.Write(bx.Y); bw.Write(bx.Z);
-                            bw.Write(by.X); bw.Write(by.Y); bw.Write(by.Z);
+                            // Recompute Up = Forward × Right 保證正交
+                            Vector3 actualUp = Vector3.Cross(rotatedForward, right);
+                            actualUp = Normalize(actualUp);
+
+                            // 寫入 bx (Right) 和 by (Up)
+                            bw.Write(right.X); bw.Write(right.Y); bw.Write(right.Z);
+                            bw.Write(actualUp.X); bw.Write(actualUp.Y); bw.Write(actualUp.Z);
+
+                            // 計算 yaw/pitch/roll
+                            double yaw = Math.Atan2(rotatedForward.Y, rotatedForward.X) * 180.0 / Math.PI;
+                            double pitch = 0.0;
+                            double roll = 0.0; // 不加90°
 
                             // optional log
                             Console.WriteLine($"{name[name.Length - 1]} Point:{i}: x:{x} y:{y} z:{z} Yaw:{yaw:F5}° Pitch:{pitch:F5}° Roll:{roll:F5}°");

@@ -29,7 +29,7 @@ namespace _1S2Obj
             else
             {
                 // 默认测试文件路径
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_I11\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\desert_I01\track_rvs.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\Data\_rhoOut\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\kart_\beatX\model.1s";
@@ -774,14 +774,12 @@ namespace _1S2Obj
                                 //00 00 00 00 00 00 00 00 F9 FF FF 3F FE 3F E8 BA 00 00 00 00 FE 3F E8 3A F9 FF FF 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 21 EE 98 44 53 B6 32 44 62 95 49 42 00 00 80 3F 00 00 80 3F 00 00 80 3F
                                 var node = ParseProperty(f);
                                 Console.WriteLine(PrintPropertyTree(node));
-                                //F9 FF FF 3F FE 3F E8 BA 00 00 00 00 FE 3F E8 3A F9 FF FF 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 21 EE 98 44 53 B6 32 44 62 95 49 42 00 00 80 3F 00 00 80 3F 00 00 80 3F
-                                f.ReadBytes(0x3C);
                             }
                         }
-                        else
-                        {
-                            Console.WriteLine();
-                        }
+
+                        //F9 FF FF 3F FE 3F E8 BA 00 00 00 00 FE 3F E8 3A F9 FF FF 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 21 EE 98 44 53 B6 32 44 62 95 49 42 00 00 80 3F 00 00 80 3F 00 00 80 3F
+                        //10 FC FF BF B6 96 B3 3C 00 00 00 00 B6 96 B3 BC 10 FC FF BF 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 2E D0 05 44 45 63 1F 44 CE 85 F9 41 00 00 80 3F 00 00 80 3F 00 00 80 3F
+                        f.ReadBytes(0x3C);
                     }
                     //AA 47 4C 04 53 19 TrackObject
                     else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x4C && flag[3] == 0x04 && flag[4] == 0x53 && flag[5] == 0x19)
@@ -2220,26 +2218,6 @@ namespace _1S2Obj
                             MeshId = f.ReadInt16();
                             var PropertyList = ParseProperty(f);
                             Console.WriteLine($"Tree: {f.BaseStream.Position}\r\n{PrintPropertyTree(PropertyList)}");
-
-                            //property父級
-                            //var PropertyName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //property
-                            //var PropertyDesc = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //LastPose = undefined / NiOptimizeKeep
-                            //f.ReadBytes(0x4);//00 00 00 00 / padding?
-                            //obj.Properties.Add(PropertyName, PropertyDesc);
-                            //int Property子級GroupCount = f.ReadInt32(); 
-                            //for (int i = 0; i < Property子級GroupCount; i++)
-                            //{
-                            //    var PropertyGroupName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //road / alphaBias / camera
-                            //    var PropertyGroupDesc = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
-                            //    f.ReadBytes(0x4);//00 00 00 00 / padding?
-                            //    obj.Properties.Add(PropertyGroupName, PropertyGroupDesc);
-                            //    int Property孫級GroupCount = f.ReadInt32();
-                            //    for (int j = 0; j < Property孫級GroupCount; j++)
-                            //    {
-                            //        var ChildName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //dust / sound / surface
-                            //        var ChildDesc = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //desertdust / 모래바닥
-                            //    }
-                            //}
                         }
                         else
                         {
@@ -2547,6 +2525,53 @@ namespace _1S2Obj
             return sb.ToString();
         }
 
+        public static PropertyNode ParseProperty2(BinaryReader f)
+        {
+            string PropertyName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
+            string PropertyDesc = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
+            var node = new PropertyNode { Name = PropertyName, Desc = PropertyDesc };
+            var aa = f.BaseStream.Position;
+            Console.WriteLine(aa);
+            if (aa == 534614)
+            {
+                Console.WriteLine();
+            }
+
+            HashSet<string> PropertiesRoot = new HashSet<string> { "property", "course", };
+            if (PropertiesRoot.Contains(PropertyName))
+            {
+                int 特殊屬性 = f.ReadInt32();
+                for (int i = 0; i < 特殊屬性; i++)
+                {
+                    var child = ParseProperty(f);
+                    node.Children.Add(child);
+                }
+                int 普通屬性 = f.ReadInt32();
+                for (int i = 0; i < 普通屬性; i++)
+                {
+                    var child = ParseProperty(f);
+                    node.Children.Add(child);
+                }
+                if (PropertyName == "property" && PropertyDesc == "")
+                {
+                    int what = f.ReadInt32();
+                }
+            }
+            else
+            {
+                int 普通屬性 = f.ReadInt32();
+                for (int i = 0; i < 普通屬性; i++)
+                {
+                    PropertyName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
+                    PropertyDesc = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
+                    node.Children.Add(new PropertyNode { Name = PropertyName, Desc = PropertyDesc });
+                }
+
+
+            }
+
+            return node;
+        }
         public static PropertyNode ParseProperty1(BinaryReader f)
         {
             string PropertyName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
@@ -2612,7 +2637,7 @@ namespace _1S2Obj
                         //Console.WriteLine($"Property: {nodechild.Name} / {nodechild.Desc}");// debug
                         nodefather.Children.Add(nodechild);
                     }
-                    f.ReadInt32(); //padding?
+                    f.ReadInt32(); //是另一組屬性
                     node.Children.Add(nodefather);
                 }
             }

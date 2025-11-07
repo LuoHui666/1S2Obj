@@ -16,6 +16,7 @@ namespace Obj21S
         public List<(int, int, int)> Faces { get; set; } = new List<(int, int, int)>();
         public List<int[]> Lines { get; set; } = new List<int[]>();
         internal Dictionary<(int vIndex, int vtIndex), int> IndexMap { get; } = new Dictionary<(int, int), int>();
+        public List<uint> Indices { get; set; } = new List<uint>();// ✅ 用於 Triangle Strip 模式的原始索引
     }
 
     public static class ObjParser
@@ -140,6 +141,7 @@ namespace Obj21S
                         }
 
                         indices.Add(localIndex);
+                        current.Indices.Add((uint)(localIndex + 1)); // ✅ strip 用 1-based
                     }
 
                     // 三角化

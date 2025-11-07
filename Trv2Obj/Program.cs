@@ -20,6 +20,8 @@ namespace _1S2Obj
             Console.Title = "1S to Obj By LuoHui v1.3.5";
             Console.OutputEncoding = Encoding.UTF8;
 
+            AdlerGetTar(0xD103B614);// 枚舉target
+
             string filepath = "",SavePath = "";
             if (args.Length > 0)
             {
@@ -541,10 +543,11 @@ namespace _1S2Obj
 
                         var obj = new PartObj();
                         obj.Name = "xt_minimap";
+                        //小地圖中心 偏移到遊戲地圖中心
                         var x = f.ReadSingle();
                         var y = f.ReadSingle();
-                        var z = f.ReadSingle(); //所有地圖都是 0.30000001192092896 不一定是z軸
-                        obj.Vertices.Add(new float[] { x, y, z });
+                        var Scale = f.ReadSingle(); // 0.30000001192092896 / 0.2174481600522995 縮放
+                        obj.Properties.Add("xt_minimap", $"{x}/{y}/{Scale}");
                         //00 01 00 00 00 01 00 00 04 00 00 00
                         f.ReadBytes(0xC);
                         //objs.Add(obj);
@@ -752,7 +755,7 @@ namespace _1S2Obj
                     //AA 47 CF 02 A8 0A ToDummy
                     else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xCF && flag[3] == 0x02 && flag[4] == 0xA8 && flag[5] == 0x0A)
                     {
-                        Console.WriteLine($"type: ToDummy: {flag[0]:X2} {flag[1]:X2} {flag[2]:X2} {flag[3]:X2} {flag[4]:X2} {flag[5]:X2} at position {f.BaseStream.Position - 6}");
+                        Console.WriteLine($"ToDummy: {flag[0]:X2} {flag[1]:X2} {flag[2]:X2} {flag[3]:X2} {flag[4]:X2} {flag[5]:X2} at position {f.BaseStream.Position - 6}");
                         //break;
                         var id = f.ReadInt16();
                         string name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //start
@@ -768,9 +771,6 @@ namespace _1S2Obj
                             else if (check[0] == 0xAA && check[1] == 0x27)
                             {
                                 id = f.ReadInt16();
-                                //string propertyName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //property
-                                //string propertyValue = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //NiOptimizeKeep
-
                                 //00 00 00 00 00 00 00 00 F9 FF FF 3F FE 3F E8 BA 00 00 00 00 FE 3F E8 3A F9 FF FF 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 21 EE 98 44 53 B6 32 44 62 95 49 42 00 00 80 3F 00 00 80 3F 00 00 80 3F
                                 var node = ParseProperty(f);
                                 Console.WriteLine(PrintPropertyTree(node));
@@ -784,7 +784,7 @@ namespace _1S2Obj
                     //AA 47 4C 04 53 19 TrackObject
                     else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x4C && flag[3] == 0x04 && flag[4] == 0x53 && flag[5] == 0x19)
                     {
-                        Console.WriteLine($"track TrackObject: {flag[0]:X2} {flag[1]:X2} {flag[2]:X2} {flag[3]:X2} {flag[4]:X2} {flag[5]:X2} at position {f.BaseStream.Position - 6}");
+                        Console.WriteLine($"TrackObject: {flag[0]:X2} {flag[1]:X2} {flag[2]:X2} {flag[3]:X2} {flag[4]:X2} {flag[5]:X2} at position {f.BaseStream.Position - 6}");
                         //break;
                         var id = f.ReadInt16();
                         string name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //track
@@ -806,6 +806,44 @@ namespace _1S2Obj
                                 Console.WriteLine(PrintPropertyTree(node));
                             }
                         }
+                    }
+                    //AA 47 D1 03 B6 14 ToItemCube
+                    else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x4C && flag[3] == 0x04 && flag[4] == 0x53 && flag[5] == 0x19)
+                    {
+                        Console.WriteLine($"ToItemCube: {flag[0]:X2} {flag[1]:X2} {flag[2]:X2} {flag[3]:X2} {flag[4]:X2} {flag[5]:X2} at position {f.BaseStream.Position - 6}");
+                        //break;
+                        var id = f.ReadInt16();
+                        string name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //track
+
+                        if (f.ReadBoolean())
+                        {
+                            //AA 27 / BB 27
+                            var check = f.ReadBytes(0x2);
+                            if (check[0] == 0xBB && check[1] == 0x27)
+                            {
+                                id = f.ReadInt16();
+                            }
+                            else if (check[0] == 0xAA && check[1] == 0x27)
+                            {
+                                id = f.ReadInt16();
+                                var node = ParseProperty(f);
+                                Console.WriteLine(PrintPropertyTree(node));
+                            }
+                        }
+
+                        var obj = new PartObj();
+                        Vector3 scaleX = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
+                        Vector3 scaleY = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
+                        Vector3 scaleZ = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
+                        obj.Name = name;
+                        obj.ScaleBase = new Vector3[] { scaleX, scaleY, scaleZ };
+                        obj.Coord = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+                        obj.Scale = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+                        int ItemIndex = f.ReadInt32();
+                        obj.Properties.Add("ItemIndex", ItemIndex.ToString());
+
+                        //objs.Add(obj);
+
                     }
                     else
                     {
@@ -3571,6 +3609,90 @@ namespace _1S2Obj
 
             return (b << 16) | a;
         }
+        public static void AdlerGetTar(uint target)
+        {
+            const uint MOD_ADLER = 65521;
+            string chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+            int maxLen = 16; // 最大長度
+            bool found = false;
+            object lockObj = new object();
+
+            void SearchRecursive(char[] buf, int pos, uint a, uint b)
+            {
+                if (found) return;
+
+                if (pos == buf.Length)
+                {
+                    uint val = (b << 16) | a;
+                    if (val == target)
+                    {
+                        string s = new string(buf);
+                        lock (lockObj)
+                        {
+                            if (!found)
+                            {
+                                found = true;
+                                Console.WriteLine($"✅ 找到匹配字串: {s} → {val:X8}");
+                            }
+                        }
+                    }
+                    return;
+                }
+
+                foreach (char c in chars)
+                {
+                    if (found) return;
+                    uint aa = (a + (byte)c) % MOD_ADLER;
+                    uint bb = (b + aa) % MOD_ADLER;
+                    buf[pos] = c;
+                    SearchRecursive(buf, pos + 1, aa, bb);
+                }
+            }
+
+            // 🔹 按首字母分區，多執行緒同時搜尋
+            var tasks = new List<System.Threading.Tasks.Task>();
+
+            foreach (char start in chars)
+            {
+                char localStart = start;
+                var t = System.Threading.Tasks.Task.Run(() =>
+                {
+                    for (int len = 1; len <= maxLen && !found; len++)
+                    {
+                        var buf = new char[len];
+                        buf[0] = localStart;
+                        uint a = (uint)((1 + (byte)localStart) % MOD_ADLER);
+                        uint b = (0 + a) % MOD_ADLER;
+                        if (len == 1)
+                        {
+                            uint val = (b << 16) | a;
+                            if (val == target)
+                            {
+                                lock (lockObj)
+                                {
+                                    if (!found)
+                                    {
+                                        found = true;
+                                        Console.WriteLine($"✅ 找到匹配字串: {localStart} → {val:X8}");
+                                    }
+                                }
+                            }
+                        }
+                        else
+                        {
+                            SearchRecursive(buf, 1, a, b);
+                        }
+                    }
+                });
+                tasks.Add(t);
+            }
+
+            System.Threading.Tasks.Task.WaitAll(tasks.ToArray());
+
+            if (!found)
+                Console.WriteLine("❌ 未找到匹配字串。");
+        }
+
     }
     public static class ObjPrinter
     {

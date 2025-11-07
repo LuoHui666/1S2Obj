@@ -295,7 +295,7 @@ namespace Obj21S
                     bw.Write(Str2Hex("AA 47 49 02 DE 07"));
                     bw.Write((short)id++);
 
-                    text = Path.GetFileNameWithoutExtension("RoadObj01"); //Road Name
+                    text = "RoadObj01"; //Road Name
                     bw.Write((int)text.Length);
                     bw.Write(Encoding.Unicode.GetBytes(text));
                     bw.Write(false);
@@ -428,12 +428,132 @@ namespace Obj21S
                     bw.Write((float)399.45001220703125); //minimap Y
                     bw.Write(Str2Hex("9A 99 99 3E")); //minimap 改了小地圖位置也會變
                     bw.Write(Str2Hex("00 01 00 00 00 01 00 00 04 00 00 00")); //minimap 其他參數 每個地圖都一樣
-                    //臨時
-                    bw.Write(Str2Hex("AA 47 4C 04 53 19 0D 01 05 00 00 00 74 00 72 00 61 00 63 00 6B 00 01 AA 27 C5 00 08 00 00 00 70 00 72 00 6F 00 70 00 65 00 72 00 74 00 79 00 00 00 00 00 00 00 00 00 04 00 00 00 06 00 00 00 63 00 61 00 6D 00 65 00 72 00 61 00 00 00 00 00 01 00 00 00 03 00 00 00 66 00 61 00 72 00 03 00 00 00 38 00 30 00 30 00 00 00 00 00 03 00 00 00 66 00 6F 00 67 00 00 00 00 00 06 00 00 00 04 00 00 00 6D 00 6F 00 64 00 65 00 01 00 00 00 32 00 01 00 00 00 72 00 02 00 00 00 34 00 38 00 01 00 00 00 67 00 02 00 00 00 36 00 31 00 01 00 00 00 62 00 02 00 00 00 36 00 38 00 05 00 00 00 73 00 74 00 61 00 72 00 74 00 03 00 00 00 30 00 2E 00 33 00 03 00 00 00 65 00 6E 00 64 00 03 00 00 00 31 00 2E 00 30 00 00 00 00 00 03 00 00 00 73 00 75 00 6E 00 00 00 00 00 03 00 00 00 01 00 00 00 78 00 01 00 00 00 30 00 01 00 00 00 79 00 01 00 00 00 30 00 01 00 00 00 7A 00 02 00 00 00 2D 00 31 00 00 00 00 00 06 00 00 00 63 00 6F 00 75 00 72 00 73 00 65 00 00 00 00 00 00 00 00 00 01 00 00 00 04 00 00 00 72 00 6F 00 61 00 64 00 00 00 00 00 04 00 00 00 04 00 00 00 6E 00 61 00 6D 00 65 00 09 00 00 00 52 00 6F 00 61 00 64 00 4F 00 62 00 6A 00 30 00 31 00 05 00 00 00 73 00 74 00 61 00 72 00 74 00 05 00 00 00 73 00 74 00 61 00 72 00 74 00 03 00 00 00 65 00 6E 00 64 00 05 00 00 00 65 00 6E 00 64 00 30 00 32 00 05 00 00 00 66 00 69 00 6E 00 61 00 6C 00 03 00 00 00 65 00 6E 00 64 00 00 00 00 00"));
+
+
+                    //AA 47 4C 04 53 19 TrackObject
+                    bw.Write(Str2Hex("AA 47 4C 04 53 19"));
+                    bw.Write((short)id++);
+
+                    text = "track";
+                    bw.Write((int)text.Length);
+                    bw.Write(Encoding.Unicode.GetBytes(text));
+                    bw.Write(Str2Hex("01 AA 27"));
+                    bw.Write((short)MeshId++);
+
+                    var Property = new PropertyNode
+                    {
+                        Name = "property",
+                        Desc = "",
+                        Attributes = new Dictionary<string, string>(),
+                        Children = new List<PropertyNode>
+                        {
+                            new PropertyNode
+                            {
+                                Name = "camera",
+                                Desc = "",
+                                Attributes = new Dictionary<string, string>
+                                {
+                                    { "far", "800" }
+                                },
+                                Children = new List<PropertyNode>()
+                            },
+                            new PropertyNode
+                            {
+                                Name = "fog",
+                                Desc = "",
+                                Attributes = new Dictionary<string, string>
+                                {
+                                    { "mode", "2" },
+                                    { "r", "48" },
+                                    { "g", "61" },
+                                    { "b", "68" },
+                                    { "start", "0.3" },
+                                    { "end", "1.0" }
+                                },
+                                Children = new List<PropertyNode>()
+                            },
+                            new PropertyNode
+                            {
+                                Name = "sun",
+                                Desc = "",
+                                Attributes = new Dictionary<string, string>
+                                {
+                                    { "x", "0" },
+                                    { "y", "0" },
+                                    { "z", "-1" }
+                                },
+                                Children = new List<PropertyNode>()
+                            },
+                            new PropertyNode
+                            {
+                                Name = "course",
+                                Desc = "",
+                                Attributes = new Dictionary<string, string>(),
+                                Children = new List<PropertyNode>
+                                {
+                                    new PropertyNode
+                                    {
+                                        Name = "road",
+                                        Desc = "",
+                                        Attributes = new Dictionary<string, string>
+                                        {
+                                            { "name", "RoadObj01" },
+                                            { "start", "start" },
+                                            { "end", "end02" },
+                                            { "final", "end" }
+                                        },
+                                        Children = new List<PropertyNode>()
+                                    }
+                                }
+                            }
+                        }
+                    };
+                    WriteProperty(Property,bw);
 
 
 
+                    //最終寫入文件
                     File.WriteAllBytes(outputPath, ms.ToArray());
+                }
+            }
+        }
+        public static void WriteProperty(PropertyNode node, BinaryWriter writer)
+        {
+            // 写 Name：先写字符数（不是字节数！），再写 UTF-16 字节
+            byte[] nameBytes = Encoding.Unicode.GetBytes(node.Name);
+            writer.Write(nameBytes.Length / 2); // Unicode 每个字符 2 字节
+            writer.Write(nameBytes);
+
+            // 写 Desc：注意你 Parse 时是原始字符串，所以这里也写原始值（不要加引号）
+            byte[] descBytes = Encoding.Unicode.GetBytes(node.Desc ?? "");
+            writer.Write(descBytes.Length / 2);
+            writer.Write(descBytes);
+
+            // 写 Attributes 数量
+            writer.Write(node.Attributes?.Count ?? 0);
+            if (node.Attributes != null)
+            {
+                foreach (var kvp in node.Attributes)
+                {
+                    // Key
+                    byte[] keyBytes = Encoding.Unicode.GetBytes(kvp.Key ?? "");
+                    writer.Write(keyBytes.Length / 2);
+                    writer.Write(keyBytes);
+
+                    // Value
+                    byte[] valueBytes = Encoding.Unicode.GetBytes(kvp.Value ?? "");
+                    writer.Write(valueBytes.Length / 2);
+                    writer.Write(valueBytes);
+                }
+            }
+
+            // 写 Children 数量
+            writer.Write(node.Children?.Count ?? 0);
+            if (node.Children != null)
+            {
+                foreach (var child in node.Children)
+                {
+                    WriteProperty(child, writer); // 递归
                 }
             }
         }

@@ -45,6 +45,7 @@ namespace EditorCore.Common
         public string Name { get; set; }
         public string Desc { get; set; }
         public List<PropertyNode> Children { get; set; } = new List<PropertyNode>();
+        public Dictionary<string, string> Attributes { get; set; }
     }
     public class PartObj
     {

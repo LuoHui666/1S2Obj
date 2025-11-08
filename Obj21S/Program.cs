@@ -97,30 +97,25 @@ namespace Obj21S
                     //0x18 bbmin bbmax計算
                     //Hex = "00 40 1C C6 00 40 1C C6 00 40 1C C6 00 40 1C 46 00 40 1C 46 00 40 1C 46";
                     //bw.Write(Str2Hex(Hex));
-                    float[] first = obj.Vertices[0];
-                    var bbmin = new float[3] { first[0], first[1], first[2] };
-                    var bbmax = new float[3] { first[0], first[1], first[2] };
-                    foreach (var v in obj.Vertices)
+                    // 过滤出至少有3个分量的顶点
+                    var validVertices = obj.Vertices.Where(v => v.Length >= 3).ToArray();
+                    var bbmin = new float[3]
                     {
-                        if (v.Length < 3) continue; // 忽略不完整頂點
+                        validVertices.Min(v => v[0]),
+                        validVertices.Min(v => v[1]),
+                        validVertices.Min(v => v[2])
+                    };
 
-                        // X
-                        if (v[0] < bbmin[0]) bbmin[0] = v[0];
-                        if (v[0] > bbmax[0]) bbmax[0] = v[0];
+                    var bbmax = new float[3]
+                    {
+                        validVertices.Max(v => v[0]),
+                        validVertices.Max(v => v[1]),
+                        validVertices.Max(v => v[2])
+                    };
 
-                        // Y
-                        if (v[1] < bbmin[1]) bbmin[1] = v[1];
-                        if (v[1] > bbmax[1]) bbmax[1] = v[1];
-
-                        // Z
-                        if (v[2] < bbmin[2]) bbmin[2] = v[2];
-                        if (v[2] > bbmax[2]) bbmax[2] = v[2];
-                    }
-                    foreach (var f in bbmin)
-                        bw.Write(f);
-
-                    foreach (var f in bbmax)
-                        bw.Write(f);
+                    // 写入
+                    foreach (float f in bbmin) bw.Write(f);
+                    foreach (float f in bbmax) bw.Write(f);
 
 
                     Hex = "00 00 00 00 00 EE E3 6C 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00";
@@ -185,7 +180,54 @@ namespace Obj21S
                         bw.Write(Str2Hex("01 00 00 00 01 00 00 00 02 00 00 00 02 00 00 00 02 00 00 00 01 00 00 00"));
 
                         //臨時
-                        bw.Write(Str2Hex("00 00 00 00 00 00 00 80 3F 00 01 AA 27 01 00 08 00 00 00 70 00 72 00 6F 00 70 00 65 00 72 00 74 00 79 00 00 00 00 00 00 00 00 00 01 00 00 00 04 00 00 00 72 00 6F 00 61 00 64 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00"));
+                        //00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00
+                        //00 00 00 00 00 00 00 80 3F 00 01 AA 27 01 00 08 00 00 00 70 00 72 00 6F 00 70 00 65 00 72 00 74 00 79 00 00 00 00 00 00 00 00 00 01 00 00 00 04 00 00 00 72 00 6F 00 61 00 64 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+                        //01 AA 47 2B 06 FF 2F 4F 01 00 00 00 00 84 1B 5F 7A 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 AA 27 6E 00 03 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 AA 47 2B 06 FF 2F 50 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 35 05 00 00 AA 27 6F 00 00 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 85 EB 7F BF 35 05 00 00 00 00 80 BF 85 EB 7F BF 00 00 00 00 01 AA 47 2B 06 FF 2F 51 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 AA 27 70 00 03 00 00 00 02 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 80 3F 01 AA 47 2B 06 FF 2F 52 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 AA 27 71 00 03 00 00 00 02 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 80 3F 01 AA 47 2B 06 FF 2F 53 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 AA 27 72 00 03 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00
+
+                        //FloatTontroller
+                        bw.Write(false);
+                        //FloatTontroller
+                        bw.Write(false);
+                        //FloatTontroller
+                        bw.Write(false);
+                        //FloatTontroller
+                        bw.Write(false);
+                        //FloatTontroller
+                        bw.Write(false);
+                        // unknow
+                        bw.Write(Str2Hex("00 00 80 3F"));
+                        //FloatTontroller
+                        bw.Write(false);
+
+                        //Property
+                        if (true)
+                        {
+                            bw.Write(true);
+                            bw.Write(Str2Hex("AA 27"));
+                            bw.Write((short)MeshId++);
+
+                            var Property = new PropertyNode
+                            {
+                                Name = "property",
+                                Desc = "",
+                                Attributes = new Dictionary<string, string>(),
+                                Children = new List<PropertyNode>
+                                {
+                                    new PropertyNode
+                                    {
+                                        Name = "road",
+                                        Desc = "",
+                                        Attributes = new Dictionary<string, string>
+                                        {
+                                        },
+                                        Children = new List<PropertyNode>()
+                                    }
+                                }
+                            };
+                            WriteProperty(Property, bw);
+
+                        }
+                        bw.Write(Str2Hex("00 00 00 00 00 00 00 00"));
 
                     }
                     else
@@ -330,7 +372,7 @@ namespace Obj21S
                         bw.Write(Str2Hex("02 00 00 00 00 00 01 00 03 00 00 00 03 00 02 00"));
 
 
-                        text = Path.GetFileNameWithoutExtension(""); //event:devil / slowRight / slow / 機關名字
+                        text = ""; //event:devil / slowRight / slow / 機關名字
                         bw.Write((int)text.Length);
                         bw.Write(Encoding.Unicode.GetBytes(text));
                         //機關數量
@@ -431,85 +473,126 @@ namespace Obj21S
 
 
                     //AA 47 4C 04 53 19 TrackObject
-                    bw.Write(Str2Hex("AA 47 4C 04 53 19"));
-                    bw.Write((short)id++);
-
-                    text = "track";
-                    bw.Write((int)text.Length);
-                    bw.Write(Encoding.Unicode.GetBytes(text));
-                    bw.Write(Str2Hex("01 AA 27"));
-                    bw.Write((short)MeshId++);
-
-                    var Property = new PropertyNode
+                    if (true)
                     {
-                        Name = "property",
-                        Desc = "",
-                        Attributes = new Dictionary<string, string>(),
-                        Children = new List<PropertyNode>
+                        bw.Write(Str2Hex("AA 47 4C 04 53 19"));
+                        bw.Write((short)id++);
+
+                        text = "track";
+                        bw.Write((int)text.Length);
+                        bw.Write(Encoding.Unicode.GetBytes(text));
+                        if (true)
                         {
-                            new PropertyNode
+                            bw.Write(true);
+                            bw.Write(Str2Hex("AA 27"));
+                            bw.Write((short)MeshId++);
+
+                            var Property = new PropertyNode
                             {
-                                Name = "camera",
-                                Desc = "",
-                                Attributes = new Dictionary<string, string>
-                                {
-                                    { "far", "800" }
-                                },
-                                Children = new List<PropertyNode>()
-                            },
-                            new PropertyNode
-                            {
-                                Name = "fog",
-                                Desc = "",
-                                Attributes = new Dictionary<string, string>
-                                {
-                                    { "mode", "2" },
-                                    { "r", "48" },
-                                    { "g", "61" },
-                                    { "b", "68" },
-                                    { "start", "0.3" },
-                                    { "end", "1.0" }
-                                },
-                                Children = new List<PropertyNode>()
-                            },
-                            new PropertyNode
-                            {
-                                Name = "sun",
-                                Desc = "",
-                                Attributes = new Dictionary<string, string>
-                                {
-                                    { "x", "0" },
-                                    { "y", "0" },
-                                    { "z", "-1" }
-                                },
-                                Children = new List<PropertyNode>()
-                            },
-                            new PropertyNode
-                            {
-                                Name = "course",
+                                Name = "property",
                                 Desc = "",
                                 Attributes = new Dictionary<string, string>(),
                                 Children = new List<PropertyNode>
                                 {
                                     new PropertyNode
                                     {
-                                        Name = "road",
+                                        Name = "camera",
                                         Desc = "",
                                         Attributes = new Dictionary<string, string>
                                         {
-                                            { "name", "RoadObj01" },
-                                            { "start", "start" },
-                                            { "end", "end02" },
-                                            { "final", "end" }
+                                            { "far", "800" }
                                         },
                                         Children = new List<PropertyNode>()
+                                    },
+                                    new PropertyNode
+                                    {
+                                        Name = "fog",
+                                        Desc = "",
+                                        Attributes = new Dictionary<string, string>
+                                        {
+                                            { "mode", "2" },
+                                            { "r", "48" },
+                                            { "g", "61" },
+                                            { "b", "68" },
+                                            { "start", "0.3" },
+                                            { "end", "1.0" }
+                                        },
+                                        Children = new List<PropertyNode>()
+                                    },
+                                    new PropertyNode
+                                    {
+                                        Name = "sun",
+                                        Desc = "",
+                                        Attributes = new Dictionary<string, string>
+                                        {
+                                            { "x", "0" },
+                                            { "y", "0" },
+                                            { "z", "-1" }
+                                        },
+                                        Children = new List<PropertyNode>()
+                                    },
+                                    new PropertyNode
+                                    {
+                                        Name = "course",
+                                        Desc = "",
+                                        Attributes = new Dictionary<string, string>(),
+                                        Children = new List<PropertyNode>
+                                        {
+                                            new PropertyNode
+                                            {
+                                                Name = "road",
+                                                Desc = "",
+                                                Attributes = new Dictionary<string, string>
+                                                {
+                                                    { "name", "RoadObj01" },
+                                                    { "start", "start" },
+                                                    { "end", "end02" },
+                                                    { "final", "end" }
+                                                },
+                                                Children = new List<PropertyNode>()
+                                            }
+                                        }
                                     }
                                 }
-                            }
+                            };
+                            WriteProperty(Property, bw);
                         }
-                    };
-                    WriteProperty(Property,bw);
+                        else
+                        {
+                            bw.Write(false);
+                        }
+                    }
 
+
+
+                    //AA 47 D1 03 B6 14 ToItemCube
+                    if (false)
+                    {
+                        bw.Write(Str2Hex("AA 47 D1 03 B6 14"));
+                        bw.Write((short)id++);
+
+                        if (false)
+                        {
+                            bw.Write(true);
+                            bw.Write(Str2Hex("AA 27"));
+                            bw.Write((short)MeshId++);
+
+                            var Property = new PropertyNode();
+                            WriteProperty(Property, bw);
+                        }
+                        else
+                        {
+                            bw.Write(false);
+                        }
+
+                        //三維位置信息
+                        bw.Write(Str2Hex("00 00 80 3F 00 00 00 00 00 00 00 00"));
+                        bw.Write(Str2Hex("00 00 00 00 00 00 80 3F 00 00 00 00"));
+                        bw.Write(Str2Hex("00 00 00 00 00 00 00 00 00 00 80 3F"));
+                        bw.Write(Str2Hex("00 00 00 00 00 00 00 00 00 00 00 00")); //坐標
+                        bw.Write(Str2Hex("00 00 80 3F 00 00 80 3F 00 00 80 3F")); //scale
+                        bw.Write((int)1); //ItemIndex
+                    }
 
 
                     //最終寫入文件

@@ -77,13 +77,9 @@ namespace Obj21S
                 foreach (var obj in TrackModels)
                 {
                     if (isStrip)
-                    {
                         bw.Write(Str2Hex("AA 47 F8 03 FC 14")); //ReTriStrip
-                    }
                     else
-                    {
                         bw.Write(Str2Hex("AA 47 82 03 D4 10")); //ReTriList
-                    }
                     bw.Write((short)id++);
                     text = obj.Name;
                     bw.Write((int)text.Length);

@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -231,19 +232,47 @@ namespace Trv2Obj
                         string themeName = Path.GetFileName(objDir).Split('_')[0]; //根據目錄獲得主題名字
                         string themeDir = Path.Combine(objDir, "..", "..", "theme", themeName, "texture"); //去自己主題尋找貼圖
                         string themeCommonDir = Path.Combine(objDir, "..", "..", "theme", "common", "texture"); //最後去theme\common\texture
+                        string ad = Path.Combine(objDir, "..", "..", "zeta_"); //最終廣告牌貼圖
+                        string stuff = Path.Combine(objDir, "..", "..", "stuff");//動畫模型的貼圖
                         string foundPath = null;
 
-                        foreach (var dir in new[] { objDir, themeDir , themeCommonDir })
+                        foreach (var dir in new[] { objDir, themeDir , themeCommonDir, ad,stuff })
                         {
+                            if (!Directory.Exists(dir)) continue;
+
+                            bool isRecursive = (dir == stuff || dir == ad); // 只有 stuff、ad 遞迴搜尋
                             foreach (var ext in new[] { ".tga", ".png", ".dds" })
                             {
-                                string testPath = Path.Combine(dir, texName + ext);
-                                if (File.Exists(testPath))
+                                if (isRecursive)
                                 {
-                                    foundPath = testPath;
-                                    break;
+                                    try
+                                    {
+                                        // 🔁 遞迴搜尋所有子資料夾
+                                        var matches = Directory.EnumerateFiles(dir, texName + ext, SearchOption.AllDirectories);
+                                        string match = matches.FirstOrDefault();
+                                        if (match != null)
+                                        {
+                                            foundPath = match;
+                                            break;
+                                        }
+                                    }
+                                    catch
+                                    {
+                                        // 忽略沒有權限或損壞的資料夾
+                                    }
+                                }
+                                else
+                                {
+                                    // 🔹 僅搜尋當前資料夾
+                                    string testPath = Path.Combine(dir, texName + ext);
+                                    if (File.Exists(testPath))
+                                    {
+                                        foundPath = testPath;
+                                        break;
+                                    }
                                 }
                             }
+
                             if (foundPath != null) break;
                         }
 

@@ -41,9 +41,8 @@ namespace _1S2Obj
             else
             {
                 // 默认测试文件路径
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\abyss_I03\track.1s"; //bug
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\beach_I01\track.1s"; //bug
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\camelot_R02\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\abyss_I03\track.1s"; //bug
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\camelot_R02\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\Data\_rhoOut\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\kart_\beatX\model.1s";
@@ -1130,8 +1129,8 @@ namespace _1S2Obj
                 else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x42 && flag[3] == 0x04 && flag[4] == 0x9F && flag[5] == 0x18)
                 {
                     Console.WriteLine(" Type: ReBillboard");
-
                     obj.Child.Add(ReadDummy(f));
+                    f.ReadInt32(); // 04 00 00 00 廣告牌數量??
                 }
                 //AA 47 02 04 A2 15 airrider
                 else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x02 && flag[3] == 0x04 && flag[4] == 0xA2 && flag[5] == 0x15)
@@ -1425,14 +1424,6 @@ namespace _1S2Obj
                             id = f.ReadInt16();
                             var PropertyList = ParseProperty(f);
                             Console.WriteLine($"{obj.Name} Tree: {f.BaseStream.Position}\r\n{PrintPropertyTree(PropertyList)}");
-                            if (f.ReadInt32() == 4) // unknow 臨時方案
-                            {
-                                Console.WriteLine();
-                            }
-                            else
-                            {
-                                f.BaseStream.Seek(-4, SeekOrigin.Current);
-                            }
                         }
                         else
                         {
@@ -2074,7 +2065,6 @@ namespace _1S2Obj
                 }
                 if (f.ReadBoolean()) // 6
                 {
-                    Console.WriteLine("DEBUG_4");
                     //AA 47 92 04 56 1A MtlProperty
                     f.ReadBytes(0x6);
                     id = f.ReadInt16();

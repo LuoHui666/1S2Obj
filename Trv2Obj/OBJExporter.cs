@@ -146,7 +146,14 @@ namespace Trv2Obj
                         for (int i = 0; i < transformed.Length; i++)
                         {
                             float[] tv = transformed[i];
-                            writer.WriteLine($"v {tv[0]:R} {tv[1]:R} {tv[2]:R}");
+                            //writer.WriteLine($"v {tv[0]:R} {tv[1]:R} {tv[2]:R}");
+
+                            // 卡丁車居然會有丟失頂點數據的情況，這裡做保底處理
+                            float x = float.IsNaN(tv[0]) ? 0.0f : tv[0];
+                            float y = float.IsNaN(tv[1]) ? 0.0f : tv[1];
+                            float z = float.IsNaN(tv[2]) ? 0.0f : tv[2];
+
+                            writer.WriteLine($"v {x:R} {y:R} {z:R}");
                         }
 
                         // 写UV

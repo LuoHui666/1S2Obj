@@ -2,6 +2,7 @@
 using HelixToolkit.Wpf;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -21,7 +22,15 @@ namespace _1S2Obj
             Console.Title = "1S to Obj By LuoHui v1.3.5";
             Console.OutputEncoding = Encoding.UTF8;
 
-            //AdlerGetTar(0xD103B614);// 枚舉target
+            //string[] other = { "Relement", "ReBillboard", "ReTriList", "ReTriStrip", "ReCamera", "ReParticleEmitter", "ReToonRigid", "ReToonSkinned" , "ReAura", "ReEnchant" };
+            //PrintAdler32Results(other);
+            //string[] Tontrolle = { "FloatTontroller", "ColorTontroller", "PRSTontroller", "VisTontroller", "MorphTontroller", "IntTontroller", "ParticleTontrolle", "TontrollerGroup" };
+            //PrintAdler32Results(Tontrolle);
+            //string[] Property = { "AlphaProperty", "BackFaceProperty", "FogProperty", "MtlProperty", "TexProperty", "ToonProperty", "ZBufProperty", "WireProperty" };
+            //PrintAdler32Results(Property);
+            //string[] TrackObject = { "TrackObject", "ToDummy", "ToBlackPlane", "ToMesh", "ToEventMesh", "ToRoad", "ToMinimap", "ToItemCube" , "ToLucci", "ToMovableObject", "TrackContainer" };
+            //PrintAdler32Results(TrackObject);
+
 
             string filepath = "",SavePath = "";
             if (args.Length > 0)
@@ -98,6 +107,7 @@ namespace _1S2Obj
             //var firstForm = new EditorForm(args, partObj);
             //Application.Run(firstForm); // 启动 Windows Forms 应用程序
         }
+        
         public static void MergeExportedObjs(string objFolder = ".", string outputMtl = "", string ansiName = "", int objCount = 1)
         {
             var objFiles = Directory.GetFiles(objFolder, "*.obj");
@@ -116,6 +126,7 @@ namespace _1S2Obj
 
                 var vertices = new List<string>();
                 var uvs = new List<string>();
+                var normals = new List<string>();
                 var faceLines = new List<string>();
                 var lineLines = new List<string>();
                 var groupName = "";
@@ -125,11 +136,22 @@ namespace _1S2Obj
                 {
                     if (line.StartsWith("v "))
                     {
-                        vertices.Add(line);
+                        if (!line.Contains("NaN") && !line.Contains("Inf") && !line.Contains("nan"))
+                        {
+                            vertices.Add(line);
+                        }
+                        else
+                        {
+                            Console.WriteLine("WTF");
+                        }
                     }
                     else if (line.StartsWith("vt "))
                     {
                         uvs.Add(line);
+                    }
+                    else if (line.StartsWith("vn "))
+                    {
+                        normals.Add(line);
                     }
                     else if (line.StartsWith("g "))
                     {
@@ -180,7 +202,7 @@ namespace _1S2Obj
                     }
                     else if (line.StartsWith("l "))
                     {
-                        Console.WriteLine(file);
+                        //Console.WriteLine(file);
                         string adjustedLine = Regex.Replace(line, @"\d+", match =>
                         {
                             int v = int.Parse(match.Value) + vOffset;
@@ -358,7 +380,7 @@ namespace _1S2Obj
                     {
                         return FileType.Character;
                     }
-                    // AA 47 3C 03 07 0E Dummy
+                    // AA 47 3C 03 07 0E Relement
                     // AA 47 44 04 6F 18 Char
                     if (firstFlag[0] == 0xAA && firstFlag[1] == 0x47 && firstFlag[2] == 0x44 && firstFlag[3] == 0x04 && firstFlag[4] == 0x6F && firstFlag[5] == 0x18)
                     {
@@ -366,7 +388,7 @@ namespace _1S2Obj
                     }
                     // AA 47 B7 04 BB 1D Char Animation
                     // AA 47 CB 04 8A 1E Kart Animation
-                    // AA 47 98 05 F9 28 Track
+                    // AA 47 98 05 F9 28 TrackContainer
                     if (firstFlag[0] == 0xAA && firstFlag[1] == 0x47 && firstFlag[2] == 0x98 && firstFlag[3] == 0x05 && firstFlag[4] == 0xF9 && firstFlag[5] == 0x28)
                     {
                         return FileType.Track;
@@ -397,19 +419,19 @@ namespace _1S2Obj
                 {
                     var pos = f.BaseStream.Position;
                     byte[] flag = f.ReadBytes(6);
-                    // AA 47 46 04 2A 19
+                    // AA 47 46 04 2A 19 ReToonRigid
                     if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x46 && flag[3] == 0x04 && flag[4] == 0x2A && flag[5] == 0x19)
                     {
                         // Character face mesh
                         objs.Add(ReadMesh(f, false, true));
                     }
-                    // AA 47 3C 03 07 0E
+                    // AA 47 3C 03 07 0E Relement
                     else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x3C && flag[3] == 0x03 && flag[4] == 0x07 && flag[5] == 0x0E)
                     {
                         // Dummy object
                         objs.Add(ReadDummy(f, true));
                     }
-                    // AA 47 23 05 33 23
+                    // AA 47 23 05 33 23 ReToonSkinned
                     else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x23 && flag[3] == 0x05 && flag[4] == 0x33 && flag[5] == 0x23)
                     {
                         // Character body mesh
@@ -450,13 +472,13 @@ namespace _1S2Obj
                 for (int i = 0; i < numOfObjs; i++)
                 {
                     byte[] flag = f.ReadBytes(6);
-                    // AA 47 3C 03 07 0E
+                    // AA 47 3C 03 07 0E Relement
                     if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x3C && flag[3] == 0x03 && flag[4] == 0x07 && flag[5] == 0x0E) //dummy組
                     {
                         objs.Add(ReadDummy(f, false)); // isCharacterFormat=false for kart files
                     }
-                    // AA 47 46 04 2A 19
-                    else if(flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x46 && flag[3] == 0x04 && flag[4] == 0x2A && flag[5] == 0x19) //dummy組的mesh
+                    // AA 47 46 04 2A 19 ReToonRigid
+                    else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x46 && flag[3] == 0x04 && flag[4] == 0x2A && flag[5] == 0x19) //dummy組的mesh
                     {
                         objs.Add(ReadMesh(f, false, false)); // isbody=false, isCharacterFormat=false for kart files
                     }
@@ -492,13 +514,13 @@ namespace _1S2Obj
                 if (Path.GetFileNameWithoutExtension(filepath).Contains("track"))
                 {
                     //f.ReadBytes(0x48); // 基本固定的組名
-                    //AA 47 3C 03 07 0E Dummy
+                    //AA 47 3C 03 07 0E Relement
                     f.ReadBytes(0x6);
                     objs.Add(ReadDummy(f, false));
                 }
                 else if (Path.GetFileNameWithoutExtension(filepath) == "skydome")
                 {
-                    //AA 47 3C 03 07 0E Dummy
+                    //AA 47 3C 03 07 0E Relement
                     //f.ReadBytes(0x6);
                     //f.ReadInt16(); //id
                     //f.BaseStream.Seek(0x18, SeekOrigin.Current); //sky
@@ -1386,7 +1408,7 @@ namespace _1S2Obj
                         //04 00 00 00 01
                         var unknow1 = f.ReadInt32();
                         var unknow2 = f.ReadBoolean();
-                        Console.WriteLine($"組參數10.1: {obj.Name} Id: {id} Value: {unknow1} Is?: {unknow2} Pos: {f.BaseStream.Position}");
+                        Console.WriteLine($"ZBufProperty10: {obj.Name} Id: {id} Value: {unknow1} Is?: {unknow2} Pos: {f.BaseStream.Position}");
                     }
                     if (f.ReadBoolean()) //11
                     {
@@ -1451,7 +1473,7 @@ namespace _1S2Obj
                             id = f.ReadInt16();
                             f.ReadBytes(0xF);
                         }
-                        Console.WriteLine($"Name1: {obj.Name} id: {id} Pos: {f.BaseStream.Position} Value: 0xF");
+                        Console.WriteLine($"AlphaProperty: {obj.Name} id: {id} Pos: {f.BaseStream.Position} Value: 0xF");
                     }
                     if (f.ReadBoolean()) // 4 BackFaceProperty
                     {
@@ -1466,11 +1488,12 @@ namespace _1S2Obj
                             //AA 47 45 06 39 32
                             f.ReadBytes(0x4);
                             id = f.ReadInt16();
-                            Console.WriteLine($"Name2: {obj.Name} id: {id} Pos: {f.BaseStream.Position} Value: {BitConverter.ToString(f.ReadBytes(0x4))}");
+                            Console.WriteLine($"BackFaceProperty: {obj.Name} id: {id} Pos: {f.BaseStream.Position} Value: {BitConverter.ToString(f.ReadBytes(0x4))}");
                         }
                     }
                     if (f.ReadBoolean()) // 5
                     {
+                        //FogProperty
                         Console.WriteLine("DEBUG_3");
                     }
                     if (f.ReadBoolean()) // 6
@@ -1482,6 +1505,7 @@ namespace _1S2Obj
                         //02 00 00 00 FF FF FF FF FF FF FF FF FF FF FF FF 00 00 80 3F 00 00 00 00 FF 00 00 00 00 00 00 00 00
                         //02 00 00 00 FF FF FF FF FF FF FF FF FF FF FF FF 00 00 80 3F 00 00 00 00 FF 00 00 00 00 00 00 00 00 00
 
+                        Console.WriteLine($"MtlProperty: {obj.Name} id: {id} Pos: {f.BaseStream.Position} Value: {BitConverter.ToString(f.ReadBytes(0x1C))}");
                     }
 
                     if (f.ReadBoolean()) // 7 材質相關 TexProperty
@@ -1540,7 +1564,7 @@ namespace _1S2Obj
                                 //03 00 00 00 01 00 00 00 02 00 00 00 02 00 00 00 02 00 00 00 01 00 00 00
                                 //01 00 00 00 03 00 00 00 02 00 00 00 02 00 00 00 02 00 00 00 01 00 00 00 01 AA 47 2B 06 FF 2F 01 01
                                 byte[] MeshValue = f.ReadBytes(0x18);
-                                Console.WriteLine($"MeshName1: {obj.Name} Id: {id} MeshId: {MeshId} Pos: {f.BaseStream.Position} Value: {BitConverter.ToString(MeshValue)}");
+                                Console.WriteLine($"TexProperty1: {obj.Name} Id: {id} MeshId: {MeshId} Pos: {f.BaseStream.Position} Value: {BitConverter.ToString(MeshValue)}");
 
                             }
                             if (f.ReadBoolean()) //7.1
@@ -1582,7 +1606,7 @@ namespace _1S2Obj
                                             break;
                                     }
                                 }
-                                Console.WriteLine($"MeshName2: {obj.Name} Id: {id} MeshId: {MeshId} Pos: {f.BaseStream.Position}");
+                                Console.WriteLine($"TexProperty2: {obj.Name} Id: {id} MeshId: {MeshId} Pos: {f.BaseStream.Position}");
                             }
                             if (f.ReadBoolean()) //7.2
                             {
@@ -1632,7 +1656,7 @@ namespace _1S2Obj
                                     Console.WriteLine($"error1");
 
                                 }
-                                Console.WriteLine($"MeshName3: {obj.Name} Id: {id} MeshId: {MeshId} Pos: {f.BaseStream.Position}");
+                                Console.WriteLine($"TexProperty3: {obj.Name} Id: {id} MeshId: {MeshId} Pos: {f.BaseStream.Position}");
                             }
                             if (f.ReadBoolean()) //7.3
                             {
@@ -1673,7 +1697,7 @@ namespace _1S2Obj
                                             break;
                                     }
                                 }
-                                Console.WriteLine($"MeshName4: {obj.Name} Id: {id} MeshId: {MeshId} Pos: {f.BaseStream.Position}");
+                                Console.WriteLine($"TexProperty4: {obj.Name} Id: {id} MeshId: {MeshId} Pos: {f.BaseStream.Position}");
                             }
                             if (f.ReadBoolean()) //7.4
                             {
@@ -1714,7 +1738,7 @@ namespace _1S2Obj
                                             break;
                                     }
                                 }
-                                Console.WriteLine($"MeshName5: {obj.Name} Id: {id} MeshId: {MeshId} Pos: {f.BaseStream.Position}");
+                                Console.WriteLine($"TexProperty5: {obj.Name} Id: {id} MeshId: {MeshId} Pos: {f.BaseStream.Position}");
 
                             }
                             if (f.ReadBoolean()) //7.5
@@ -1756,7 +1780,7 @@ namespace _1S2Obj
                                             break;
                                     }
                                 }
-                                Console.WriteLine($"MeshName6: {obj.Name} Id: {id} MeshId: {MeshId} Value: {null}");
+                                Console.WriteLine($"TexProperty6: {obj.Name} Id: {id} MeshId: {MeshId} Value: {null}");
                             }
                             //00 00 80 3F /00 00 00 3F結尾 / 00 00 00 00??
                             //type = f.ReadBytes(0x4);
@@ -1856,6 +1880,7 @@ namespace _1S2Obj
                     //00 00 00 00 00 00 FA 45
                     if (f.ReadBoolean())
                     {
+                        //AA 47 05 05 9C 1F ToonProperty?
                         Console.WriteLine("DEBUG_5");
                     }
                     if (f.ReadBoolean())
@@ -1868,11 +1893,12 @@ namespace _1S2Obj
                         }
                         else if (check[0] == 0xAA && check[1] == 0x47)
                         {
-                            //AA 47 FC 04 4B 1F
+                            //AA 47 FC 04 4B 1F WireProperty
                             f.ReadBytes(0x4);
                             id = f.ReadInt16();
                             f.ReadBytes(0x1);//00
                         }
+                        Console.WriteLine($"WireProperty: {obj.Name} Id: {id} Pos: {f.BaseStream.Position}");
                     }
                     //f.ReadBytes(0x6);
                     if (f.ReadBoolean())
@@ -1890,12 +1916,14 @@ namespace _1S2Obj
                             id = f.ReadInt16();
                             //f.ReadBytes(0x5);//04 00 00 00 00 00 00 00 00 00
                             f.ReadBytes(0x1);//04
+                            Console.WriteLine($"ZBufProperty10: {obj.Name} Id: {id} Pos: {f.BaseStream.Position}");
                         }
                         else
                         {
                             Console.WriteLine($"wtf4Name: {obj.Name} Id: {id} Value: {null} Pos:{f.BaseStream.Position}");
                         }
                     }
+
                     //00 00 00 00 00
                     //00 00 00 7A 45
                     f.ReadBytes(0x5);
@@ -2021,7 +2049,7 @@ namespace _1S2Obj
                         id = f.ReadInt16();
                         f.ReadBytes(0xF);
                     }
-                    Console.WriteLine($"Name1: {name} id: {id} Pos: {f.BaseStream.Position} Value: 0xF");
+                    Console.WriteLine($"AlphaProperty: {name} id: {id} Pos: {f.BaseStream.Position} Value: 0xF");
                 }
                 if (f.ReadBoolean()) // 4 BackFaceProperty
                 {
@@ -2036,11 +2064,12 @@ namespace _1S2Obj
                         //AA 47 45 06 39 32
                         f.ReadBytes(0x4);
                         id = f.ReadInt16();
-                        Console.WriteLine($"Name2: {name} id: {id} Pos: {f.BaseStream.Position} Value: {BitConverter.ToString(f.ReadBytes(0x4))}");
+                        Console.WriteLine($"BackFaceProperty: {name} id: {id} Pos: {f.BaseStream.Position} Value: {BitConverter.ToString(f.ReadBytes(0x4))}");
                     }
                 }
                 if (f.ReadBoolean()) // 5
                 {
+                    //FogProperty?
                     Console.WriteLine("DEBUG_3");
                 }
                 if (f.ReadBoolean()) // 6
@@ -2053,7 +2082,8 @@ namespace _1S2Obj
                     //02 00 00 00 FF FF FF FF FF FF FF FF FF FF FF FF 00 00 80 3F 00 00 00 00 FF 00 00 00 00 00 00 00 00 00
                     //02 00 00 00 00 00 00 FF 00 00 00 FF 00 00 00 FF 00 00 80 3F 00 FF FF FF FF 00 00 00
 
-                    f.ReadBytes(0x1C);
+                    //f.ReadBytes(0x1C);
+                    Console.WriteLine($"MtlProperty: {obj.Name} id: {id} Pos: {f.BaseStream.Position} Value: {BitConverter.ToString(f.ReadBytes(0x1C))}");
                 }
                 //AA 47 96 04 79 1A
                 if (f.ReadBoolean()) // 7 材質相關 TexProperty
@@ -2471,6 +2501,7 @@ namespace _1S2Obj
                         f.ReadBytes(0x4);
                         id = f.ReadInt16();
                         f.ReadBytes(0x5);//04 00 00 00 00 00 00 00 00 00
+                        Console.WriteLine($"ZBufProperty10: {obj.Name} Id: {id} Pos: {f.BaseStream.Position}");
                     }
                     else
                     {
@@ -3367,6 +3398,7 @@ namespace _1S2Obj
                         f.ReadBytes(0x4);
                         id = f.ReadInt16();
                         f.ReadBytes(0x5);//04 00 00 00 00 00 00 00 00 00
+                        Console.WriteLine($"ZBufProperty10: {obj.Name} Id: {id} Pos: {f.BaseStream.Position}");
                     }
                     else
                     {
@@ -4120,104 +4152,35 @@ namespace _1S2Obj
         /// </summary>
         /// <param name="src"></param>
         /// <returns></returns>
-        public static int Adler32(byte[] src)
+        public static uint Adler32(string input)
         {
-            const int MOD_ADLER = 65521;
-            int a = 1; // 注意，Adler32 標準算法 a 初始值是 1，不是 0
-            int b = 0;
+            const uint MOD = 65521;
+            uint a = 0; // ⚠️ 关键：从 0 开始
+            uint b = 0;
+            byte[] bytes = System.Text.Encoding.ASCII.GetBytes(input);
 
-            for (int i = 0; i < src.Length; i++)
+            foreach (byte c in bytes)
             {
-                a = (a + (src[i] & 0xFF)) % MOD_ADLER;
-                b = (b + a) % MOD_ADLER;
+                a = (a + c) % MOD;
+                b = (b + a) % MOD;
             }
 
             return (b << 16) | a;
         }
-        public static void AdlerGetTar(uint target)
+        public static void PrintAdler32Results(params string[] inputs)
         {
-            const uint MOD_ADLER = 65521;
-            string chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
-            int maxLen = 16; // 最大長度
-            bool found = false;
-            object lockObj = new object();
-
-            void SearchRecursive(char[] buf, int pos, uint a, uint b)
+            foreach (string s in inputs)
             {
-                if (found) return;
+                uint adler = Adler32(s);
+                // 转为小端字节（x86/x64 默认就是小端，但显式处理更安全）
+                byte[] leBytes = BitConverter.GetBytes(adler);
+                if (!BitConverter.IsLittleEndian)
+                    Array.Reverse(leBytes); // 确保是小端序
 
-                if (pos == buf.Length)
-                {
-                    uint val = (b << 16) | a;
-                    if (val == target)
-                    {
-                        string s = new string(buf);
-                        lock (lockObj)
-                        {
-                            if (!found)
-                            {
-                                found = true;
-                                Console.WriteLine($"✅ 找到匹配字串: {s} → {val:X8}");
-                            }
-                        }
-                    }
-                    return;
-                }
-
-                foreach (char c in chars)
-                {
-                    if (found) return;
-                    uint aa = (a + (byte)c) % MOD_ADLER;
-                    uint bb = (b + aa) % MOD_ADLER;
-                    buf[pos] = c;
-                    SearchRecursive(buf, pos + 1, aa, bb);
-                }
+                string hexStr = string.Join(" ", leBytes.Select(b => $"{b:X2}"));
+                Console.WriteLine($"{s} = {hexStr}");
             }
-
-            // 🔹 按首字母分區，多執行緒同時搜尋
-            var tasks = new List<System.Threading.Tasks.Task>();
-
-            foreach (char start in chars)
-            {
-                char localStart = start;
-                var t = System.Threading.Tasks.Task.Run(() =>
-                {
-                    for (int len = 1; len <= maxLen && !found; len++)
-                    {
-                        var buf = new char[len];
-                        buf[0] = localStart;
-                        uint a = (uint)((1 + (byte)localStart) % MOD_ADLER);
-                        uint b = (0 + a) % MOD_ADLER;
-                        if (len == 1)
-                        {
-                            uint val = (b << 16) | a;
-                            if (val == target)
-                            {
-                                lock (lockObj)
-                                {
-                                    if (!found)
-                                    {
-                                        found = true;
-                                        Console.WriteLine($"✅ 找到匹配字串: {localStart} → {val:X8}");
-                                    }
-                                }
-                            }
-                        }
-                        else
-                        {
-                            SearchRecursive(buf, 1, a, b);
-                        }
-                    }
-                });
-                tasks.Add(t);
-            }
-
-            System.Threading.Tasks.Task.WaitAll(tasks.ToArray());
-
-            if (!found)
-                Console.WriteLine("❌ 未找到匹配字串。");
         }
-
     }
     public static class ObjPrinter
     {

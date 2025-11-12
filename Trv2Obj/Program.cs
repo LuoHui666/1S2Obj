@@ -2,7 +2,6 @@
 using HelixToolkit.Wpf;
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -42,7 +41,7 @@ namespace _1S2Obj
             {
                 // 默认测试文件路径
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\abyss_I03\track.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\fairy_R01\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\abyss_R01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\Data\_rhoOut\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\kart_\beatX\model.1s";
@@ -100,7 +99,7 @@ namespace _1S2Obj
             Console.WriteLine($"OBJ: 导出完成！{SavePath}");
 
             //Console.WriteLine("開始合併obj");
-            MergeExportedObjs(SavePath, $"{SavePath}1merge.mtl", "1merge", 1);
+            MergeExportedObjs(SavePath, $"{SavePath}1merge.mtl", "1merge", 3);
 
             // 使用 EditorCore 编辑器
             //var firstForm = new EditorForm(args, partObj);
@@ -678,25 +677,6 @@ namespace _1S2Obj
                                     // ---------------------------
                                     // Triangle Strip 模式
                                     // ---------------------------
-                                    //for (int m = 2; m < indices.Length; m++)
-                                    //{
-                                    //    ushort a, b, c;
-                                    //    if (m % 2 == 0)
-                                    //    {
-                                    //        a = indices[m - 2];
-                                    //        b = indices[m - 1];
-                                    //        c = indices[m];
-                                    //    }
-                                    //    else
-                                    //    {
-                                    //        a = indices[m - 1];
-                                    //        b = indices[m - 2];
-                                    //        c = indices[m];
-                                    //    }
-
-                                    //    if (a != b && b != c && a != c)
-                                    //        faces.Add(new int[] { a, b, c });
-                                    //}
                                     for (int m = 2; m < indices.Length; m++)
                                     {
                                         ushort a, b, c;
@@ -1223,7 +1203,7 @@ namespace _1S2Obj
                         //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 D0 07 00 00
                         //00 00 00 00 00 00 00 00 00 00 00 00 2D 30 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00
                         byte[] value = f.ReadBytes(0x20);
-                        Console.WriteLine($"PRSTontroller1.1: {obj.Name} id: {id} Value: {BitConverter.ToString(value)} Pos: {f.BaseStream.Position}");
+                        Console.WriteLine($"PRSTontrollerHeader: {obj.Name} id: {id} Value: {BitConverter.ToString(value).Replace("-", " ")} Pos: {f.BaseStream.Position}");
                     }
                     bool is2 = f.ReadBoolean();
                     if (is2) //2
@@ -1239,12 +1219,11 @@ namespace _1S2Obj
                             case 1:
                                 for (int i = 0; i < count; i++)
                                 {
-                                    //00 00 00 00 13 72 94 43 02 91 A4 42 12 C2 B6 41
-                                    //00 00 00 00 CC A0 D3 C2 25 99 5F C2 80 1C 5A 40
-                                    //D0 07 00 00 13 72 94 43 02 91 A4 42 12 C2 B6 41
-                                    //00 00 00 00 00 80 6B 40 00 00 3D 3C C0 0F 9E 41
-                                    //09 1A 00 00 00 80 6B 40 00 00 3D 3C C0 0F 9E 41
-                                    f.ReadBytes(0x10);
+                                    var frame = f.ReadInt32();
+                                    var x = f.ReadSingle();
+                                    var y = f.ReadSingle();
+                                    var z = f.ReadSingle();
+                                    Console.WriteLine($"PRSTontrollerPosition: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} Pos: {f.BaseStream.Position}");
                                 }
                                 break;
                             case 0:
@@ -1253,7 +1232,8 @@ namespace _1S2Obj
                                     //00 00 00 00 54 74 86 B3 52 4F 2F BE 48 FF 21 40 00 00 00 80 00 00 00 80 00 00 00 80 00 00 00 00 00 00 00 00 00 00 00 00
                                     //9A 02 00 00 54 74 86 B3 52 4F 2F BE 48 FF 21 40 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
                                     //35 05 00 00 54 74 86 B3 52 4F 2F BE 48 FF 21 40 00 00 00 80 00 00 00 80 00 00 00 80 00 00 00 00 00 00 00 00 00 00 00 00
-                                    f.ReadBytes(0x28);
+                                    //f.ReadBytes(0x28);
+                                    Console.WriteLine($"PRSTontrollerPosition2: {obj.Name} Id: {id} Value: {BitConverter.ToString(f.ReadBytes(0x28)).Replace("-", " ")} Pos: {f.BaseStream.Position}");
                                 }
                                 break;
                             default:
@@ -1261,7 +1241,7 @@ namespace _1S2Obj
                                 break;
                         }
                         
-                        Console.WriteLine($"PRSTontroller2.1: {obj.Name} Id: {id} Value: {count} Pos: {f.BaseStream.Position}");
+                        //Console.WriteLine($"PRSTontroller2.1: {obj.Name} Id: {id} Value: {count} Switch: {type} Pos: {f.BaseStream.Position}");
                     }
 
                     // 7個bool?
@@ -1275,6 +1255,7 @@ namespace _1S2Obj
                         //04 00 00 00 02 00 00 00 00 00 00 00 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 00 00 00 00
                         //01 00 00 00 D1 00 00 00 00 00 00 00 2E E5 71 3F 63 69 05 3D A6 28 CB 3D 67 D9 9E BE 21 00 00 00
                         int type = f.ReadInt32();
+                        byte[] temp = new byte[] { };
                         switch (type)
                         {
                             case 4:
@@ -1285,23 +1266,45 @@ namespace _1S2Obj
                                     var count = f.ReadInt32();
                                     for (int i = 0; i < count; i++)
                                     {
-                                        f.ReadBytes(0x10);
+                                        var frame = f.ReadInt32();
+                                        var x = f.ReadSingle();
+                                        var y = f.ReadSingle();
+                                        var z = f.ReadSingle();
+
+                                        // 弧度轉角度（可能部分軸不動，所以單軸顯示）
+                                        var degX = x * (180f / Math.PI);
+                                        var degY = y * (180f / Math.PI);
+                                        var degZ = z * (180f / Math.PI);
+
+                                        Console.WriteLine(
+                                            $"PRSTontrollerRotation: {obj.Name,-10} Id: {id,-3} " +
+                                            $"Frame: {frame,-6} " +
+                                            $"X:{x,10:F6}({degX,6:F2}°) " +
+                                            $"Y:{y,10:F6}({degY,6:F2}°) " +
+                                            $"Z:{z,10:F6}({degZ,6:F2}°) " +
+                                            $"Pos:{f.BaseStream.Position}");
                                     }
-                                    Console.WriteLine($"PRSTontroller3.4.1: {obj.Name} Id: {id} Value: {count} Pos: {f.BaseStream.Position}");
                                     f.ReadBytes(0x4);// 00 00 00 00
                                     count = f.ReadInt32();
                                     for (int i = 0; i < count; i++)
                                     {
-                                        f.ReadBytes(0x10);
+                                        var frame = f.ReadInt32();
+                                        var x = f.ReadSingle();
+                                        var y = f.ReadSingle();
+                                        var z = f.ReadSingle();
+                                        Console.WriteLine($"PRSTontrollerUnknow:   {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} Pos: {f.BaseStream.Position}");
                                     }
-                                    Console.WriteLine($"PRSTontroller3.4.2: {obj.Name} Id: {id} Value: {count} Pos: {f.BaseStream.Position}");
                                     f.ReadBytes(0x4);// 00 00 00 00
                                     count = f.ReadInt32();
                                     for (int i = 0; i < count; i++)
                                     {
-                                        f.ReadBytes(0x10);
+                                        var frame = f.ReadInt32();
+                                        var x = f.ReadSingle();
+                                        var y = f.ReadSingle();
+                                        var z = f.ReadSingle();
+                                        //控制局部自旋角度（螺旋槳、輪子）
+                                        Console.WriteLine($"PRSTontrollerAngle:    {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} Pos: {f.BaseStream.Position}");
                                     }
-                                    Console.WriteLine($"PRSTontroller3.4.3: {obj.Name} Id: {id} Value: {count} Pos: {f.BaseStream.Position}");
                                     break;
                                 }
                             case 1:
@@ -1309,9 +1312,13 @@ namespace _1S2Obj
                                     var count = f.ReadInt32();
                                     for (int i = 0; i < count; i++)
                                     {
-                                        f.ReadBytes(0x14);
+                                        var frame = f.ReadInt32();
+                                        var x = f.ReadSingle();
+                                        var y = f.ReadSingle();
+                                        var z = f.ReadSingle();
+                                        var w = f.ReadSingle();
+                                        Console.WriteLine($"PRSTontroller3.1.1: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} ?:{w,10:F6} Pos: {f.BaseStream.Position}");
                                     }
-                                    Console.WriteLine($"PRSTontroller3.1.1: {obj.Name} Id: {id} Value: {count} Pos: {f.BaseStream.Position}");
                                     break;
                                 }
                             default:

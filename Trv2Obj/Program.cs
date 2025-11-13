@@ -41,8 +41,8 @@ namespace _1S2Obj
             {
                 // 默认测试文件路径
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\abyss_I03\track.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\abyss_R01\track.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_R01\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\Data\_rhoOut\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\kart_\beatX\model.1s";
                 SavePath = @"C:\Users\Administrator\Desktop\1\";
@@ -99,7 +99,7 @@ namespace _1S2Obj
             Console.WriteLine($"OBJ: 导出完成！{SavePath}");
 
             //Console.WriteLine("開始合併obj");
-            MergeExportedObjs(SavePath, $"{SavePath}1merge.mtl", "1merge", 3);
+            MergeExportedObjs(SavePath, $"{SavePath}1merge.mtl", "1merge", 1);
 
             // 使用 EditorCore 编辑器
             //var firstForm = new EditorForm(args, partObj);
@@ -499,6 +499,7 @@ namespace _1S2Obj
             if (!File.Exists(filepath))
             {
                 Console.WriteLine($"File not found: {filepath}");
+                return;
             }
             using (FileStream fs = new FileStream(filepath, FileMode.Open, FileAccess.Read, FileShare.Read))
             using (BinaryReader f = new BinaryReader(fs))
@@ -560,7 +561,9 @@ namespace _1S2Obj
                         var id = f.ReadInt16();
                         //00 00 00 00 00 00 C0 3C 44 FA 3F 1C 44 FD F0 3E 3E 00 01 00 00 00 01 00 00 04 00 00 00
                         //00 00 00 00 00 38 70 3B 44 07 5C 2F 44 38 F7 48 3E 00 01 00 00 00 01 00 00 04 00 00 00
-                        //00 00 00 00 00 EA 95 02 44 33 12 A0 43 9A 99 99 3E 00 01 00 00 00 01 00 00 04 00 00 00
+                        //00 00 00 00 00 32 F6 BD 43 35 F7 72 44 89 ED 3D 3E 00 01 00 00 00 01 00 00 04 00 00 00
+                        //00 00 00 00 00 97 F0 1D 44 6B 2E 3A 44 21 54 14 3E 00 01 00 00 00 01 00 00 04 00 00 00
+                        //00 00 00 00 00 42 72 80 44 34 FC 74 44 28 9A 04 3E 00 01 00 00 00 01 00 00 04 00 00 00
                         //f.ReadBytes(0x1D);
                         f.ReadBytes(0x5);
 
@@ -569,7 +572,7 @@ namespace _1S2Obj
                         //小地圖中心 偏移到遊戲地圖中心
                         var x = f.ReadSingle();
                         var y = f.ReadSingle();
-                        var Scale = f.ReadSingle(); // 0.30000001192092896 / 0.2174481600522995 縮放
+                        var Scale = f.ReadSingle(); // 0.30000001192092896 / 0.2174481600522995 / 0.1448521763086319 可能是旋轉或者縮放
                         obj.Properties.Add("xt_minimap", $"{x}/{y}/{Scale}");
                         //00 01 00 00 00 01 00 00 04 00 00 00
                         f.ReadBytes(0xC);
@@ -1456,10 +1459,9 @@ namespace _1S2Obj
 
                     if (f.ReadBoolean()) // 3 AlphaProperty
                     {
-                        //AA 47 4B 05 59 23 10 00 00 05 00 00 00 06 00 00 00 01 05 00 00 00 7F
-                        //AA 47 4B 05 59 23 10 00 00 02 00 00 00 01 00 00 00 01 05 00 00 00 7F
-                        //AA 47 4B 05 59 23 2D 00 00 05 00 00 00 06 00 00 00 01 05 00 00 00 82
-                        //BB 47 64 08
+                        //01 05 00 00 00 06 00 00 00 00 05 00 00 00 00 空氣墻全透明 橙色 / 海浪
+                        //00 05 00 00 00 06 00 00 00 01 05 00 00 00 7F 濺起的水花 / 方向圓形路牌 / 柵欄
+                        //00 01 00 00 00 03 00 00 00 01 05 00 00 00 7F 旗子背景透明 / 通用數量多
                         byte[] type = f.ReadBytes(0x2);
                         if (type[0] == 0xBB && type[1] == 0x47)
                         {
@@ -1469,9 +1471,15 @@ namespace _1S2Obj
                         {
                             f.ReadBytes(0x4);
                             id = f.ReadInt16();
-                            f.ReadBytes(0xF);
+                            bool UseBlend = f.ReadBoolean(); //是否啟用混合（透明物體）
+                            int SourceColorFactor = f.ReadInt32(); //源顏色因子
+                            int DestinationColorFactor = f.ReadInt32(); //目標顏色因子
+                            bool UseAlpha = f.ReadBoolean(); //啟用透明
+                            int AlphaFunction = f.ReadInt32(); //透明度測試函數
+                            byte AlphaRef = f.ReadByte(); //透明度
+                            Console.WriteLine($"AlphaProperty: UseBlend: {UseBlend} SourceColorFactor: {SourceColorFactor} DestinationColorFactor: {DestinationColorFactor} UseAlpha: {UseAlpha} AlphaFunction: {AlphaFunction} AlphaRef: {AlphaRef}");
                         }
-                        Console.WriteLine($"AlphaProperty: {obj.Name} id: {id} Pos: {f.BaseStream.Position} Value: 0xF");
+                        Console.WriteLine($"AlphaProperty: {obj.Name} id: {id} Pos: {f.BaseStream.Position}");
                     }
                     if (f.ReadBoolean()) // 4 BackFaceProperty
                     {
@@ -1486,7 +1494,9 @@ namespace _1S2Obj
                             //AA 47 45 06 39 32
                             f.ReadBytes(0x4);
                             id = f.ReadInt16();
-                            Console.WriteLine($"BackFaceProperty: {obj.Name} id: {id} Pos: {f.BaseStream.Position} Value: {BitConverter.ToString(f.ReadBytes(0x4))}");
+                            //D3D12_CULL_MODE  1 = 繪製所有面 2 = 只繪製背面 3 = 只繪製正面
+                            int value = f.ReadInt32();
+                            Console.WriteLine($"BackFaceProperty: {obj.Name} id: {id} Pos: {f.BaseStream.Position} D3D12_CULL_MODE: {value}");
                         }
                     }
                     if (f.ReadBoolean()) // 5
@@ -1496,7 +1506,6 @@ namespace _1S2Obj
                     }
                     if (f.ReadBoolean()) // 6
                     {
-                        Console.WriteLine("DEBUG_4");
                         //AA 47 92 04 56 1A MtlProperty
                         f.ReadBytes(0x6);
                         id = f.ReadInt16();
@@ -1571,6 +1580,7 @@ namespace _1S2Obj
                                 f.ReadBytes(0x6);
                                 id = f.ReadInt16();
                                 //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 E8 03 00 00 
+                                //00 00 00 00 84 1B 2A 4B 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00
                                 f.ReadBytes(0x20);
                                 type = f.ReadBytes(0x2);
                                 if (type[0] == 0xBB && type[1] == 0x27)
@@ -2136,11 +2146,23 @@ namespace _1S2Obj
                                 Console.WriteLine($"TextureName: {TextureName} Id: {id} MeshId: {MeshId} Pos: {f.BaseStream.Position} Value: {null}");
 
                             }
-                            //01 00 00 00 01 00 00 00 02 00 00 00 02 00 00 00 02 00 00 00 01 00 00 00 00 00 00 00 00 00 00 80 3F
-                            //03 00 00 00 01 00 00 00 02 00 00 00 02 00 00 00 02 00 00 00 01 00 00 00
-                            //01 00 00 00 03 00 00 00 02 00 00 00 02 00 00 00 02 00 00 00 01 00 00 00 01 AA 47 2B 06 FF 2F 01 01
-                            byte[] MeshValue = f.ReadBytes(0x18);
-                            Console.WriteLine($"MeshName1: {name} Id: {id} MeshId: {MeshId} Pos: {f.BaseStream.Position} Value: {BitConverter.ToString(MeshValue)}");
+                            //03 00 00 00 03 00 00 00 02 00 00 00 02 00 00 00 02 00 00 00 01 00 00 00 材質普通模式
+                            //01 00 00 00 01 00 00 00 02 00 00 00 02 00 00 00 02 00 00 00 01 00 00 00 XYwrap模式
+                            //03 00 00 00 01 00 00 00 02 00 00 00 02 00 00 00 02 00 00 00 01 00 00 00 打豎wrap模式
+                            //01 00 00 00 03 00 00 00 02 00 00 00 02 00 00 00 02 00 00 00 01 00 00 00 打橫wrap模式
+                            var uMode = f.ReadInt32(); // 1=Wrap, 2=Mirror, 3=Clamp
+                            var vMode = f.ReadInt32(); // 1=Wrap, 2=Mirror, 3=Clamp
+                            var filterMode = f.ReadInt32(); //猜的
+                            var anisoLevel = f.ReadInt32();
+                            var mipBias = f.ReadInt32();
+                            var flags = f.ReadInt32();
+                            string GetWrapMode(int mode) =>
+                                mode == 1 ? "Wrap" :
+                                mode == 2 ? "Mirror" :
+                                mode == 3 ? "Clamp" :
+                                mode == 4 ? "Border" :
+                                mode == 5 ? "MirrorOnce" : $"Unknown({mode})";
+                            Console.WriteLine($"MeshName1: {name} Id: {id} MeshId: {MeshId} Pos: {f.BaseStream.Position} U: {GetWrapMode(uMode)} V: {GetWrapMode(vMode)} ?: {filterMode}/{anisoLevel}/{mipBias}/{flags}");
 
                         }
                         if (f.ReadBoolean()) //7.1 
@@ -2629,7 +2651,6 @@ namespace _1S2Obj
             var HasNormals = f.ReadBoolean();
             if (HasNormals)
             {
-
                 for (int i = 0; i < VertLen; i++)
                 {
                     normals.Add(new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() });

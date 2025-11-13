@@ -13,10 +13,11 @@ namespace Obj21S
         public string TexturePath { get; set; } = "";
         public List<float[]> Vertices { get; set; } = new List<float[]>();
         public List<float[]> UVs { get; set; } = new List<float[]>();
+        public List<float[]> Normals { get; set; } = new List<float[]>(); // ✅ 法線資料
         public List<(int, int, int)> Faces { get; set; } = new List<(int, int, int)>();
         public List<int[]> Lines { get; set; } = new List<int[]>();
-        internal Dictionary<(int vIndex, int vtIndex), int> IndexMap { get; } = new Dictionary<(int, int), int>();
-        public List<uint> Indices { get; set; } = new List<uint>();// ✅ 用於 Triangle Strip 模式的原始索引
+        internal Dictionary<(int vIndex, int vtIndex, int vnIndex), int> IndexMap { get; } = new Dictionary<(int, int, int), int>();
+        public List<uint> Indices { get; set; } = new List<uint>();
     }
 
     public static class ObjParser
@@ -27,8 +28,9 @@ namespace Obj21S
             var models = new List<ObjModel>();
             var globalVertices = new List<float[]>();
             var globalUVs = new List<float[]>();
+            var globalNormals = new List<float[]>();
             ObjModel current = null;
-            string currentMtlLib = ""; // ✅ 全局 mtl 文件名
+            string currentMtlLib = "";
 
             // 先掃描 mtllib 行，記錄 MTL 檔案名稱
             foreach (var raw in lines)
@@ -112,6 +114,16 @@ namespace Obj21S
                         float.Parse(p[2], CultureInfo.InvariantCulture)
                     });
                 }
+                else if (line.StartsWith("vn ")) // ✅ 新增：讀取法線
+                {
+                    var p = line.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                    globalNormals.Add(new float[]
+                    {
+                        float.Parse(p[1], CultureInfo.InvariantCulture),
+                        float.Parse(p[2], CultureInfo.InvariantCulture),
+                        float.Parse(p[3], CultureInfo.InvariantCulture)
+                    });
+                }
                 else if (line.StartsWith("f "))
                 {
                     if (current == null)
@@ -125,23 +137,24 @@ namespace Obj21S
 
                     foreach (var part in faceParts)
                     {
+                        // 支援 f v/vt/vn 或 v//vn 格式
                         var split = part.Split('/');
                         int vIndex = int.Parse(split[0]) - 1;
                         int vtIndex = (split.Length > 1 && !string.IsNullOrEmpty(split[1])) ? int.Parse(split[1]) - 1 : -1;
+                        int vnIndex = (split.Length > 2 && !string.IsNullOrEmpty(split[2])) ? int.Parse(split[2]) - 1 : -1;
 
-                        var key = (vIndex, vtIndex);
+                        var key = (vIndex, vtIndex, vnIndex);
                         if (!current.IndexMap.TryGetValue(key, out int localIndex))
                         {
                             current.Vertices.Add(globalVertices[vIndex]);
-                            current.UVs.Add(vtIndex >= 0 && vtIndex < globalUVs.Count
-                                ? globalUVs[vtIndex]
-                                : new float[] { 0f, 0f });
+                            current.UVs.Add(vtIndex >= 0 && vtIndex < globalUVs.Count ? globalUVs[vtIndex] : new float[] { 0f, 0f });
+                            current.Normals.Add(vnIndex >= 0 && vnIndex < globalNormals.Count ? globalNormals[vnIndex] : new float[] { 0f, 0f, 1f });
                             localIndex = current.Vertices.Count - 1;
                             current.IndexMap[key] = localIndex;
                         }
 
                         indices.Add(localIndex);
-                        current.Indices.Add((uint)(localIndex + 1)); // ✅ strip 用 1-based
+                        current.Indices.Add((uint)(localIndex + 1));
                     }
 
                     // 三角化
@@ -165,17 +178,14 @@ namespace Obj21S
                         if (int.TryParse(split[0], out int vIndex))
                         {
                             int vtIndex = (split.Length > 1 && !string.IsNullOrEmpty(split[1])) ? int.Parse(split[1]) - 1 : -1;
-                            var key = (vIndex - 1, vtIndex); // OBJ 1-based -> 0-based
+                            var key = (vIndex - 1, vtIndex, -1);
 
                             if (!current.IndexMap.TryGetValue(key, out int localIndex))
                             {
-                                // 添加頂點
                                 current.Vertices.Add(globalVertices[vIndex - 1]);
-
                                 localIndex = current.Vertices.Count - 1;
                                 current.IndexMap[key] = localIndex;
                             }
-
                             indices.Add(localIndex);
                         }
                     }

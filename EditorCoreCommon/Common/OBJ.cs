@@ -65,7 +65,6 @@ namespace EditorCore.Common
         // Character格式使用的属性
         public float[] Scale { get; set; }      // Character格式的简单缩放
         public float[] Rotation { get; set; }   // Character格式的旋转
-        public float[] ScaleBefore { get; set; } // Character格式的额外缩放
 
         // 通用属性
         public float[] Bbmax { get; set; }
@@ -92,7 +91,6 @@ namespace EditorCore.Common
             // Character格式默认值
             Scale = new float[3] { 1, 1, 1 };
             Rotation = new float[3];
-            ScaleBefore = new float[3] { 1, 1, 1 };
 
             Bbmax = new float[3];
             Bbmin = new float[3];

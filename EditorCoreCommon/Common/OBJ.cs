@@ -64,12 +64,10 @@ namespace EditorCore.Common
 
         // Character格式使用的属性
         public float[] Scale { get; set; }      // Character格式的简单缩放
-        public float[] Rotation { get; set; }   // Character格式的旋转
 
         // 通用属性
         public float[] Bbmax { get; set; }
         public float[] Bbmin { get; set; }
-        public bool IsTransformApplied { get; set; }
         //鍵值
         public Dictionary<string, string> Properties { get; set; }
 
@@ -84,13 +82,8 @@ namespace EditorCore.Common
             Normalindice = new List<int>();
             Child = new List<PartObj>();
             Coord = new float[3];
-
-            // Kart格式默认值
             ScaleBase = new Vector3[] { new Vector3(1, 0, 0), new Vector3(0, 1, 0), new Vector3(0, 0, 1) };
-
-            // Character格式默认值
             Scale = new float[3] { 1, 1, 1 };
-            Rotation = new float[3];
 
             Bbmax = new float[3];
             Bbmin = new float[3];

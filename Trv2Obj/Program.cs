@@ -43,8 +43,8 @@ namespace _1S2Obj
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\abyss_I03\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_R01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\track.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\model.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\beatX\model.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\model.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\beatX\model.1s";
                 SavePath = @"C:\Users\Administrator\Desktop\1\";
             }
 
@@ -3506,7 +3506,6 @@ namespace _1S2Obj
 
             PrintVector3Array("ScaleBase", obj.ScaleBase, depth + 1);
             PrintFloatArray("Scale", obj.Scale, depth + 1);
-            PrintFloatArray("Rotation", obj.Rotation, depth + 1);
 
             PrintFloatArray("Bbmax", obj.Bbmax, depth + 1);
             PrintFloatArray("Bbmin", obj.Bbmin, depth + 1);

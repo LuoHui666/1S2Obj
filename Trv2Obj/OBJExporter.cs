@@ -67,6 +67,32 @@ namespace Trv2Obj
                     transformed[i] = tv;
                 }
 
+                //角色的face手動修正位置
+                if (obj.Name == "face")
+                {
+                    currentTransform.M = new float[3, 3]
+                    {
+                        { 0f, 0f, -1f },   // X' = -Z
+                        { 0f, -1f, 0f },   // Y' = -Y
+                        { 1f, 0f, 0f }     // Z' = X
+                    };
+                    for (int i = 0; i < vCount; i++)
+                    {
+                        float[] tv = currentTransform.ApplyToVertex(obj.Vertices[i]);
+                        transformed[i] = tv;
+                    }
+                    for (int i = 0; i < transformed.Length; i++)
+                    {
+                        // 取出原始頂點
+                        float[] tv = transformed[i];
+
+                        // ⭐ 直接在 transformed 中加上偏移
+                        tv[0] += 0.74f;  // 修改 transformed[i] 的 x 坐標
+                        tv[1] += 0.0618f;  // 修改 transformed[i] 的 y 坐標
+                        tv[2] += 0f;  // 修改 transformed[i] 的 z 坐標
+                    }
+                }
+
                 // 计算包围盒
                 float[] bbmin = new float[] { float.PositiveInfinity, float.PositiveInfinity, float.PositiveInfinity };
                 float[] bbmax = new float[] { float.NegativeInfinity, float.NegativeInfinity, float.NegativeInfinity };
@@ -140,9 +166,9 @@ namespace Trv2Obj
                     }
                     else
                     {
-                        writer.WriteLine($"mtllib {Path.GetFileName(mtlFile)}");
                         //是模型
-                        // 写顶点（已应用世界变换）
+                        writer.WriteLine($"mtllib {Path.GetFileName(mtlFile)}");
+                        // 写顶点
                         for (int i = 0; i < transformed.Length; i++)
                         {
                             float[] tv = transformed[i];
@@ -333,7 +359,14 @@ namespace Trv2Obj
                         //如果沒有TextureName
                         if (Path.GetFileNameWithoutExtension(filepath) == "model")
                         {
-                            mtlWriter.WriteLine($"map_Kd {Path.GetDirectoryName(filepath)}\\1.png");
+                            if (obj.Name == "face")
+                            {
+                                mtlWriter.WriteLine($"map_Kd {Path.GetDirectoryName(filepath)}\\f00_1.png");
+                            }
+                            else
+                            {
+                                mtlWriter.WriteLine($"map_Kd {Path.GetDirectoryName(filepath)}\\1.png");
+                            }
                         }
                     }
 

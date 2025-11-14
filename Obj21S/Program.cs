@@ -1,12 +1,10 @@
 ﻿using EditorCore.Common;
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
-using static System.Net.Mime.MediaTypeNames;
 
 namespace Obj21S
 {
@@ -152,8 +150,7 @@ namespace Obj21S
                         bw.Write(Str2Hex("AA 47 45 06 39 32"));
                         bw.Write((short)id++);
                         //D3D12_CULL_MODE  1 = 繪製所有面 2 = 只繪製背面 3 = 只繪製正面
-                        bw.Write((int)1);
-
+                        bw.Write((int)2);
                     }
                     else
                     {

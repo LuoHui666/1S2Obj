@@ -91,7 +91,7 @@ namespace _1S2Obj
             //app.Run(window); // 进入 WPF 消息循环
 
             //打印樹
-            //ObjPrinter.PrintObjTree(objs);
+            ObjPrinter.PrintObjTree(objs);
             foreach (var obj in objs)
             {
                 OBJExporter.ExportEachChildObj(obj, SavePath, Path.GetFileNameWithoutExtension(filepath), filepath);
@@ -105,7 +105,19 @@ namespace _1S2Obj
             //var firstForm = new EditorForm(args, partObj);
             //Application.Run(firstForm); // 启动 Windows Forms 应用程序
         }
-        
+
+        public static PartObj Convert1SToObj(string filepath)
+        {
+            Console.OutputEncoding = Encoding.UTF8;
+            ReadTrack(filepath, "");
+
+            var partObj = new PartObj
+            {
+                Name = "ObjByLuoHui",
+                Child = objs
+            };
+            return partObj;
+        }
         public static void MergeExportedObjs(string objFolder = ".", string outputMtl = "", string ansiName = "", int objCount = 1)
         {
             var objFiles = Directory.GetFiles(objFolder, "*.obj");

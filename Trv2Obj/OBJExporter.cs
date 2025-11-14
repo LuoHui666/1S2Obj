@@ -330,7 +330,7 @@ namespace Trv2Obj
                     }
                     else
                     {
-                        //沒有TextureName
+                        //如果沒有TextureName
                         if (Path.GetFileNameWithoutExtension(filepath) == "model")
                         {
                             mtlWriter.WriteLine($"map_Kd {Path.GetDirectoryName(filepath)}\\1.png");

@@ -43,8 +43,8 @@ namespace _1S2Obj
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\abyss_I03\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_R01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\track.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kartrider\Data\_rhoOut\character\bazzi\model.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\kart_\beatX\model.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\model.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\beatX\model.1s";
                 SavePath = @"C:\Users\Administrator\Desktop\1\";
             }
 
@@ -54,31 +54,10 @@ namespace _1S2Obj
                 return;
             }
 
-            // 自动检测文件类型
-            FileType fileType = DetectFileType(filepath);
-            switch (fileType)
+            Read1S(filepath, SavePath);
+            if (filepath.Contains("track.1s"))
             {
-                case FileType.Kart:
-                    ReadTrack(filepath, SavePath);
-                    //ReadKart(filepath, SavePath);
-                    break;
-                case FileType.Character:
-                    ReadCharacter(filepath, SavePath);
-                    break;
-                case FileType.Track:
-                    //支持track / skydome / track_rvs反向地圖
-                    Console.WriteLine($"Loading skydome.1s");
-                    ReadTrack(filepath.Replace(Path.GetFileNameWithoutExtension(filepath) + ".1s", "skydome.1s"), SavePath);
-                    Console.WriteLine($"Loading track.1s");
-                    ReadTrack(filepath, SavePath);
-                    break;
-                case FileType.Unknown:
-                    ReadTrack(filepath, SavePath);
-                    break;
-                default:
-                    Console.WriteLine($"未知文件类型: {fileType}");
-                    //ReadKart(filepath);
-                    break;
+                Read1S(filepath.Replace(Path.GetFileNameWithoutExtension(filepath) + ".1s", "skydome.1s"), SavePath);
             }
 
             // 创建根 PartObj 整合所有子对象
@@ -110,7 +89,7 @@ namespace _1S2Obj
         public static PartObj Convert1SToObj(string filepath)
         {
             Console.OutputEncoding = Encoding.UTF8;
-            ReadTrack(filepath, "");
+            Read1S(filepath, "");
 
             var partObj = new PartObj
             {
@@ -360,154 +339,8 @@ namespace _1S2Obj
 
             //Console.WriteLine($"[INFO] 合并完成！总共生成了 {actualObjCount} 个 .obj 文件，包含 {totalGroups} 个独立组");
         }
-        // 文件类型枚举
-        public enum FileType
-        {
-            Unknown,
-            Kart,
-            Character,
-            Track,
-            Effect
-        }
-
-        // 检测文件类型
-        public static FileType DetectFileType(string filepath)
-        {
-            try
-            {
-                using (FileStream fs = new FileStream(filepath, FileMode.Open, FileAccess.Read, FileShare.Read))
-                using (BinaryReader f = new BinaryReader(fs))
-                {
-                    // 检查文件头标识
-                    byte[] firstFlag = f.ReadBytes(6);
-
-                    // AA 47 49 02 8C 07 Kart
-                    if (firstFlag[0] == 0xAA && firstFlag[1] == 0x47 && firstFlag[2] == 0x49 && firstFlag[3] == 0x02 && firstFlag[4] == 0x8C && firstFlag[5] == 0x07)
-                    {
-                        return FileType.Kart;
-                    }
-                    // AA 47 12 02 6E 07 Flying Pet
-                    if (firstFlag[0] == 0xAA && firstFlag[1] == 0x47 && firstFlag[2] == 0x12 && firstFlag[3] == 0x02 && firstFlag[4] == 0x6E && firstFlag[5] == 0x07)
-                    {
-                        return FileType.Character;
-                    }
-                    // AA 47 3C 03 07 0E Relement
-                    // AA 47 44 04 6F 18 Char
-                    if (firstFlag[0] == 0xAA && firstFlag[1] == 0x47 && firstFlag[2] == 0x44 && firstFlag[3] == 0x04 && firstFlag[4] == 0x6F && firstFlag[5] == 0x18)
-                    {
-                        return FileType.Character;
-                    }
-                    // AA 47 B7 04 BB 1D Char Animation
-                    // AA 47 CB 04 8A 1E Kart Animation
-                    // AA 47 98 05 F9 28 TrackContainer
-                    if (firstFlag[0] == 0xAA && firstFlag[1] == 0x47 && firstFlag[2] == 0x98 && firstFlag[3] == 0x05 && firstFlag[4] == 0xF9 && firstFlag[5] == 0x28)
-                    {
-                        return FileType.Track;
-                    }
-
-
-                    return FileType.Unknown;
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"检测文件类型时出错: {ex.Message}");
-                return FileType.Unknown;
-            }
-        }
-
-        // 读取Character文件的主函数
-        public static void ReadCharacter(string filepath, string SavePath)
-        {
-            using (FileStream fs = new FileStream(filepath, FileMode.Open, FileAccess.Read, FileShare.Read))
-            using (BinaryReader f = new BinaryReader(fs))
-            {
-                f.BaseStream.Seek(0xC, SeekOrigin.Begin);
-                int numOfObjs = f.ReadInt32();
-                List<PartObj> objs = new List<PartObj>();
-                
-                for (int i = 0; i < numOfObjs; i++)
-                {
-                    var pos = f.BaseStream.Position;
-                    byte[] flag = f.ReadBytes(6);
-                    // AA 47 46 04 2A 19 ReToonRigid
-                    if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x46 && flag[3] == 0x04 && flag[4] == 0x2A && flag[5] == 0x19)
-                    {
-                        // Character face mesh
-                        objs.Add(ReadMesh(f, false, true));
-                    }
-                    // AA 47 3C 03 07 0E Relement
-                    else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x3C && flag[3] == 0x03 && flag[4] == 0x07 && flag[5] == 0x0E)
-                    {
-                        // Dummy object
-                        objs.Add(ReadDummy(f, true));
-                    }
-                    // AA 47 23 05 33 23 ReToonSkinned
-                    else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x23 && flag[3] == 0x05 && flag[4] == 0x33 && flag[5] == 0x23)
-                    {
-                        // Character body mesh
-                        objs.Add(ReadMesh(f, true, true));
-                        
-                        // Character body has additional data after mesh
-                        int count = f.ReadInt32();
-                        for (int j = 0; j < count; j++)
-                        {
-                            f.ReadBytes(0x64); // Skip 100 bytes for each additional entry
-                        }
-                        f.ReadBytes(1); // Skip 1 byte
-                    }
-                    else
-                    {
-                        // 未知对象类型，输出警告信息
-                        Console.WriteLine($"Char未知对象类型: {flag[0]:X2} {flag[1]:X2} {flag[2]:X2} {flag[3]:X2} {flag[4]:X2} {flag[5]:X2} at position {f.BaseStream.Position - 6}");
-                        return;
-                    }
-                }
-                
-                foreach (PartObj obj in objs)
-                {
-                    WriteObj(obj, false, filepath , SavePath, "Character");
-                }
-            }
-        }
-
-        // 主函数：读取kart文件
-        public static void ReadKart(string filepath, string SavePath)
-        {
-            using (FileStream fs = new FileStream(filepath, FileMode.Open, FileAccess.Read, FileShare.Read))
-            using (BinaryReader f = new BinaryReader(fs))
-            {
-                f.BaseStream.Seek(0xC, SeekOrigin.Begin);
-                int numOfObjs = f.ReadInt32();
-                List<PartObj> objs = new List<PartObj>();
-                for (int i = 0; i < numOfObjs; i++)
-                {
-                    byte[] flag = f.ReadBytes(6);
-                    // AA 47 3C 03 07 0E Relement
-                    if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x3C && flag[3] == 0x03 && flag[4] == 0x07 && flag[5] == 0x0E) //dummy組
-                    {
-                        objs.Add(ReadDummy(f, false)); // isCharacterFormat=false for kart files
-                    }
-                    // AA 47 46 04 2A 19 ReToonRigid
-                    else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x46 && flag[3] == 0x04 && flag[4] == 0x2A && flag[5] == 0x19) //dummy組的mesh
-                    {
-                        objs.Add(ReadMesh(f, false, false)); // isbody=false, isCharacterFormat=false for kart files
-                    }
-                    else
-                    {
-                        // 未知对象类型，输出警告信息
-                        Console.WriteLine($"Kart未知对象类型: {flag[0]:X2} {flag[1]:X2} {flag[2]:X2} {flag[3]:X2} {flag[4]:X2} {flag[5]:X2} at position {f.BaseStream.Position - 6}");
-                        return;
-                    }
-                }
-                foreach (PartObj obj in objs)
-                {
-                    WriteObj(obj, false, filepath , SavePath , "Kart");
-                }
-            }
-        }
         
-        public static void ReadTrack(string filepath, string SavePath)
+        public static void Read1S(string filepath, string SavePath)
         {
             if (!File.Exists(filepath))
             {
@@ -1029,8 +862,19 @@ namespace _1S2Obj
                     else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x23 && flag[3] == 0x05 && flag[4] == 0x33 && flag[5] == 0x23)
                     {
                         Console.WriteLine($"ReToonSkinned: {flag[0]:X2} {flag[1]:X2} {flag[2]:X2} {flag[3]:X2} {flag[4]:X2} {flag[5]:X2} at position {f.BaseStream.Position - 6}");
-                        var obj = new PartObj();
-                        obj.Child.Add(ReadMesh(f, false));
+                        var ReToonSkinned = ReadMesh(f, false);
+                        objs.Add(ReToonSkinned);
+
+                        if (ReToonSkinned.Name == "body")
+                        {
+                            // unknow
+                            int count = f.ReadInt32();
+                            for (int j = 0; j < count; j++)
+                            {
+                                f.ReadBytes(0x64);
+                            }
+                            f.ReadBytes(1);
+                        }
                     }
                     else
                     {
@@ -1041,7 +885,7 @@ namespace _1S2Obj
                 }
             }
         }
-        // 读取dummy对象 - 兼容Kart和Character格式
+        
         public static PartObj ReadDummy(BinaryReader f, bool isCharacterFormat = false)
         {
             PartObj obj = new PartObj();
@@ -1988,7 +1832,6 @@ namespace _1S2Obj
             
             return obj;
         }
-        
         public static PartObj ReadTrackMesh(BinaryReader f , bool isStrip = false)
         {
             PartObj obj = new PartObj();
@@ -2869,11 +2712,6 @@ namespace _1S2Obj
 
             return sb.ToString();
         }
-        /// <summary>
-        /// ReadBML
-        /// </summary>
-        /// <param name="f"></param>
-        /// <returns></returns>
         public static PropertyNode ParseProperty(BinaryReader f)
         {
             string name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
@@ -2973,14 +2811,12 @@ namespace _1S2Obj
             return true;
         }
         
-        // 读取mesh对象 - 兼容Kart和Character格式
         public static PartObj ReadMesh(BinaryReader f, bool isbody = false, bool isCharacterFormat = false)
         {
             PartObj obj = new PartObj();
             short id = f.ReadInt16();
-            string name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
-            obj.Name = name;
-            
+            obj.Name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
+
             f.ReadBytes(4); // 跳过4字节
 
             if (isCharacterFormat && !isbody) // Character non-body format
@@ -3520,7 +3356,7 @@ namespace _1S2Obj
                 //Console.WriteLine($"vertices: {f.BaseStream.Position}");
                 int verticescount = f.ReadInt32();
 
-                if (isbody && isCharacterFormat) // Character body format
+                if (obj.Name == "body") // Character body format
                 {
                     // Character body has different vertex structure - matches Python isbody=True
                     long vertexOffset = f.BaseStream.Position;
@@ -3548,26 +3384,6 @@ namespace _1S2Obj
 
                     f.BaseStream.Seek(-12, SeekOrigin.Current); // Go back 12 bytes
                 }
-                else if (isCharacterFormat && !isbody) // Character non-body format
-                {
-                    // Character non-body format - matches Python isbody=False
-                    for (int i = 0; i < verticescount; i++)
-                    {
-                        float x = f.ReadSingle();
-                        float y = f.ReadSingle();
-                        float z = f.ReadSingle();
-                        vertices.Add(new float[] { x, y, z });
-                    }
-
-                    int normalcount = f.ReadInt32();
-                    for (int i = 0; i < normalcount; i++)
-                    {
-                        float x = f.ReadSingle();
-                        float y = f.ReadSingle();
-                        float z = f.ReadSingle();
-                        normals.Add(new float[] { x, y, z });
-                    }
-                }
                 else // Kart format
                 {
                     for (int i = 0; i < verticescount; i++)
@@ -3587,22 +3403,14 @@ namespace _1S2Obj
                 //Console.WriteLine($"uvs: {f.BaseStream.Position}");
                 int uvcount = f.ReadInt32();
                 f.ReadBytes(4); // 跳过4字节
-                List<int[]> l = new List<int[]>();
 
                 for (int i = 0; i < uvcount; i++)
                 {
                     float x = (float)Math.Round(f.ReadSingle(), 4);
                     float y = (float)Math.Round(1 - f.ReadSingle(), 4);
                     uvs.Add(new float[] { x, y });
-
-                    if (isCharacterFormat) // Character format (both body and non-body)
-                    {
-                        f.ReadBytes(4); // Skip 4 bytes for character format
-                    }
-                    else // Kart format
-                    {
-                        l.Add(new int[] { f.ReadInt16(), f.ReadInt16() });
-                    }
+                    var index1 = f.ReadInt16();
+                    var index2 = f.ReadInt16();
                 }
 
                 f.BaseStream.Seek(-4, SeekOrigin.Current);
@@ -3634,7 +3442,6 @@ namespace _1S2Obj
 
                 //Console.WriteLine($"end: {f.BaseStream.Position}");
 
-                obj.Name = name;
                 obj.Vertices = vertices;
                 obj.Uvs = uvs;
                 obj.Indices = indices;
@@ -3644,295 +3451,7 @@ namespace _1S2Obj
             }
             return obj;
         }
-        // 导出OBJ文件
-        public static void WriteObj(PartObj obj, bool isChild = false, string sourceFilePath = "" , string SavePath = @"C:\Users\Administrator\Desktop\1" , string type = "default")
-        {
-            string filename = $"{type}_{obj.Name.Replace(" ", "_")}.obj";
-            string filepath = $@"{SavePath}\{filename}";
-
-            // 创建MTL文件
-            string mtlFilename = $"{type}_{Path.GetFileName(sourceFilePath)}.mtl";
-            string mtlFilepath = $@"{SavePath}\{mtlFilename}";
-
-            List<string> DelFiles = new List<string>();
-
-            using (StreamWriter writer = new StreamWriter(filepath, false, Encoding.UTF8))
-            {
-                // 写入对象信息
-                //WriteObjectInfo(writer, obj, false);
-                //子節點合併到父節點
-                if (obj.Vertices.Count == 0 && obj.Child.Count > 0)
-                {
-                    var mergedVertices = new List<float[]>();
-                    var mergedNormals = new List<float[]>();
-                    var mergedUvs = new List<float[]>();
-                    var mergedIndices = new List<int[]>();
-                    var mergedUvindices = new List<int[]>();
-
-                    int vertexBase = 0;
-                    int uvBase = 0;
-                    int normalBase = 0;
-
-                    foreach (var child in obj.Child)
-                    {
-                        // 应用子对象的变换，然后再应用父对象的变换
-                        foreach (var vertex in child.Vertices)
-                        {
-                            // 先应用子对象的变换
-                            float[] childTransformed = ApplyTransform(vertex, child);
-                            // 再应用父对象的变换（相对变换）
-                            float[] finalVertex = ApplyParentTransform(childTransformed, obj);
-                            mergedVertices.Add(finalVertex);
-                        }
-
-                        // 法线也需要累积变换
-                        foreach (var normal in child.Normals)
-                        {
-                            float[] childTransformed = ApplyNormalTransform(normal, child);
-                            float[] finalNormal = ApplyParentNormalTransform(childTransformed, obj);
-                            mergedNormals.Add(finalNormal);
-                        }
-
-                        // UV坐标不需要变换
-                        mergedUvs.AddRange(child.Uvs);
-
-                        // 顶点索引（1基），需要按基数偏移
-                        if (child.Indices != null)
-                        {
-                            foreach (var tri in child.Indices)
-                            {
-                                mergedIndices.Add(new int[] { tri[0] + vertexBase, tri[1] + vertexBase, tri[2] + vertexBase });
-                            }
-                        }
-
-                        // UV 索引（0基），写出时会 +1，这里先做基数偏移
-                        if (child.Uvindices != null && child.Uvindices.Count > 0)
-                        {
-                            foreach (var tri in child.Uvindices)
-                            {
-                                mergedUvindices.Add(new int[] { tri[0] + uvBase, tri[1] + uvBase, tri[2] + uvBase });
-                            }
-                        }
-
-                        vertexBase += child.Vertices?.Count ?? 0;
-                        normalBase += child.Normals?.Count ?? 0;
-                        uvBase += child.Uvs?.Count ?? 0;
-                    }
-
-                    obj.Vertices = mergedVertices;
-                    obj.Normals = mergedNormals;
-                    obj.Uvs = mergedUvs;
-                    obj.Indices = mergedIndices;
-                    obj.Uvindices = mergedUvindices;
-                    
-                    // 标记这个对象的顶点已经应用了变换，避免重复变换
-                    obj.IsTransformApplied = true;
-                }
-
-                // 检查对象类型并写入相应内容
-                if (obj.Vertices.Count == 0)
-                {
-                    // 空对象 - 创建小立方体几何体
-                    //CreateEmptyDummyGeometry(writer, obj); //用不到就不创建了
-                    DelFiles.Add(filepath);
-                }
-                else
-                {
-                    // Mesh对象 - 写入几何数据（位置已经通过变换应用）
-                    writer.WriteLine($"# ===== MESH对象: {obj.Name} =====");
-                    writer.WriteLine($"# 类型: 网格对象 (Mesh)");
-                    writer.WriteLine($"# 顶点数量: {obj.Vertices.Count}");
-                    writer.WriteLine($"# UV坐标数量: {obj.Uvs.Count}");
-                    writer.WriteLine($"# 法线数量: {obj.Normals.Count}");
-                    writer.WriteLine($"# 面数量: {obj.Indices.Count}");
-                    writer.WriteLine($"# 原始位置: ({obj.Coord[0]:F6}, {obj.Coord[1]:F6}, {obj.Coord[2]:F6})");
-                    writer.WriteLine($"# 原始缩放: ({obj.Scale[0]:F6}, {obj.Scale[1]:F6}, {obj.Scale[2]:F6})");
-                    writer.WriteLine($"mtllib {mtlFilename}");
-                    writer.WriteLine();
-
-                    switch (type)
-                    {
-                        case "Track":
-                            Console.WriteLine("Track mtl");
-                            WriteGeometryData(writer, obj);
-                            break;
-                        case "Character":
-                            if (File.Exists($@"{Path.GetDirectoryName(sourceFilePath)}\1.png")) File.Copy($@"{Path.GetDirectoryName(sourceFilePath)}\1.png", $@"{SavePath}\char_1.png", true);
-                            if (File.Exists($@"{Path.GetDirectoryName(sourceFilePath)}\f00_1.png")) File.Copy($@"{Path.GetDirectoryName(sourceFilePath)}\f00_1.png", $@"{SavePath}\char_f00_1.png", true);
-                            //只導出name是 body和face
-                            if (obj.Name == "body" || obj.Name == "face")
-                            {
-                                WriteGeometryData(writer, obj);
-                                CreateMtlFile(mtlFilepath, obj.Name, type);
-                            }
-                            break;
-                        case "Kart":
-                            if (File.Exists($@"{Path.GetDirectoryName(sourceFilePath)}\1.png")) File.Copy($@"{Path.GetDirectoryName(sourceFilePath)}\1.png", $@"{SavePath}\kart_1.png" , true);
-                            if (obj.Name == "seat" || obj.Name == "handle" || obj.Name == "wheel0" || obj.Name == "wheel1" || obj.Name == "wheel2" || obj.Name == "wheel3" || obj.Name == "lamp0" || obj.Name == "lamp1")
-                            {
-                                WriteGeometryData(writer, obj);
-                                CreateMtlFile(mtlFilepath, obj.Name, type);
-                            }
-                            break;
-                        default:
-                            Console.WriteLine($"WriteObj: Unknow type: {type}");
-                            break;
-                    }
-                }
-
-                // 递归处理子对象 - 为每个子对象创建独立的OBJ文件
-                //foreach (PartObj child in obj.Child)
-                //{
-                //    WriteObj(child, true);
-                //}
-            }
-
-            foreach (var DelFile in DelFiles)
-            {
-                File.Delete(DelFile);
-            }
-
-        }
-
-        // 创建MTL材质文件
-        private static void CreateMtlFile(string mtlFilepath, string materialName, string type)
-        {
-            using (StreamWriter writer = new StreamWriter(mtlFilepath, true, Encoding.UTF8))
-            {
-                writer.WriteLine($"# ===== Mtl对象: {type}_{materialName} =====");
-
-                string cleanMaterialName = materialName.Replace(" ", "_") + "_material";
-                writer.WriteLine($"newmtl {cleanMaterialName}");
-                //writer.WriteLine("# 材质属性");
-                //writer.WriteLine("Ka 1.000000 1.000000 1.000000"); // 环境光反射
-                //writer.WriteLine("Kd 0.800000 0.800000 0.800000"); // 漫反射
-                //writer.WriteLine("Ks 0.500000 0.500000 0.500000"); // 镜面反射
-                //writer.WriteLine("Ns 96.078431"); // 镜面反射指数
-                //writer.WriteLine("Ni 1.000000"); // 折射率
-                //writer.WriteLine("d 1.000000"); // 透明度
-                //writer.WriteLine("illum 2"); // 光照模型
-
-                switch (type)
-                {
-                    case "Character":
-                        if (materialName == "face")
-                        {
-                            writer.WriteLine("map_Kd char_f00_1.png"); // 漫反射贴图
-                            writer.WriteLine("map_Ka char_f00_1.png"); // 环境光贴图
-                        }
-                        else
-                        {
-                            writer.WriteLine("map_Kd char_1.png"); // 漫反射贴图
-                            writer.WriteLine("map_Ka char_1.png"); // 环境光贴图
-                        }
-                        break;
-                    case "Kart":
-                        writer.WriteLine("map_Kd kart_1.png"); // 漫反射贴图
-                        writer.WriteLine("map_Ka kart_1.png"); // 环境光贴图
-                        break;
-                    default:
-                        break;
-                }
-
-                writer.WriteLine();
-            }
-
-            Console.WriteLine($"已创建MTL文件: {mtlFilepath}");
-        }
-
-        private static void WriteGeometryData(StreamWriter writer, PartObj obj)
-        {
-            // 写入顶点数据
-            foreach (float[] vertex in obj.Vertices)
-            {
-                if (obj.IsTransformApplied)
-                {
-                    // 顶点已经应用了变换（来自子对象合并），直接输出
-                    writer.WriteLine($"v {vertex[0]:F6} {vertex[1]:F6} {vertex[2]:F6}");
-                }
-                else
-                {
-                    // 应用变换以获得正确位置
-                    float[] transformedVertex = ApplyTransform(vertex, obj);
-                    writer.WriteLine($"v {transformedVertex[0]:F6} {transformedVertex[1]:F6} {transformedVertex[2]:F6}");
-                }
-            }
-            writer.WriteLine();
-
-            // 写入UV坐标数据（如果有）
-            if (obj.Uvs != null && obj.Uvs.Count > 0)
-            {
-                foreach (float[] uv in obj.Uvs)
-                {
-                    writer.WriteLine($"vt {uv[0]:F6} {uv[1]:F6}");
-                }
-                writer.WriteLine();
-            }
-
-            // 写入法线数据（如果有）
-            if (obj.Normals != null && obj.Normals.Count > 0)
-            {
-                foreach (float[] normal in obj.Normals)
-                {
-                    if (obj.IsTransformApplied)
-                    {
-                        // 法线已经应用了变换，直接输出
-                        writer.WriteLine($"vn {normal[0]:F6} {normal[1]:F6} {normal[2]:F6}");
-                    }
-                    else
-                    {
-                        // 应用法线变换
-                        float[] transformedNormal = ApplyNormalTransform(normal, obj);
-                        writer.WriteLine($"vn {transformedNormal[0]:F6} {transformedNormal[1]:F6} {transformedNormal[2]:F6}");
-                    }
-                }
-                writer.WriteLine();
-            }
-
-            // 写入面数据
-            writer.WriteLine($"g {obj.Name}");
-            writer.WriteLine($"usemtl {obj.Name.Replace(" ", "_")}_material");
-
-            for (int i = 0; i < obj.Indices.Count; i++)
-            {
-                int[] vertexIndices = obj.Indices[i];
-                int[] uvIndices = (obj.Uvindices != null && obj.Uvindices.Count > i) ? obj.Uvindices[i] : null;
-
-                writer.Write("f ");
-                for (int j = 0; j < 3; j++)
-                {
-                    int vIdx = vertexIndices[j]; // 现已保证为1基
-
-                    string faceElement;
-                    if (uvIndices != null && uvIndices.Length > j && obj.Uvs.Count > 0)
-                    {
-                        int vtIdx = uvIndices[j] + 1;
-                        int vnIdx = (obj.Normals.Count > 0) ? Math.Min(vIdx, obj.Normals.Count) : 0;
-
-                        if (vnIdx > 0)
-                            faceElement = $"{vIdx}/{vtIdx}/{vnIdx}";
-                        else
-                            faceElement = $"{vIdx}/{vtIdx}";
-                    }
-                    else
-                    {
-                        int vnIdx = (obj.Normals.Count > 0) ? Math.Min(vIdx, obj.Normals.Count) : 0;
-
-                        if (vnIdx > 0)
-                            faceElement = $"{vIdx}//{vnIdx}";
-                        else
-                            faceElement = $"{vIdx}/{vIdx}";
-                    }
-
-                    writer.Write(faceElement);
-                    if (j < 2) writer.Write(" ");
-                }
-                writer.WriteLine();
-            }
-
-            writer.WriteLine();
-        }
-
+        
         // 为空的dummy对象创建小立方体几何体
         private static void CreateEmptyDummyGeometry(StreamWriter writer, PartObj obj)
         {
@@ -4030,211 +3549,6 @@ namespace _1S2Obj
                 writer.WriteLine(face);
             }
             writer.WriteLine();
-        }
-
-        // 应用顶点变换 - 支持Kart和Character格式
-        private static float[] ApplyTransform(float[] vertex, PartObj obj)
-        {
-            float x = vertex[0];
-            float y = vertex[1]; 
-            float z = vertex[2];
-
-            // 检查是否是Character格式（有Scale属性且非空）还是Kart格式（有ScaleBase矩阵）
-            if (obj.Scale != null && obj.Scale.Length == 3 && 
-                (obj.ScaleBase == null || obj.ScaleBase.All(v => v.X == 0 && v.Y == 0 && v.Z == 0) ||
-                 (obj.ScaleBase[0].X == 1 && obj.ScaleBase[0].Y == 0 && obj.ScaleBase[0].Z == 0 &&
-                  obj.ScaleBase[1].X == 0 && obj.ScaleBase[1].Y == 1 && obj.ScaleBase[1].Z == 0 &&
-                  obj.ScaleBase[2].X == 0 && obj.ScaleBase[2].Y == 0 && obj.ScaleBase[2].Z == 1)))
-            {
-                // Character格式：简单的缩放 + 位移
-                // 1. 应用缩放
-                x *= obj.Scale[0];
-                y *= obj.Scale[1];
-                z *= obj.Scale[2];
-
-                // 2. 应用位置偏移
-                x += obj.Coord[0];
-                y += obj.Coord[1];
-                z += obj.Coord[2];
-            }
-            else if (obj.ScaleBase != null && obj.ScaleBase.Length == 3)
-            {
-                // Kart格式：矩阵变换 + 缩放 + 位移
-                // 1. 应用缩放矩阵变换
-                float newX = vertex[0] * obj.ScaleBase[0].X + vertex[1] * obj.ScaleBase[0].Y + vertex[2] * obj.ScaleBase[0].Z;
-                float newY = vertex[0] * obj.ScaleBase[1].X + vertex[1] * obj.ScaleBase[1].Y + vertex[2] * obj.ScaleBase[1].Z;
-                float newZ = vertex[0] * obj.ScaleBase[2].X + vertex[1] * obj.ScaleBase[2].Y + vertex[2] * obj.ScaleBase[2].Z;
-
-                // 2. 应用缩放因子
-                x = newX * obj.Scale[0];
-                y = newY * obj.Scale[1];
-                z = newZ * obj.Scale[2];
-
-                // 3. 应用位置偏移
-                x += obj.Coord[0];
-                y += obj.Coord[1];
-                z += obj.Coord[2];
-            }
-            else
-            {
-                // 回退到简单的缩放和位移
-                if (obj.Scale != null && obj.Scale.Length == 3)
-                {
-                    x *= obj.Scale[0];
-                    y *= obj.Scale[1];
-                    z *= obj.Scale[2];
-                }
-                
-                if (obj.Coord != null && obj.Coord.Length == 3)
-                {
-                    x += obj.Coord[0];
-                    y += obj.Coord[1];
-                    z += obj.Coord[2];
-                }
-            }
-
-            return new float[] { x, y, z };
-        }
-
-        // 应用法线变换（只应用旋转，不应用缩放和位移）
-        private static float[] ApplyNormalTransform(float[] normal, PartObj obj)
-        {
-            float x = normal[0];
-            float y = normal[1];
-            float z = normal[2];
-
-            // 检查是否是Character格式还是Kart格式
-            if (obj.Scale != null && obj.Scale.Length == 3 && 
-                (obj.ScaleBase == null || obj.ScaleBase.All(v => v.X == 0 && v.Y == 0 && v.Z == 0) ||
-                 (obj.ScaleBase[0].X == 1 && obj.ScaleBase[0].Y == 0 && obj.ScaleBase[0].Z == 0 &&
-                  obj.ScaleBase[1].X == 0 && obj.ScaleBase[1].Y == 1 && obj.ScaleBase[1].Z == 0 &&
-                  obj.ScaleBase[2].X == 0 && obj.ScaleBase[2].Y == 0 && obj.ScaleBase[2].Z == 1)))
-            {
-                // Character格式：法线通常不需要变换，保持原样
-                // Python脚本中Character格式不对法线做特殊处理
-            }
-            else if (obj.ScaleBase != null && obj.ScaleBase.Length == 3)
-            {
-                // Kart格式：应用旋转矩阵变换
-                float newX = normal[0] * obj.ScaleBase[0].X + normal[1] * obj.ScaleBase[0].Y + normal[2] * obj.ScaleBase[0].Z;
-                float newY = normal[0] * obj.ScaleBase[1].X + normal[1] * obj.ScaleBase[1].Y + normal[2] * obj.ScaleBase[1].Z;
-                float newZ = normal[0] * obj.ScaleBase[2].X + normal[1] * obj.ScaleBase[2].Y + normal[2] * obj.ScaleBase[2].Z;
-                
-                x = newX;
-                y = newY;
-                z = newZ;
-            }
-
-            // 归一化法线
-            float length = (float)Math.Sqrt(x * x + y * y + z * z);
-            if (length > 0)
-            {
-                x /= length;
-                y /= length;
-                z /= length;
-            }
-
-            return new float[] { x, y, z };
-        }
-
-        // 应用父对象的变换到已经变换过的子对象顶点
-        private static float[] ApplyParentTransform(float[] transformedVertex, PartObj parentObj)
-        {
-            float x = transformedVertex[0];
-            float y = transformedVertex[1];
-            float z = transformedVertex[2];
-
-            // 检查父对象的变换类型
-            if (parentObj.Scale != null && parentObj.Scale.Length == 3 && 
-                (parentObj.ScaleBase == null || parentObj.ScaleBase.All(v => v.X == 0 && v.Y == 0 && v.Z == 0) ||
-                 (parentObj.ScaleBase[0].X == 1 && parentObj.ScaleBase[0].Y == 0 && parentObj.ScaleBase[0].Z == 0 &&
-                  parentObj.ScaleBase[1].X == 0 && parentObj.ScaleBase[1].Y == 1 && parentObj.ScaleBase[1].Z == 0 &&
-                  parentObj.ScaleBase[2].X == 0 && parentObj.ScaleBase[2].Y == 0 && parentObj.ScaleBase[2].Z == 1)))
-            {
-                // Character格式：简单的缩放 + 位移
-                x *= parentObj.Scale[0];
-                y *= parentObj.Scale[1];
-                z *= parentObj.Scale[2];
-
-                x += parentObj.Coord[0];
-                y += parentObj.Coord[1];
-                z += parentObj.Coord[2];
-            }
-            else if (parentObj.ScaleBase != null && parentObj.ScaleBase.Length == 3)
-            {
-                // Kart格式：矩阵变换 + 缩放 + 位移
-                float newX = x * parentObj.ScaleBase[0].X + y * parentObj.ScaleBase[0].Y + z * parentObj.ScaleBase[0].Z;
-                float newY = x * parentObj.ScaleBase[1].X + y * parentObj.ScaleBase[1].Y + z * parentObj.ScaleBase[1].Z;
-                float newZ = x * parentObj.ScaleBase[2].X + y * parentObj.ScaleBase[2].Y + z * parentObj.ScaleBase[2].Z;
-
-                x = newX * parentObj.Scale[0];
-                y = newY * parentObj.Scale[1];
-                z = newZ * parentObj.Scale[2];
-
-                x += parentObj.Coord[0];
-                y += parentObj.Coord[1];
-                z += parentObj.Coord[2];
-            }
-            else
-            {
-                // 回退处理
-                if (parentObj.Scale != null && parentObj.Scale.Length == 3)
-                {
-                    x *= parentObj.Scale[0];
-                    y *= parentObj.Scale[1];
-                    z *= parentObj.Scale[2];
-                }
-                
-                if (parentObj.Coord != null && parentObj.Coord.Length == 3)
-                {
-                    x += parentObj.Coord[0];
-                    y += parentObj.Coord[1];
-                    z += parentObj.Coord[2];
-                }
-            }
-
-            return new float[] { x, y, z };
-        }
-
-        // 应用父对象的法线变换到已经变换过的子对象法线
-        private static float[] ApplyParentNormalTransform(float[] transformedNormal, PartObj parentObj)
-        {
-            float x = transformedNormal[0];
-            float y = transformedNormal[1];
-            float z = transformedNormal[2];
-
-            // 检查父对象的变换类型
-            if (parentObj.Scale != null && parentObj.Scale.Length == 3 && 
-                (parentObj.ScaleBase == null || parentObj.ScaleBase.All(v => v.X == 0 && v.Y == 0 && v.Z == 0) ||
-                 (parentObj.ScaleBase[0].X == 1 && parentObj.ScaleBase[0].Y == 0 && parentObj.ScaleBase[0].Z == 0 &&
-                  parentObj.ScaleBase[1].X == 0 && parentObj.ScaleBase[1].Y == 1 && parentObj.ScaleBase[1].Z == 0 &&
-                  parentObj.ScaleBase[2].X == 0 && parentObj.ScaleBase[2].Y == 0 && parentObj.ScaleBase[2].Z == 1)))
-            {
-                // Character格式：法线通常不需要额外变换
-                // 保持原样
-            }
-            else if (parentObj.ScaleBase != null && parentObj.ScaleBase.Length == 3)
-            {
-                // Kart格式：应用旋转矩阵变换
-                float newX = x * parentObj.ScaleBase[0].X + y * parentObj.ScaleBase[0].Y + z * parentObj.ScaleBase[0].Z;
-                float newY = x * parentObj.ScaleBase[1].X + y * parentObj.ScaleBase[1].Y + z * parentObj.ScaleBase[1].Z;
-                float newZ = x * parentObj.ScaleBase[2].X + y * parentObj.ScaleBase[2].Y + z * parentObj.ScaleBase[2].Z;
-
-                x = newX;
-                y = newY;
-                z = newZ;
-            }
-
-            // 归一化法线
-            float length = (float)Math.Sqrt(x * x + y * y + z * z);
-            if (length > 0)
-            {
-                x /= length;
-                y /= length;
-                z /= length;
-            }
-
-            return new float[] { x, y, z };
         }
 
         /// <summary>

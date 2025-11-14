@@ -42,9 +42,9 @@ namespace _1S2Obj
                 // 默认测试文件路径
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\abyss_I03\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_R01\track.1s";
-                filepath = @"C:\Users\Administrator\Desktop\track.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kartrider\Data\_rhoOut\character\bazzi\model.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\kart_\beatX\model.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kartrider\DataRaw\kart_\beatX\model.1s";
                 SavePath = @"C:\Users\Administrator\Desktop\1\";
             }
 
@@ -59,7 +59,8 @@ namespace _1S2Obj
             switch (fileType)
             {
                 case FileType.Kart:
-                    ReadKart(filepath, SavePath);
+                    ReadTrack(filepath, SavePath);
+                    //ReadKart(filepath, SavePath);
                     break;
                 case FileType.Character:
                     ReadCharacter(filepath, SavePath);
@@ -535,6 +536,11 @@ namespace _1S2Obj
                     //f.ReadBytes(0x6);
                     //f.ReadInt16(); //id
                     //f.BaseStream.Seek(0x18, SeekOrigin.Current); //sky
+                }
+                else if (Path.GetFileNameWithoutExtension(filepath) == "model")
+                {
+                    //AA 47 3C 03 07 0E Relement
+                    
                 }
                 else
                 {
@@ -1013,6 +1019,19 @@ namespace _1S2Obj
                         Console.WriteLine();
 
                     }
+                    // AA 47 46 04 2A 19 ReToonRigid
+                    else if(flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x46 && flag[3] == 0x04 && flag[4] == 0x2A && flag[5] == 0x19)
+                    {
+                        Console.WriteLine($"ReToonRigid: {flag[0]:X2} {flag[1]:X2} {flag[2]:X2} {flag[3]:X2} {flag[4]:X2} {flag[5]:X2} at position {f.BaseStream.Position - 6}");
+                        objs.Add(ReadMesh(f, false));
+                    }
+                    // AA 47 23 05 33 23 ReToonSkinned
+                    else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x23 && flag[3] == 0x05 && flag[4] == 0x33 && flag[5] == 0x23)
+                    {
+                        Console.WriteLine($"ReToonSkinned: {flag[0]:X2} {flag[1]:X2} {flag[2]:X2} {flag[3]:X2} {flag[4]:X2} {flag[5]:X2} at position {f.BaseStream.Position - 6}");
+                        var obj = new PartObj();
+                        obj.Child.Add(ReadMesh(f, false));
+                    }
                     else
                     {
                         // 未知对象类型，输出警告信息
@@ -1041,27 +1060,13 @@ namespace _1S2Obj
                 if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x46 && flag[3] == 0x04 && flag[4] == 0x2A && flag[5] == 0x19)
                 {
                     Console.WriteLine(" Type: ReToonRigid");
-                    if (numberOfChild == 1)
-                    {
-                        obj = ReadMesh(f, false);
-                    }
-                    else
-                    {
-                        obj.Child.Add(ReadMesh(f, false));
-                    }
+                    obj.Child.Add(ReadMesh(f, false));
                 }
                 // AA 47 23 05 33 23 ReToonSkinned
                 else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x23 && flag[3] == 0x05 && flag[4] == 0x33 && flag[5] == 0x23)
                 {
                     Console.WriteLine(" Type: ReToonSkinned");
-                    if (numberOfChild == 1)
-                    {
-                        obj = ReadMesh(f, true, isCharacterFormat);
-                    }
-                    else
-                    {
-                        obj.Child.Add(ReadMesh(f, true, isCharacterFormat));
-                    }
+                    obj.Child.Add(ReadMesh(f, true, isCharacterFormat));
                 }
                 // AA 47 3C 03 07 0E Relement
                 else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x3C && flag[3] == 0x03 && flag[4] == 0x07 && flag[5] == 0x0E) //dummy
@@ -2974,6 +2979,7 @@ namespace _1S2Obj
             PartObj obj = new PartObj();
             short id = f.ReadInt16();
             string name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
+            obj.Name = name;
             
             f.ReadBytes(4); // 跳过4字节
 
@@ -3497,11 +3503,7 @@ namespace _1S2Obj
                 //00 00 00 00 00
                 //00 00 00 7A 45
                 f.ReadBytes(0x5);
-
-
             }
-
-            Console.WriteLine($"StaticMesh: {obj.Name}");
 
             byte[] flag = f.ReadBytes(2);
             if (flag[0] == 0xAA && flag[1] == 0x27)
@@ -3515,7 +3517,7 @@ namespace _1S2Obj
                 List<float[]> normals = new List<float[]>();
                 List<int> normalindices = new List<int>();
 
-                Console.WriteLine($"vertices: {f.BaseStream.Position}");
+                //Console.WriteLine($"vertices: {f.BaseStream.Position}");
                 int verticescount = f.ReadInt32();
 
                 if (isbody && isCharacterFormat) // Character body format
@@ -3573,7 +3575,7 @@ namespace _1S2Obj
                         vertices.Add(new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() });
                     }
 
-                    Console.WriteLine($"normals: {f.BaseStream.Position}");
+                    //Console.WriteLine($"normals: {f.BaseStream.Position}");
                     int normalcount = f.ReadInt32();
                     for (int i = 0; i < normalcount; i++)
                     {
@@ -3582,7 +3584,7 @@ namespace _1S2Obj
                 }
 
 
-                Console.WriteLine($"uvs: {f.BaseStream.Position}");
+                //Console.WriteLine($"uvs: {f.BaseStream.Position}");
                 int uvcount = f.ReadInt32();
                 f.ReadBytes(4); // 跳过4字节
                 List<int[]> l = new List<int[]>();
@@ -3630,7 +3632,7 @@ namespace _1S2Obj
 
                 f.BaseStream.Seek(-12, SeekOrigin.Current);
 
-                Console.WriteLine($"end: {f.BaseStream.Position}");
+                //Console.WriteLine($"end: {f.BaseStream.Position}");
 
                 obj.Name = name;
                 obj.Vertices = vertices;

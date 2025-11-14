@@ -328,6 +328,14 @@ namespace Trv2Obj
                             if (!FileNotFoundList.Contains(texName)) FileNotFoundList.Add($"{obj.Name}:{texName}");
                         }
                     }
+                    else
+                    {
+                        //沒有TextureName
+                        if (Path.GetFileNameWithoutExtension(filepath) == "model")
+                        {
+                            mtlWriter.WriteLine($"map_Kd {Path.GetDirectoryName(filepath)}\\1.png");
+                        }
+                    }
 
                 }
                 //Console.WriteLine($"Exported OBJ: {objFile}");

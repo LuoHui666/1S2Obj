@@ -94,43 +94,19 @@ namespace Trv2Obj
                 }
 
                 // 计算包围盒
-                float[] bbmin = new float[] { float.PositiveInfinity, float.PositiveInfinity, float.PositiveInfinity };
-                float[] bbmax = new float[] { float.NegativeInfinity, float.NegativeInfinity, float.NegativeInfinity };
-                for (int i = 0; i < transformed.Length; i++)
+                float[] bbmin = new float[]
                 {
-                    float[] tv = transformed[i];
-                    if (tv[0] < bbmin[0]) bbmin[0] = tv[0];
-                    if (tv[1] < bbmin[1]) bbmin[1] = tv[1];
-                    if (tv[2] < bbmin[2]) bbmin[2] = tv[2];
-                    if (tv[0] > bbmax[0]) bbmax[0] = tv[0];
-                    if (tv[1] > bbmax[1]) bbmax[1] = tv[1];
-                    if (tv[2] > bbmax[2]) bbmax[2] = tv[2];
-                }
+                    transformed.Min(tv => tv[0]),
+                    transformed.Min(tv => tv[1]),
+                    transformed.Min(tv => tv[2])
+                };
 
-                float ex = bbmax[0] - bbmin[0];
-                float ey = bbmax[1] - bbmin[1];
-                float ez = bbmax[2] - bbmin[2];
-                float maxE = Math.Max(ex, Math.Max(ey, ez));
-                float minE = Math.Min(ex, Math.Min(ey, ez));
-                float ratio = (minE > 0f) ? (maxE / minE) : float.PositiveInfinity;
-
-                // 线性矩阵与行列式日志
-                if (false)
+                float[] bbmax = new float[]
                 {
-                    float det = TransformStack.Determinant(currentTransform.M);
-                    Console.WriteLine($"[LEAF] path={hierarchyPath} name={uniqueBase} v={obj.Vertices.Count} uv={(obj.Uvs == null ? 0 : obj.Uvs.Count)} n={(obj.Normals == null ? 0 : obj.Normals.Count)} f={obj.Indices.Count}");
-                    Console.WriteLine($"       M=[[{currentTransform.M[0, 0]:R},{currentTransform.M[0, 1]:R},{currentTransform.M[0, 2]:R}],[{currentTransform.M[1, 0]:R},{currentTransform.M[1, 1]:R},{currentTransform.M[1, 2]:R}],[{currentTransform.M[2, 0]:R},{currentTransform.M[2, 1]:R},{currentTransform.M[2, 2]:R}]] T=[{currentTransform.T[0]:R},{currentTransform.T[1]:R},{currentTransform.T[2]:R}] det={det:R}");
-                    if (obj.Scale != null && obj.Scale.Length == 3)
-                    {
-                        Console.WriteLine($"       Scale=[{obj.Scale[0]:R},{obj.Scale[1]:R},{obj.Scale[2]:R}] Coord=[{(obj.Coord == null ? 0 : obj.Coord[0]):R},{(obj.Coord == null ? 0 : obj.Coord[1]):R},{(obj.Coord == null ? 0 : obj.Coord[2]):R}]");
-                    }
-                    if (obj.ScaleBase != null && obj.ScaleBase.Length == 3)
-                    {
-                        Console.WriteLine($"       ScaleBaseRows r0=[{obj.ScaleBase[0].X:R},{obj.ScaleBase[0].Y:R},{obj.ScaleBase[0].Z:R}] r1=[{obj.ScaleBase[1].X:R},{obj.ScaleBase[1].Y:R},{obj.ScaleBase[1].Z:R}] r2=[{obj.ScaleBase[2].X:R},{obj.ScaleBase[2].Y:R},{obj.ScaleBase[2].Z:R}]");
-                    }
-                    Console.WriteLine($"       BBmin=[{bbmin[0]:R},{bbmin[1]:R},{bbmin[2]:R}] BBmax=[{bbmax[0]:R},{bbmax[1]:R},{bbmax[2]:R}] extent=[{ex:R},{ey:R},{ez:R}] ratio={ratio:F2}");
-                }
-
+                    transformed.Max(tv => tv[0]),
+                    transformed.Max(tv => tv[1]),
+                    transformed.Max(tv => tv[2])
+                };
                 using (StreamWriter writer = new StreamWriter(objFile, false, Encoding.UTF8))
                 {
                     writer.WriteLine($"# OBJ for {obj.Name} By LuoHui");

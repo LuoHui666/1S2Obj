@@ -18,7 +18,7 @@ namespace _1S2Obj
         [STAThread]
         public static void Main(string[] args)
         {
-            Console.Title = "1S to Obj By LuoHui v1.3.5";
+            Console.Title = "1S to Obj By LuoHui v1.3.6";
             Console.OutputEncoding = Encoding.UTF8;
 
             //string[] other = { "Relement", "ReBillboard", "ReTriList", "ReTriStrip", "ReCamera", "ReParticleEmitter", "ReToonRigid", "ReToonSkinned" , "ReAura", "ReEnchant" };
@@ -40,11 +40,12 @@ namespace _1S2Obj
             else
             {
                 // 默认测试文件路径
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\abyss_I03\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\abyss_I03\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_R01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\track.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\model.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\beatX\model.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\puffet3\model.1s";
                 SavePath = @"C:\Users\Administrator\Desktop\1\";
             }
 
@@ -109,7 +110,6 @@ namespace _1S2Obj
             using (FileStream fs = new FileStream(filepath, FileMode.Open, FileAccess.Read, FileShare.Read))
             using (BinaryReader f = new BinaryReader(fs))
             {
-                //List<PartObj> objs = new List<PartObj>(); //轉成共享函數 方便查找id
                 //主節點開始
                 f.BaseStream.Seek(0x6, SeekOrigin.Begin); //AA 47 98 05 F9 28 dummy type
                 f.ReadInt16(); //id
@@ -137,7 +137,8 @@ namespace _1S2Obj
                 else
                 {
                     Console.WriteLine($"wtf file?? {filepath}");
-                    return;
+                    Console.WriteLine();
+                    //return;
                 }
 
                 int numOfObjs = f.ReadInt32();
@@ -153,7 +154,7 @@ namespace _1S2Obj
                     // AA 47 3C 03 07 0E Relement
                     if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x3C && flag[3] == 0x03 && flag[4] == 0x07 && flag[5] == 0x0E) //Relement dummy 
                     {
-                        objs.Add(ReadDummy(f)); // isCharacterFormat=false for kart files
+                        objs.Add(ReadDummy(f));
                     }
                     // AA 47 F8 03 FC 14
                     else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xF8 && flag[3] == 0x03 && flag[4] == 0xFC && flag[5] == 0x14) //ReTriStrip
@@ -229,88 +230,22 @@ namespace _1S2Obj
                             string EventName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //event:devil / slowRight / slow / 機關
                             var PointZoneCountF = f.ReadInt32();
                             ushort[] indices = new ushort[PointZoneCountF*3];
-                            double degenerateRatio = -1;
                             if (PointZoneCountF != 0)
                             {
-                                //for (int o = 0; o < PointZoneCountF; o++)
-                                //{
-                                //    //復活點起點區域的面索引
-                                //    var f1 = f.ReadInt16();
-                                //    var f2 = f.ReadInt16();
-                                //    var f3 = f.ReadInt16();
-                                //    faces.Add(new int[] { f1, f2, f3 });
-                                //    Console.WriteLine($"\"{TypeName}\" = f {f1} {f2} {f3} P: {f.BaseStream.Position}");
-                                //}
                                 for (int m = 0; m < PointZoneCountF*3; m++)
                                 {
                                     indices[m] = (ushort)(f.ReadUInt16() + 1);
                                     //Console.WriteLine(indices[m]);
                                 }
-                                // ---------------------------
-                                // 自動判斷算法
-                                // ---------------------------
-                                bool useTriangleList = false;
-                                if (PointZoneCountF >= 2) // 至少兩個三角形
+                                // Triangle List 模式
+                                for (int m = 0; m < indices.Length; m += 3)
                                 {
-                                    //int testTriangles = Math.Min(5, FacesLen / 3); // 前 5 個三角形檢測
-                                    int testTriangles = PointZoneCountF / 3; //檢測整個 mesh 的退化比例
-                                    int degenerateCount = 0;
+                                    ushort a = indices[m];
+                                    ushort b = indices[m + 1];
+                                    ushort c = indices[m + 2];
 
-                                    for (int m = 0; m < testTriangles * 3; m += 3)
-                                    {
-                                        ushort a = indices[m];
-                                        ushort b = indices[m + 1];
-                                        ushort c = indices[m + 2];
-                                        if (a == b || b == c || a == c)
-                                            degenerateCount++;
-                                    }
-
-                                    degenerateRatio = (double)degenerateCount / testTriangles;
-                                    if (degenerateRatio < 0.09) // 退化三角形少於 9% 就認為可以用 Triangle List
-                                        useTriangleList = true;
-                                }
-
-                                if (useTriangleList)
-                                {
-                                    // ---------------------------
-                                    // Triangle List 模式
-                                    // ---------------------------
-                                    for (int m = 0; m < indices.Length; m += 3)
-                                    {
-                                        ushort a = indices[m];
-                                        ushort b = indices[m + 1];
-                                        ushort c = indices[m + 2];
-
-                                        if (a != b && b != c && a != c) // 避免退化
-                                            faces.Add(new int[] { a, b, c });
-                                    }
-                                }
-                                else
-                                {
-                                    // ---------------------------
-                                    // Triangle Strip 模式
-                                    // ---------------------------
-                                    for (int m = 2; m < indices.Length; m++)
-                                    {
-                                        ushort a, b, c;
-                                        if (indices[m] == 0xFFFF) continue; // skip restart marker
-
-                                        if (m % 2 == 0)
-                                        {
-                                            a = indices[m - 2];
-                                            b = indices[m - 1];
-                                            c = indices[m];
-                                        }
-                                        else
-                                        {
-                                            a = indices[m - 1];
-                                            b = indices[m - 2];
-                                            c = indices[m];
-                                        }
-
-                                        if (a != b && b != c && a != c && a != 0xFFFF && b != 0xFFFF && c != 0xFFFF)
-                                            faces.Add(new int[] { a, b, c });
-                                    }
+                                    if (a != b && b != c && a != c) // 避免退化
+                                        faces.Add(new int[] { a, b, c });
                                 }
                             }
                             else
@@ -320,7 +255,7 @@ namespace _1S2Obj
                                 faces.Add(new int[] { 1, 2, 4, 3 });
                             }
 
-                            Console.WriteLine($"檢查點: {name} => \"{TypeName}\" 機關: \"{EventName}\" 退化: {PointZoneCountF} => {degenerateRatio} id: {id} Value: {count1} Pos: {f.BaseStream.Position}");
+                            Console.WriteLine($"檢查點: {name} => \"{TypeName}\" 機關: \"{EventName}\" id: {id} Value: {count1} Pos: {f.BaseStream.Position}");
                             var count3 = f.ReadInt32();
                             var TrackLinePoints = new List<float[]> { };
                             for (int m = 0; m < count3; m++)
@@ -684,12 +619,7 @@ namespace _1S2Obj
                     string name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
                     Console.WriteLine($" Type: ReCamera: {name} id: {id} Pos: {f.BaseStream.Position}");
                     f.ReadBytes(0x4); // 跳过4字节
-                    camera.Name = name;
-                    camera.ScaleBase = new Vector3[] { new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle()), new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle()), new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle()) };
-                    camera.Coord = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
-                    camera.Scale = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
-                    camera.Bbmin = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
-                    camera.Bbmax = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+                    camera = StructurePRS(f);
                     //00 00 00 00 00 EE E3 6C 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
                     f.ReadBytes(0x21);
                     f.ReadBytes(0x4); //01 00 00 00
@@ -1569,21 +1499,10 @@ namespace _1S2Obj
         }
         public static PartObj ReadTrackMesh(BinaryReader f , bool isStrip = false)
         {
-            PartObj obj = new PartObj();
             short id = f.ReadInt16();
             short MeshId = 0;
-            string name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
-            Console.WriteLine($"----Obj: {name} id: {id} Pos: {f.BaseStream.Position}");
-            f.ReadBytes(0x4); // 跳过4字节
-            Vector3 scaleX = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
-            Vector3 scaleY = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
-            Vector3 scaleZ = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
-            obj.Name = name;
-            obj.ScaleBase = new Vector3[] { scaleX, scaleY, scaleZ };
-            obj.Coord = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
-            obj.Scale = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
-            obj.Bbmin = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
-            obj.Bbmax = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+            PartObj obj = StructurePRS(f);
+            f.ReadBytes(0x23);
 
             //是否嘗試手動解析 要命
             if (false)
@@ -1624,8 +1543,6 @@ namespace _1S2Obj
             }
             else
             {
-                f.ReadBytes(0x21);
-                var unknow1 = f.ReadInt16();
                 if (f.ReadBoolean()) // 1
                 {
                     Console.WriteLine("DEBUG_1");
@@ -1653,7 +1570,7 @@ namespace _1S2Obj
                         id = f.ReadInt16();
                         f.ReadBytes(0xF);
                     }
-                    Console.WriteLine($"AlphaProperty: {name} id: {id} Pos: {f.BaseStream.Position} Value: 0xF");
+                    Console.WriteLine($"AlphaProperty: {obj.Name} id: {id} Pos: {f.BaseStream.Position} Value: 0xF");
                 }
                 if (f.ReadBoolean()) // 4 BackFaceProperty
                 {
@@ -1668,7 +1585,7 @@ namespace _1S2Obj
                         //AA 47 45 06 39 32
                         f.ReadBytes(0x4);
                         id = f.ReadInt16();
-                        Console.WriteLine($"BackFaceProperty: {name} id: {id} Pos: {f.BaseStream.Position} Value: {BitConverter.ToString(f.ReadBytes(0x4))}");
+                        Console.WriteLine($"BackFaceProperty: {obj.Name} id: {id} Pos: {f.BaseStream.Position} Value: {BitConverter.ToString(f.ReadBytes(0x4))}");
                     }
                 }
                 if (f.ReadBoolean()) // 5
@@ -1711,7 +1628,7 @@ namespace _1S2Obj
                         //AA 47 96 04 79 1A 7F 03 01 00 00 00 01 BB 27 C8 00 01 00 00 00 01 00 00 00 02 00 00 00 02 00 00 00 02 00 00 00 01 00 00 00
                         id = f.ReadInt16();
 
-                        Console.WriteLine($"Name3: {name} id: {id} Pos: {f.BaseStream.Position} Value: {BitConverter.ToString(f.ReadBytes(0x4))}");
+                        Console.WriteLine($"Name3: {obj.Name} id: {id} Pos: {f.BaseStream.Position} Value: {BitConverter.ToString(f.ReadBytes(0x4))}");
 
                         //有5個bool 並且到00 00 80 3F 結束
                         if (f.ReadBoolean()) //7.0
@@ -1757,7 +1674,7 @@ namespace _1S2Obj
                                 mode == 3 ? "Clamp" :
                                 mode == 4 ? "Border" :
                                 mode == 5 ? "MirrorOnce" : $"Unknown({mode})";
-                            Console.WriteLine($"MeshName1: {name} Id: {id} MeshId: {MeshId} Pos: {f.BaseStream.Position} U: {GetWrapMode(uMode)} V: {GetWrapMode(vMode)} ?: {filterMode}/{anisoLevel}/{mipBias}/{flags}");
+                            Console.WriteLine($"MeshName1: {obj.Name} Id: {id} MeshId: {MeshId} Pos: {f.BaseStream.Position} U: {GetWrapMode(uMode)} V: {GetWrapMode(vMode)} ?: {filterMode}/{anisoLevel}/{mipBias}/{flags}");
 
                         }
                         if (f.ReadBoolean()) //7.1 
@@ -1799,7 +1716,7 @@ namespace _1S2Obj
                                         break;
                                 }
                             }
-                            Console.WriteLine($"MeshName2: {name} Id: {id} MeshId: {MeshId} Pos: {f.BaseStream.Position}");
+                            Console.WriteLine($"MeshName2: {obj.Name} Id: {id} MeshId: {MeshId} Pos: {f.BaseStream.Position}");
                         }
                         if (f.ReadBoolean()) //7.2
                         {
@@ -1849,7 +1766,7 @@ namespace _1S2Obj
                                 Console.WriteLine($"error1");
 
                             }
-                            Console.WriteLine($"MeshName3: {name} Id: {id} MeshId: {MeshId} Pos: {f.BaseStream.Position}");
+                            Console.WriteLine($"MeshName3: {obj.Name} Id: {id} MeshId: {MeshId} Pos: {f.BaseStream.Position}");
                         }
                         if (f.ReadBoolean()) //7.3
                         {
@@ -1890,7 +1807,7 @@ namespace _1S2Obj
                                         break;
                                 }
                             }
-                            Console.WriteLine($"MeshName4: {name} Id: {id} MeshId: {MeshId} Pos: {f.BaseStream.Position}");
+                            Console.WriteLine($"MeshName4: {obj.Name} Id: {id} MeshId: {MeshId} Pos: {f.BaseStream.Position}");
                         }
                         if (f.ReadBoolean()) //7.4
                         {
@@ -1931,7 +1848,7 @@ namespace _1S2Obj
                                         break;
                                 }
                             }
-                            Console.WriteLine($"MeshName5: {name} Id: {id} MeshId: {MeshId} Pos: {f.BaseStream.Position}");
+                            Console.WriteLine($"MeshName5: {obj.Name} Id: {id} MeshId: {MeshId} Pos: {f.BaseStream.Position}");
 
                         }
                         if (f.ReadBoolean()) //7.5
@@ -1973,7 +1890,7 @@ namespace _1S2Obj
                                         break;
                                 }
                             }
-                            Console.WriteLine($"MeshName6: {name} Id: {id} MeshId: {MeshId} Value: {null}");
+                            Console.WriteLine($"MeshName6: {obj.Name} Id: {id} MeshId: {MeshId} Value: {null}");
                         }
                         //00 00 80 3F /00 00 00 3F結尾 / 00 00 00 00??
                         //type = f.ReadBytes(0x4);
@@ -2014,14 +1931,14 @@ namespace _1S2Obj
                             f.ReadBytes(0x6);
                             id = f.ReadInt16();
                             f.ReadBytes(0x20);
-                            Console.WriteLine($"MeshName8: {name} Id: {id} Value: {null} Pos:{f.BaseStream.Position}");
+                            Console.WriteLine($"MeshName8: {obj.Name} Id: {id} Value: {null} Pos:{f.BaseStream.Position}");
 
                             //AA 27 / BB 27
                             byte[] check = f.ReadBytes(0x2);
                             if (check[0] == 0xBB && check[1] == 0x27)
                             {
                                 MeshId = f.ReadInt16();
-                                Console.WriteLine($"MeshName8.BB: {name} Id: {MeshId} Value: {null} Pos:{f.BaseStream.Position}");
+                                Console.WriteLine($"MeshName8.BB: {obj.Name} Id: {MeshId} Value: {null} Pos:{f.BaseStream.Position}");
                             }
                             else if (check[0] == 0xAA && check[1] == 0x27)
                             {
@@ -2055,7 +1972,7 @@ namespace _1S2Obj
                                         break;
 
                                 }
-                                Console.WriteLine($"FloatTontroller.8: {name} Id: {MeshId} Value: {count} Pos:{f.BaseStream.Position}");
+                                Console.WriteLine($"FloatTontroller.8: {obj.Name} Id: {MeshId} Value: {count} Pos:{f.BaseStream.Position}");
                             }
 
 
@@ -2121,7 +2038,7 @@ namespace _1S2Obj
                         }
                         else
                         {
-                            Console.WriteLine($"wtf3Name: {name} Id: {id} Value: {null} Pos:{f.BaseStream.Position}");
+                            Console.WriteLine($"wtf3Name: {obj.Name} Id: {id} Value: {null} Pos:{f.BaseStream.Position}");
                         }
                     }
                 }
@@ -2164,7 +2081,7 @@ namespace _1S2Obj
                     }
                     else
                     {
-                        Console.WriteLine($"wtf4Name: {name} Id: {id} Value: {null} Pos:{f.BaseStream.Position}");
+                        Console.WriteLine($"wtf4Name: {obj.Name} Id: {id} Value: {null} Pos:{f.BaseStream.Position}");
                     }
                 }
                 //00 00 00 00 00
@@ -2545,11 +2462,9 @@ namespace _1S2Obj
             }
             return true;
         }
-        
-        public static PartObj ReadMesh(BinaryReader f)
+        public static PartObj StructurePRS(BinaryReader f)
         {
-            PartObj obj = new PartObj();
-            short id = f.ReadInt16();
+            var obj = new PartObj();
             obj.Name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
 
             f.ReadBytes(4); // child count
@@ -2562,6 +2477,13 @@ namespace _1S2Obj
             obj.Scale = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
             obj.Bbmin = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
             obj.Bbmax = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+
+            return obj;
+        }
+        public static PartObj ReadMesh(BinaryReader f)
+        {
+            short id = f.ReadInt16();
+            PartObj obj = StructurePRS(f);
             f.ReadBytes(0x23);
 
             f.ReadBoolean();
@@ -2996,7 +2918,7 @@ namespace _1S2Obj
             byte[] flag = f.ReadBytes(2);
             if (flag[0] == 0xAA && flag[1] == 0x27)
             {
-                f.ReadBytes(2); // 跳过2字节
+                id = f.ReadInt16();
 
                 List<float[]> vertices = new List<float[]>();
                 List<float[]> uvs = new List<float[]>();

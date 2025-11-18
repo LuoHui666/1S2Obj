@@ -1,4 +1,5 @@
-﻿using EditorCore.Common;
+﻿using EditorCore;
+using EditorCore.Common;
 using HelixToolkit.Wpf;
 using System;
 using System.Collections.Generic;
@@ -6,7 +7,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
-using System.Windows;
+using System.Windows.Forms;
 using Trv2Obj;
 
 namespace _1S2Obj
@@ -19,7 +20,7 @@ namespace _1S2Obj
         [STAThread]
         public static void Main(string[] args)
         {
-            Console.Title = "1S to Obj By LuoHui v1.3.6";
+            Console.Title = "1S to Obj By LuoHui v1.3.7";
             Console.OutputEncoding = Encoding.UTF8;
 
             //string[] other = { "Relement", "ReBillboard", "ReTriList", "ReTriStrip", "ReCamera", "ReParticleEmitter", "ReToonRigid", "ReToonSkinned" , "ReAura", "ReEnchant" };
@@ -41,8 +42,7 @@ namespace _1S2Obj
             }
             else
             {
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\sword_R02\track.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_C106\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\beatX\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\puffet3\model.1s";
@@ -57,16 +57,16 @@ namespace _1S2Obj
                 return;
             }
 
-            var partObj = Read1S(filepath, SavePath);
-            if (filepath.Contains("track.1s"))
-            {
-                partObj.Child.Add(Read1S(filepath.Replace(Path.GetFileNameWithoutExtension(filepath) + ".1s", "skydome.1s"), SavePath));
-            }
+            var partObj = Read1S(filepath);
 
             // 自己寫的wpf預覽
-            var app = new Application();
-            var window = new _1SEditor.MainWindow(partObj, filepath);
-            app.Run(window); // 进入 WPF 消息循环
+            //var app = new System.Windows.Application();
+            //var window = new _1SEditor.MainWindow(partObj, filepath);
+            //app.Run(window); // 进入 WPF 消息循环
+
+            // 使用 EditorCore 编辑器
+            //var firstForm = new EditorForm(args, partObj);
+            //Application.Run(firstForm); // 启动 Windows Forms 应用程序
 
             //打印樹
             //ObjPrinter.PrintObjTree(objs);
@@ -79,24 +79,16 @@ namespace _1S2Obj
             //Console.WriteLine("開始合併obj");
             string saveName = "1merge";
             MergeExportedObjs(SavePath, $"{SavePath}{saveName}.mtl", saveName, 1);
-
-            // 使用 EditorCore 编辑器
-            //var firstForm = new EditorForm(args, partObj);
-            //Application.Run(firstForm); // 启动 Windows Forms 应用程序
         }
         // 給dll用的
         public static PartObj Convert1SToObj(string filepath)
         {
             Console.OutputEncoding = Encoding.UTF8;
-            var partObj = Read1S(filepath,"");
-            if (filepath.Contains("track.1s"))
-            {
-                partObj.Child.Add(Read1S(filepath.Replace(Path.GetFileNameWithoutExtension(filepath) + ".1s", "skydome.1s"), ""));
-            }
+            var partObj = Read1S(filepath);
             return partObj;
         }
         
-        public static PartObj Read1S(string filepath, string SavePath)
+        public static PartObj Read1S(string filepath)
         {
             var partObj = new PartObj
             {
@@ -125,6 +117,11 @@ namespace _1S2Obj
                         }
                     }
                     partObj.Child = objs;
+                }
+
+                if (filepath.Contains("track.1s"))
+                {
+                    partObj.Child.Add(Read1S(filepath.Replace(Path.GetFileNameWithoutExtension(filepath) + ".1s", "skydome.1s")));
                 }
             }
             catch (Exception e)
@@ -792,16 +789,35 @@ namespace _1S2Obj
                                         var z = f.ReadSingle();
                                         Console.WriteLine($"PRSTontrollerUnknow:   {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} Pos: {f.BaseStream.Position}");
                                     }
-                                    f.ReadBytes(0x4);// 00 00 00 00
-                                    count = f.ReadInt32();
-                                    for (int i = 0; i < count; i++)
+                                    type = f.ReadInt32();// 0 / 3
+                                    switch (type)
                                     {
-                                        var frame = f.ReadInt32();
-                                        var x = f.ReadSingle();
-                                        var y = f.ReadSingle();
-                                        var z = f.ReadSingle();
-                                        //控制局部自旋角度（螺旋槳、輪子）
-                                        Console.WriteLine($"PRSTontrollerAngle:    {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} Pos: {f.BaseStream.Position}");
+                                        case 0:
+                                            count = f.ReadInt32();
+                                            for (int i = 0; i < count; i++)
+                                            {
+                                                var frame = f.ReadInt32();
+                                                var x = f.ReadSingle();
+                                                var y = f.ReadSingle();
+                                                var z = f.ReadSingle();
+                                                //控制局部自旋角度（螺旋槳、輪子）
+                                                Console.WriteLine($"PRSTontrollerAngle4.0: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} Pos: {f.BaseStream.Position}");
+                                            }
+                                            break;
+                                        case 3:
+                                            count = f.ReadInt32();
+                                            for (int i = 0; i < count; i++)
+                                            {
+                                                var frame = f.ReadInt32();
+                                                var x = f.ReadSingle();
+                                                //控制局部自旋角度（螺旋槳、輪子）
+                                                Console.WriteLine($"PRSTontrollerAngle4.3: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Pos: {f.BaseStream.Position}");
+                                            }
+
+                                            break;
+                                        default:
+                                            Console.WriteLine($"NEW CASE PRSTontrollerAngle??");
+                                            break;
                                     }
                                     break;
                                 }

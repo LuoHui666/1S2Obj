@@ -6,13 +6,13 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Windows;
 using Trv2Obj;
 
 namespace _1S2Obj
 {
     public class ImportKart
     {
-        public static List<PartObj> objs = new List<PartObj>();
         public static Dictionary<int, string> TextureList = new Dictionary<int, string>();
         public static Dictionary<int, (List<float[]> Vertices, List<float[]> Normals, List<float[]> Uvs, List<int[]> Indices)> ModelList= new Dictionary<int, (List<float[]>, List<float[]>, List<float[]>, List<int[]>)>();
         public static int id = 0;
@@ -33,7 +33,6 @@ namespace _1S2Obj
             //string[] test = { "GaugeContainer", "Container", "ReBoss", "ReLampFlare", "ReBalloon", "RePet2", "ReKart", "ReCharacter", "ToLucci", "ToMovableObject", "TrackContainer" };
             //PrintAdler32Results(test);
 
-
             string filepath = "",SavePath = "";
             if (args.Length > 0)
             {
@@ -42,12 +41,13 @@ namespace _1S2Obj
             }
             else
             {
-                // 默认测试文件路径
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\abyss_I03\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\sword_R02\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\beatX\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\puffet3\model.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\pet\pig1\model.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\booster\8main\booster.1s";
                 SavePath = @"C:\Users\Administrator\Desktop\1\";
             }
 
@@ -57,27 +57,20 @@ namespace _1S2Obj
                 return;
             }
 
-            Read1S(filepath, SavePath);
+            var partObj = Read1S(filepath, SavePath);
             if (filepath.Contains("track.1s"))
             {
-                Read1S(filepath.Replace(Path.GetFileNameWithoutExtension(filepath) + ".1s", "skydome.1s"), SavePath);
+                partObj.Child.Add(Read1S(filepath.Replace(Path.GetFileNameWithoutExtension(filepath) + ".1s", "skydome.1s"), SavePath));
             }
 
-            // 创建根 PartObj 整合所有子对象
-            var partObj = new PartObj
-            {
-                Name = "ObjByLuoHui",
-                Child = objs
-            };
-
             // 自己寫的wpf預覽
-            //var app = new Application();
-            //var window = new _1SEditor.MainWindow(partObj, filepath);
-            //app.Run(window); // 进入 WPF 消息循环
+            var app = new Application();
+            var window = new _1SEditor.MainWindow(partObj, filepath);
+            app.Run(window); // 进入 WPF 消息循环
 
             //打印樹
             //ObjPrinter.PrintObjTree(objs);
-            foreach (var obj in objs)
+            foreach (var obj in partObj.Child)
             {
                 OBJExporter.ExportEachChildObj(obj, SavePath, Path.GetFileNameWithoutExtension(filepath), filepath);
             }
@@ -91,31 +84,35 @@ namespace _1S2Obj
             //var firstForm = new EditorForm(args, partObj);
             //Application.Run(firstForm); // 启动 Windows Forms 应用程序
         }
-
+        // 給dll用的
         public static PartObj Convert1SToObj(string filepath)
         {
             Console.OutputEncoding = Encoding.UTF8;
-            var partObj = new PartObj
+            var partObj = Read1S(filepath,"");
+            if (filepath.Contains("track.1s"))
             {
-                Name = "ObjByLuoHui",
-                Child = objs
-            };
+                partObj.Child.Add(Read1S(filepath.Replace(Path.GetFileNameWithoutExtension(filepath) + ".1s", "skydome.1s"), ""));
+            }
             return partObj;
         }
         
-        public static void Read1S(string filepath, string SavePath)
+        public static PartObj Read1S(string filepath, string SavePath)
         {
+            var partObj = new PartObj
+            {
+                Name = "ObjByLuoHui"
+            };
             try
             {
                 if (!File.Exists(filepath))
                 {
                     Console.WriteLine($"File not found: {filepath}");
-                    return;
+                    return null;
                 }
                 using (FileStream fs = new FileStream(filepath, FileMode.Open, FileAccess.Read, FileShare.Read))
                 using (BinaryReader f = new BinaryReader(fs))
                 {
-                    //var ss = AA47Select(f);
+                    List<PartObj> objs = new List<PartObj>();
                     objs.Add(AA47Select(f));
 
                     if (f.BaseStream.Position < f.BaseStream.Length)
@@ -127,6 +124,7 @@ namespace _1S2Obj
                             objs.Add(AA47Select(f));
                         }
                     }
+                    partObj.Child = objs;
                 }
             }
             catch (Exception e)
@@ -134,6 +132,7 @@ namespace _1S2Obj
                 Console.WriteLine($"Read1S: {e}");
                 Console.WriteLine();
             }
+            return partObj;
 
         }
 
@@ -151,7 +150,7 @@ namespace _1S2Obj
                 Mainobj.Child.Add(AA47Select(f));
             }
             // AA 47 3C 03 07 0E Relement
-            else if(flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x3C && flag[3] == 0x03 && flag[4] == 0x07 && flag[5] == 0x0E)
+            else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x3C && flag[3] == 0x03 && flag[4] == 0x07 && flag[5] == 0x0E)
             {
                 Mainobj = ReadDummy(f);
             }
@@ -168,7 +167,7 @@ namespace _1S2Obj
             //AA 47 8E 03 40 11 ToMinimap
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x8E && flag[3] == 0x03 && flag[4] == 0x40 && flag[5] == 0x11) //ToMinimap
             {
-                var id = f.ReadInt16();
+                id = f.ReadInt16();
                 //00 00 00 00 00 00 C0 3C 44 FA 3F 1C 44 FD F0 3E 3E 00 01 00 00 00 01 00 00 04 00 00 00
                 //00 00 00 00 00 38 70 3B 44 07 5C 2F 44 38 F7 48 3E 00 01 00 00 00 01 00 00 04 00 00 00
                 //00 00 00 00 00 32 F6 BD 43 35 F7 72 44 89 ED 3D 3E 00 01 00 00 00 01 00 00 04 00 00 00
@@ -177,34 +176,31 @@ namespace _1S2Obj
                 //f.ReadBytes(0x1D);
                 f.ReadBytes(0x5);
 
-                var obj = new PartObj();
-                obj.Name = "xt_minimap";
+                Mainobj.Name = "xt_minimap";
                 //小地圖中心 偏移到遊戲地圖中心
                 var x = f.ReadSingle();
                 var y = f.ReadSingle();
                 var Scale = f.ReadSingle(); // 0.30000001192092896 / 0.2174481600522995 / 0.1448521763086319 可能是旋轉或者縮放
-                obj.Properties.Add("xt_minimap", $"{x}/{y}/{Scale}");
+                Mainobj.Properties.Add("xt_minimap", $"{x}/{y}/{Scale}");
+                Mainobj.Properties.Add("ID", id.ToString());
                 //00 01 00 00 00 01 00 00 04 00 00 00
                 f.ReadBytes(0xC);
-                //objs.Add(obj);
-
             }
             //AA 47 49 02 DE 07 ToRoad
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x49 && flag[3] == 0x02 && flag[4] == 0xDE && flag[5] == 0x07) //起點終點檢查點復活點 start / end / rail
             {
                 //Console.WriteLine($"track動畫 未開發解析: {flag[0]:X2} {flag[1]:X2} {flag[2]:X2} {flag[3]:X2} {flag[4]:X2} {flag[5]:X2} at position {f.BaseStream.Position - 6}");
                 //break;
-                var id = f.ReadInt16();
-                string name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //RoadObj01
+                //輸出起點復活點 obj
+                id = f.ReadInt16();
+                Mainobj.Name = (Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "")) + "_CheckPoint"; //RoadObj01
                 string TypeName = "";
-
 
                 f.ReadBoolean();
                 f.ReadBoolean();
                 var count1 = f.ReadInt32();
                 for (int j = 0; j < count1; j++)
                 {
-                    //輸出起點復活點 obj
                     var obj = new PartObj();
                     List<float[]> vertices = new List<float[]>();
                     List<int[]> faces = new List<int[]>();
@@ -254,7 +250,7 @@ namespace _1S2Obj
                         faces.Add(new int[] { 1, 2, 4, 3 });
                     }
 
-                    Console.WriteLine($"檢查點: {name} => \"{TypeName}\" 機關: \"{EventName}\" id: {id} Value: {count1} Pos: {f.BaseStream.Position}");
+                    Console.WriteLine($"檢查點: {obj.Name} => \"{TypeName}\" 機關: \"{EventName}\" id: {id} Value: {count1} Pos: {f.BaseStream.Position}");
                     var count3 = f.ReadInt32();
                     var TrackLinePoints = new List<float[]> { };
                     for (int m = 0; m < count3; m++)
@@ -284,12 +280,12 @@ namespace _1S2Obj
                         Console.WriteLine($"Track Line Point:{m}: x:{LineX} y:{LineY} z:{LineZ} Yaw:{yaw:F5}° Pitch:{pitch:F5}° Roll:{roll:F5}°");
                     }
                     //檢查點模型
-                    obj.Name = $"{name}_CheckPoint_{TypeName}";
+                    obj.Name = $"{Mainobj.Name}_{TypeName}";
                     if (EventName != "") obj.Name += $"_{EventName}";
                     obj.Vertices = vertices;
                     obj.Indices = faces;
                     obj.Properties.Add("TextureName", "elf_water06"); //手動選個材質方便看
-                    objs.Add(obj);
+                    Mainobj.Child.Add(obj);
 
                     //Track路線模型
                     PartObj lineObj = new PartObj();
@@ -297,9 +293,10 @@ namespace _1S2Obj
                     foreach (var p in TrackLinePoints)
                         lineObj.Vertices.Add(new float[] { p[0], p[1], p[2] });
 
-                    lineObj.Name = $"{name}_CheckPoint_{TypeName}_TrackLine";
+                    lineObj.Name = $"{Mainobj.Name}_{TypeName}_TrackLine";
                     if (EventName != "") lineObj.Name += $"_{EventName}";
-                    objs.Add(lineObj);
+                    Mainobj.Child.Add(lineObj);
+                    //objs.Properties.Add("ID", id.ToString());
                 }
 
             }
@@ -308,9 +305,9 @@ namespace _1S2Obj
             {
                 //Console.WriteLine($"ToDummy: {flag[0]:X2} {flag[1]:X2} {flag[2]:X2} {flag[3]:X2} {flag[4]:X2} {flag[5]:X2} at position {f.BaseStream.Position - 6}");
                 //break;
-                var id = f.ReadInt16();
-                string name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //start
-                var obj = new PartObj();
+                id = f.ReadInt16();
+                Mainobj.Properties.Add("ID", id.ToString());
+                Mainobj.Name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //start
 
                 if (f.ReadBoolean())
                 {
@@ -326,7 +323,7 @@ namespace _1S2Obj
                         //00 00 00 00 00 00 00 00 F9 FF FF 3F FE 3F E8 BA 00 00 00 00 FE 3F E8 3A F9 FF FF 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 21 EE 98 44 53 B6 32 44 62 95 49 42 00 00 80 3F 00 00 80 3F 00 00 80 3F
                         var node = ParseProperty(f);
                         Console.WriteLine("ToDummy: \r\n" + PrintPropertyTree(node));
-                        obj.Properties.Add("ToDummy", PrintPropertyTree(node));
+                        Mainobj.Properties.Add("ToDummy", PrintPropertyTree(node));
                     }
                 }
 
@@ -334,28 +331,50 @@ namespace _1S2Obj
                 //10 FC FF BF B6 96 B3 3C 00 00 00 00 B6 96 B3 BC 10 FC FF BF 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 2E D0 05 44 45 63 1F 44 CE 85 F9 41 00 00 80 3F 00 00 80 3F 00 00 80 3F
                 //0A B2 1C 3D 07 D0 7F BF 00 00 00 00 07 D0 7F 3F 0A B2 1C 3D 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 46 F3 94 44 D0 8C CF 44 D5 0A FA 41 00 00 80 3F 00 00 80 3F 00 00 80 3F
 
-                obj.Name = name;
                 Vector3 scaleX = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
                 Vector3 scaleY = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
                 Vector3 scaleZ = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
-                obj.ScaleBase = new Vector3[] { scaleX, scaleY, scaleZ };
-                obj.Coord = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
-                obj.Scale = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+                Mainobj.ScaleBase = new Vector3[] { scaleX, scaleY, scaleZ };
+                Mainobj.Coord = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+                Mainobj.Scale = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
 
                 //objs.Add(obj);
-                Console.WriteLine($"ToDummy: {obj.Name}");
-                Console.WriteLine($"Coordinates: X={obj.Coord[0]}, Y={obj.Coord[1]}, Z={obj.Coord[2]}");
-                Console.WriteLine($"Scales: X={obj.Scale[0]}, Y={obj.Scale[1]}, Z={obj.Scale[2]}");
+                Console.WriteLine($"ToDummy: {Mainobj.Name}");
+                Console.WriteLine($"Coordinates: X={Mainobj.Coord[0]}, Y={Mainobj.Coord[1]}, Z={Mainobj.Coord[2]}");
+                Console.WriteLine($"Scales: X={Mainobj.Scale[0]}, Y={Mainobj.Scale[1]}, Z={Mainobj.Scale[2]}");
                 Console.WriteLine();
 
+            }
+            //AA 47 00 03 F2 0C ReCamera
+            else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x00 && flag[3] == 0x03 && flag[4] == 0xF2 && flag[5] == 0x0C)
+            {
+                id = f.ReadInt16();
+                Mainobj = StructurePRS(f);
+                //00 00 00 00 00 EE E3 6C 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+                f.ReadBytes(0x21);
+                f.ReadBytes(0x4); //01 00 00 00
+                //00 00 00 00 00 00 00 00 00 00 03 00 34 42 00 00 00 80 3F 00 00 00 7A 44 00
+                //00 00 00 00 00 00 00 00 00 00 54 6A 8B 42 00 00 00 80 3F 00 00 00 7A 44 00
+                //f.ReadBytes(0x19);
+                var unknowf1 = f.ReadSingle();
+                f.ReadBoolean();
+                var unknowf2 = f.ReadSingle();
+                f.ReadBoolean();
+                var unknowf3 = f.ReadSingle();
+                f.ReadBoolean();
+                var unknowf4 = f.ReadSingle();
+                f.ReadBoolean();
+                var unknowf5 = f.ReadSingle();
+                f.ReadBoolean();
             }
             //AA 47 4C 04 53 19 TrackObject
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x4C && flag[3] == 0x04 && flag[4] == 0x53 && flag[5] == 0x19)
             {
                 //Console.WriteLine($"TrackObject: {flag[0]:X2} {flag[1]:X2} {flag[2]:X2} {flag[3]:X2} {flag[4]:X2} {flag[5]:X2} at position {f.BaseStream.Position - 6}");
                 //break;
-                var id = f.ReadInt16();
-                string name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //track
+                id = f.ReadInt16();
+                Mainobj.Properties.Add("ID", id.ToString());
+                Mainobj.Name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //track
 
                 if (f.ReadBoolean())
                 {
@@ -378,8 +397,9 @@ namespace _1S2Obj
             {
                 //Console.WriteLine($"ToItemCube: {flag[0]:X2} {flag[1]:X2} {flag[2]:X2} {flag[3]:X2} {flag[4]:X2} {flag[5]:X2} at position {f.BaseStream.Position - 6}");
                 //break;
-                var id = f.ReadInt16();
-                string name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //ic57
+                id = f.ReadInt16();
+                Mainobj.Properties.Add("ID", id.ToString());
+                Mainobj.Name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //ic57
                 var obj = new PartObj();
 
                 if (f.ReadBoolean())
@@ -399,7 +419,7 @@ namespace _1S2Obj
                     }
                 }
 
-                obj.Name = name;
+                obj.Name = Mainobj.Name;
                 Vector3 scaleX = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
                 Vector3 scaleY = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
                 Vector3 scaleZ = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
@@ -420,8 +440,9 @@ namespace _1S2Obj
             {
                 //Console.WriteLine($"ToMovableObject: {flag[0]:X2} {flag[1]:X2} {flag[2]:X2} {flag[3]:X2} {flag[4]:X2} {flag[5]:X2} at position {f.BaseStream.Position - 6}");
                 //break;
-                var id = f.ReadInt16();
-                string name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //mo_enemy11
+                id = f.ReadInt16();
+                Mainobj.Properties.Add("ID", id.ToString());
+                Mainobj.Name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //mo_enemy11
                 var obj = new PartObj();
 
                 if (f.ReadBoolean())
@@ -442,7 +463,7 @@ namespace _1S2Obj
                     }
                 }
 
-                obj.Name = name;
+                obj.Name = Mainobj.Name;
                 Vector3 scaleX = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
                 Vector3 scaleY = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
                 Vector3 scaleZ = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
@@ -460,11 +481,11 @@ namespace _1S2Obj
             //AA 47 90 04 F8 1C ToBlackPlane
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x90 && flag[3] == 0x04 && flag[4] == 0xF8 && flag[5] == 0x1C)
             {
-                Console.WriteLine($"ToBlackPlane: {flag[0]:X2} {flag[1]:X2} {flag[2]:X2} {flag[3]:X2} {flag[4]:X2} {flag[5]:X2} at position {f.BaseStream.Position - 6}");
+                //Console.WriteLine($"ToBlackPlane: {flag[0]:X2} {flag[1]:X2} {flag[2]:X2} {flag[3]:X2} {flag[4]:X2} {flag[5]:X2} at position {f.BaseStream.Position - 6}");
                 //break;
-                var id = f.ReadInt16();
-                string name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
-                var obj = new PartObj();
+                id = f.ReadInt16();
+                Mainobj.Properties.Add("ID", id.ToString());
+                Mainobj.Name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
 
                 if (f.ReadBoolean())
                 {
@@ -479,17 +500,16 @@ namespace _1S2Obj
                         id = f.ReadInt16();
                         var node = ParseProperty(f);
                         Console.WriteLine("ToBlackPlane: \r\n" + PrintPropertyTree(node));
-                        obj.Properties.Add("ToBlackPlane", PrintPropertyTree(node));
+                        Mainobj.Properties.Add("ToBlackPlane", PrintPropertyTree(node));
                     }
                 }
 
-                obj.Name = name;
                 Vector3 scaleX = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
                 Vector3 scaleY = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
                 Vector3 scaleZ = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
-                obj.ScaleBase = new Vector3[] { scaleX, scaleY, scaleZ };
-                obj.Coord = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
-                obj.Scale = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+                Mainobj.ScaleBase = new Vector3[] { scaleX, scaleY, scaleZ };
+                Mainobj.Coord = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+                Mainobj.Scale = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
 
                 f.ReadBoolean();
                 f.ReadBoolean();
@@ -497,9 +517,9 @@ namespace _1S2Obj
                 f.ReadBoolean();
 
                 //objs.Add(obj);
-                Console.WriteLine($"ToBlackPlane: {obj.Name}");
-                Console.WriteLine($"Coordinates: X={obj.Coord[0]}, Y={obj.Coord[1]}, Z={obj.Coord[2]}");
-                Console.WriteLine($"Scales: X={obj.Scale[0]}, Y={obj.Scale[1]}, Z={obj.Scale[2]}");
+                Console.WriteLine($"ToBlackPlane: {Mainobj.Name}");
+                Console.WriteLine($"Coordinates: X={Mainobj.Coord[0]}, Y={Mainobj.Coord[1]}, Z={Mainobj.Coord[2]}");
+                Console.WriteLine($"Scales: X={Mainobj.Scale[0]}, Y={Mainobj.Scale[1]}, Z={Mainobj.Scale[2]}");
                 Console.WriteLine();
 
             }
@@ -509,8 +529,8 @@ namespace _1S2Obj
                 Console.WriteLine($"ToLucci: {flag[0]:X2} {flag[1]:X2} {flag[2]:X2} {flag[3]:X2} {flag[4]:X2} {flag[5]:X2} at position {f.BaseStream.Position - 6}");
                 //break;
                 id = f.ReadInt16();
-                string name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //lc1110
-                var obj = new PartObj();
+                Mainobj.Properties.Add("ID", id.ToString());
+                Mainobj.Name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //lc1110
 
                 if (f.ReadBoolean())
                 {
@@ -525,24 +545,23 @@ namespace _1S2Obj
                         id = f.ReadInt16();
                         var node = ParseProperty(f);
                         Console.WriteLine("ToLucci: \r\n" + PrintPropertyTree(node));
-                        obj.Properties.Add("ToLucci", PrintPropertyTree(node));
+                        Mainobj.Properties.Add("ToLucci", PrintPropertyTree(node));
                     }
                 }
 
-                obj.Name = name;
                 Vector3 scaleX = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
                 Vector3 scaleY = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
                 Vector3 scaleZ = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
-                obj.ScaleBase = new Vector3[] { scaleX, scaleY, scaleZ };
-                obj.Coord = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
-                obj.Scale = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+                Mainobj.ScaleBase = new Vector3[] { scaleX, scaleY, scaleZ };
+                Mainobj.Coord = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+                Mainobj.Scale = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
 
                 int index = f.ReadInt32();
 
                 //objs.Add(obj);
-                Console.WriteLine($"ToLucci: {obj.Name} Index: {index}");
-                Console.WriteLine($"Coordinates: X={obj.Coord[0]}, Y={obj.Coord[1]}, Z={obj.Coord[2]}");
-                Console.WriteLine($"Scales: X={obj.Scale[0]}, Y={obj.Scale[1]}, Z={obj.Scale[2]}");
+                Console.WriteLine($"ToLucci: {Mainobj.Name} Index: {index}");
+                Console.WriteLine($"Coordinates: X={Mainobj.Coord[0]}, Y={Mainobj.Coord[1]}, Z={Mainobj.Coord[2]}");
+                Console.WriteLine($"Scales: X={Mainobj.Scale[0]}, Y={Mainobj.Scale[1]}, Z={Mainobj.Scale[2]}");
                 Console.WriteLine();
 
             }
@@ -572,40 +591,39 @@ namespace _1S2Obj
                 //Plane11
                 Console.WriteLine($"ReBillboard: {flag[0]:X2} {flag[1]:X2} {flag[2]:X2} {flag[3]:X2} {flag[4]:X2} {flag[5]:X2} at position {f.BaseStream.Position - 6}");
                 id = f.ReadInt16();
-                var obj = new PartObj();
-                obj = StructurePRS(f);
-                obj = Modelattr(f, obj);
+                Mainobj.Properties.Add("ID", id.ToString());
+                Mainobj = StructurePRS(f);
+                Mainobj = Modelattr(f, Mainobj);
                 int index = f.ReadInt32();
-                obj.Properties.Add("ReBillboardIndex", index.ToString());
-                objs.Add(obj);
+                Mainobj.Properties.Add("ReBillboardIndex", index.ToString());
 
             }
             //AA 47 44 04 6F 18 ReCharacter
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x44 && flag[3] == 0x04 && flag[4] == 0x6F && flag[5] == 0x18)
             {
                 id = f.ReadInt16();
+                Mainobj.Properties.Add("ID", id.ToString());
                 Mainobj = StructurePRS(f);
                 Mainobj = Modelattr(f,Mainobj,false);
                 Mainobj.Name = "ReCharacter";
-                return Mainobj;
             }
             //AA 47 49 02 8C 07 ReKart
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x49 && flag[3] == 0x02 && flag[4] == 0x8C && flag[5] == 0x07)
             {
                 id = f.ReadInt16();
+                Mainobj.Properties.Add("ID", id.ToString());
                 Mainobj = StructurePRS(f);
                 Mainobj = Modelattr(f, Mainobj, false);
                 Mainobj.Name = "ReKart";
-                return Mainobj;
             }
             //AA 47 12 02 6E 07 RePet2
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x12 && flag[3] == 0x02 && flag[4] == 0x6E && flag[5] == 0x07)
             {
                 id = f.ReadInt16();
+                Mainobj.Properties.Add("ID", id.ToString());
                 Mainobj = StructurePRS(f);
                 Mainobj = Modelattr(f, Mainobj, false);
                 Mainobj.Name = "RePet2";
-                return Mainobj;
             }
             else
             {
@@ -2052,8 +2070,6 @@ namespace _1S2Obj
                 Children = children
             };
         }
-
-        // 通用的模式匹配方法
         public static PartObj StructurePRS(BinaryReader f)
         {
             var obj = new PartObj();
@@ -2077,7 +2093,6 @@ namespace _1S2Obj
 
             return obj;
         }
-
         public static void MergeExportedObjs(string objFolder = ".", string outputMtl = "", string ansiName = "", int objCount = 1)
         {
             var objFiles = Directory.GetFiles(objFolder, "*.obj");
@@ -2319,6 +2334,7 @@ namespace _1S2Obj
 
             //Console.WriteLine($"[INFO] 合并完成！总共生成了 {actualObjCount} 个 .obj 文件，包含 {totalGroups} 个独立组");
         }
+        // 通用的模式匹配方法
         private static bool SeekToPattern(BinaryReader f, byte[][] patterns)
         {
             const int bufferSize = 1024;
@@ -2525,12 +2541,12 @@ namespace _1S2Obj
     {
         public static void PrintObjTree(List<PartObj> objs, int depth = 0)
         {
+            Console.WriteLine($"--------PrintTree--------");
             foreach (var obj in objs)
             {
                 PrintObj(obj, depth);
             }
         }
-
         private static void PrintObj(PartObj obj, int depth)
         {
             string indent = new string(' ', depth * 2);
@@ -2557,7 +2573,6 @@ namespace _1S2Obj
                 PrintObjTree(obj.Child, depth + 2); // 增加更多缩进以体现层级
             }
         }
-
         // List<float[]> → 如 Vertices, Uvs, Normals
         private static void PrintFloatArray2D(string name, List<float[]> array, int depth)
         {

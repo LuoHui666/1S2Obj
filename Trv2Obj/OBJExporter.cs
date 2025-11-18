@@ -241,11 +241,13 @@ namespace Trv2Obj
                         string themeName = Path.GetFileName(objDir).Split('_')[0]; //根據目錄獲得主題名字
                         string themeDir = Path.Combine(objDir, "..", "..", "theme", themeName, "texture"); //去自己主題尋找貼圖
                         string themeCommonDir = Path.Combine(objDir, "..", "..", "theme", "common", "texture"); //最後去theme\common\texture
+                        string themeDir2 = Path.Combine(objDir, "..", "..", "theme_", themeName, "texture"); //去自己主題尋找貼圖
+                        string themeCommonDir2 = Path.Combine(objDir, "..", "..", "theme_", "common", "texture"); //最後去theme\common\texture
                         string ad = Path.Combine(objDir, "..", "..", "zeta_"); //最終廣告牌貼圖
                         string stuff = Path.Combine(objDir, "..", "..", "stuff");//動畫模型的貼圖
                         string foundPath = null;
 
-                        foreach (var dir in new[] { objDir, themeDir , themeCommonDir, ad,stuff })
+                        foreach (var dir in new[] { objDir, themeDir, themeDir2, themeCommonDir, themeCommonDir2, ad, stuff })
                         {
                             if (!Directory.Exists(dir)) continue;
 

@@ -43,10 +43,10 @@ namespace _1S2Obj
             else
             {
                 // 默认测试文件路径
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\sword_R02\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\abyss_I03\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\track.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\beatX\model.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\puffet3\model.1s";
                 SavePath = @"C:\Users\Administrator\Desktop\1\";
             }
@@ -552,23 +552,19 @@ namespace _1S2Obj
                 Console.WriteLine($"ReToonRigid: {flag[0]:X2} {flag[1]:X2} {flag[2]:X2} {flag[3]:X2} {flag[4]:X2} {flag[5]:X2} at position {f.BaseStream.Position - 6}");
                 Mainobj = ReadMesh(f);
             }
-            // AA 47 23 05 33 23 ReToonSkinned
+            //AA 47 23 05 33 23 ReToonSkinned
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x23 && flag[3] == 0x05 && flag[4] == 0x33 && flag[5] == 0x23)
             {
                 Console.WriteLine($"ReToonSkinned: {flag[0]:X2} {flag[1]:X2} {flag[2]:X2} {flag[3]:X2} {flag[4]:X2} {flag[5]:X2} at position {f.BaseStream.Position - 6}");
-                Mainobj = ReadMesh(f);
-                //objs.Add(ReToonSkinned);
+                Mainobj = ReadMesh(f,true);
 
-                if (Mainobj.Name == "body")
+                // unknow
+                int count = f.ReadInt32();
+                for (int j = 0; j < count; j++)
                 {
-                    // unknow
-                    int count = f.ReadInt32();
-                    for (int j = 0; j < count; j++)
-                    {
-                        f.ReadBytes(0x64);
-                    }
-                    f.ReadBytes(1);
+                    f.ReadBytes(0x64);
                 }
+                f.ReadBytes(1);
             }
             //AA 47 42 04 9F 18 ReBillboard
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x42 && flag[3] == 0x04 && flag[4] == 0x9F && flag[5] == 0x18)
@@ -600,6 +596,15 @@ namespace _1S2Obj
                 Mainobj = StructurePRS(f);
                 Mainobj = Modelattr(f, Mainobj, false);
                 Mainobj.Name = "ReKart";
+                return Mainobj;
+            }
+            //AA 47 12 02 6E 07 RePet2
+            else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x12 && flag[3] == 0x02 && flag[4] == 0x6E && flag[5] == 0x07)
+            {
+                id = f.ReadInt16();
+                Mainobj = StructurePRS(f);
+                Mainobj = Modelattr(f, Mainobj, false);
+                Mainobj.Name = "RePet2";
                 return Mainobj;
             }
             else
@@ -1547,7 +1552,7 @@ namespace _1S2Obj
             }
             return obj;
         }
-        public static PartObj ReadMesh(BinaryReader f)
+        public static PartObj ReadMesh(BinaryReader f,bool isToonSkinned = false)
         {
             short id = f.ReadInt16();
             PartObj obj = StructurePRS(f);
@@ -1568,7 +1573,7 @@ namespace _1S2Obj
                 //Console.WriteLine($"vertices: {f.BaseStream.Position}");
                 int verticescount = f.ReadInt32();
 
-                if (obj.Name == "body") // Character body format
+                if (isToonSkinned) // Character body format
                 {
                     // Character body has different vertex structure - matches Python isbody=True
                     long vertexOffset = f.BaseStream.Position;

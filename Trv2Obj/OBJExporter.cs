@@ -110,15 +110,13 @@ namespace Trv2Obj
                 using (StreamWriter writer = new StreamWriter(objFile, false, Encoding.UTF8))
                 {
                     writer.WriteLine($"# OBJ for {obj.Name} By LuoHui");
+                    writer.WriteLine($"g {obj.Name}");
 
                     string objName = obj.Name;
                     if (Regex.IsMatch(obj.Name, @"[\uAC00-\uD7A3]"))
                     {
                         objName = BitConverter.ToString(MD5.Create().ComputeHash(Encoding.UTF8.GetBytes(obj.Name))).Replace("-", "");
                     }
-
-                    writer.WriteLine($"usemtl material_{objName}");
-                    writer.WriteLine($"g {obj.Name}");
 
                     //判斷是模型還是線
                     if (obj.Vertices.Count != 0 && obj.Indices.Count == 0)
@@ -143,6 +141,7 @@ namespace Trv2Obj
                     else
                     {
                         //是模型
+                        writer.WriteLine($"usemtl material_{objName}");
                         writer.WriteLine($"mtllib {Path.GetFileName(mtlFile)}");
                         // 写顶点
                         for (int i = 0; i < transformed.Length; i++)
@@ -215,141 +214,143 @@ namespace Trv2Obj
                     
                 }
 
-                // 简单 MTL 文件
-                using (StreamWriter mtlWriter = new StreamWriter(mtlFile, false, Encoding.UTF8))
+                // 写 MTL 文件
+                if (obj.Vertices.Count != 0 && !obj.Name.Contains("_TrackLine"))
                 {
-                    string objName = obj.Name;
-                    if (Regex.IsMatch(obj.Name, @"[\uAC00-\uD7A3]"))
+                    using (StreamWriter mtlWriter = new StreamWriter(mtlFile, false, Encoding.UTF8))
                     {
-                        objName = BitConverter.ToString(MD5.Create().ComputeHash(Encoding.UTF8.GetBytes(obj.Name))).Replace("-", "");
-                    }
-                    //mtlWriter.WriteLine($"# mtl for {obj.Name} By LuoHui");
-                    mtlWriter.WriteLine($"newmtl material_{objName}");
-                    //mtlWriter.WriteLine("Ns 30.0000");
-                    //mtlWriter.WriteLine("Ni 1.5000");
-                    //mtlWriter.WriteLine("d 1.0000");
-                    //mtlWriter.WriteLine("Tr 0.0000");
-                    //mtlWriter.WriteLine("Tf 1.0000 1.0000 1.0000");
-                    //mtlWriter.WriteLine("illum 2");
-                    //mtlWriter.WriteLine("Ka 0.5500 0.5500 0.5500");
-                    //mtlWriter.WriteLine("Kd 0.5500 0.5500 0.5500");
-                    //mtlWriter.WriteLine("Ks 0.0000 0.0000 0.0000");
-                    //mtlWriter.WriteLine("Ke 0.0000 0.0000 0.0000");
-                    if (obj.Properties.TryGetValue("TextureName", out var texName))
-                    {
-                        string objDir = Path.GetDirectoryName(filepath); //先從根目錄尋找貼圖
-                        string themeName = Path.GetFileName(objDir).Split('_')[0]; //根據目錄獲得主題名字
-                        string themeDir = Path.Combine(objDir, "..", "..", "theme", themeName, "texture"); //去自己主題尋找貼圖
-                        string themeCommonDir = Path.Combine(objDir, "..", "..", "theme", "common", "texture"); //最後去theme\common\texture
-                        string themeDir2 = Path.Combine(objDir, "..", "..", "theme_", themeName, "texture"); //去自己主題尋找貼圖
-                        string themeCommonDir2 = Path.Combine(objDir, "..", "..", "theme_", "common", "texture"); //最後去theme\common\texture
-                        string ad = Path.Combine(objDir, "..", "..", "zeta_"); //最終廣告牌貼圖
-                        string stuff = Path.Combine(objDir, "..", "..", "stuff");//動畫模型的貼圖
-                        string foundPath = null;
-
-                        foreach (var dir in new[] { objDir, themeDir, themeDir2, themeCommonDir, themeCommonDir2, ad, stuff })
+                        string objName = obj.Name;
+                        if (Regex.IsMatch(obj.Name, @"[\uAC00-\uD7A3]"))
                         {
-                            if (!Directory.Exists(dir)) continue;
+                            objName = BitConverter.ToString(MD5.Create().ComputeHash(Encoding.UTF8.GetBytes(obj.Name))).Replace("-", "");
+                        }
+                        mtlWriter.WriteLine($"# mtl for {obj.Name} By LuoHui");
+                        mtlWriter.WriteLine($"newmtl material_{objName}");
+                        //mtlWriter.WriteLine("Ns 30.0000");
+                        //mtlWriter.WriteLine("Ni 1.5000");
+                        //mtlWriter.WriteLine("d 1.0000");
+                        //mtlWriter.WriteLine("Tr 0.0000");
+                        //mtlWriter.WriteLine("Tf 1.0000 1.0000 1.0000");
+                        //mtlWriter.WriteLine("illum 2");
+                        //mtlWriter.WriteLine("Ka 0.5500 0.5500 0.5500");
+                        //mtlWriter.WriteLine("Kd 0.5500 0.5500 0.5500");
+                        //mtlWriter.WriteLine("Ks 0.0000 0.0000 0.0000");
+                        //mtlWriter.WriteLine("Ke 0.0000 0.0000 0.0000");
+                        if (obj.Properties.TryGetValue("TextureName", out var texName))
+                        {
+                            string objDir = Path.GetDirectoryName(filepath); //先從根目錄尋找貼圖
+                            string themeName = Path.GetFileName(objDir).Split('_')[0]; //根據目錄獲得主題名字
+                            string themeDir = Path.Combine(objDir, "..", "..", "theme", themeName, "texture"); //去自己主題尋找貼圖
+                            string themeCommonDir = Path.Combine(objDir, "..", "..", "theme", "common", "texture"); //最後去theme\common\texture
+                            string themeDir2 = Path.Combine(objDir, "..", "..", "theme_", themeName, "texture"); //去自己主題尋找貼圖
+                            string themeCommonDir2 = Path.Combine(objDir, "..", "..", "theme_", "common", "texture"); //最後去theme\common\texture
+                            string ad = Path.Combine(objDir, "..", "..", "zeta_"); //最終廣告牌貼圖
+                            string stuff = Path.Combine(objDir, "..", "..", "stuff");//動畫模型的貼圖
+                            string foundPath = null;
 
-                            bool isRecursive = (dir == stuff || dir == ad); // 只有 stuff、ad 遞迴搜尋
-                            foreach (var ext in new[] { ".tga", ".png", ".dds" })
+                            foreach (var dir in new[] { objDir, themeDir, themeDir2, themeCommonDir, themeCommonDir2, ad, stuff })
                             {
-                                if (isRecursive)
+                                if (!Directory.Exists(dir)) continue;
+
+                                bool isRecursive = (dir == stuff || dir == ad); // 只有 stuff、ad 遞迴搜尋
+                                foreach (var ext in new[] { ".tga", ".png", ".dds" })
                                 {
-                                    try
+                                    if (isRecursive)
                                     {
-                                        // 🔁 遞迴搜尋所有子資料夾
-                                        var matches = Directory.EnumerateFiles(dir, texName + ext, SearchOption.AllDirectories);
-                                        string match = matches.FirstOrDefault();
-                                        if (match != null)
+                                        try
                                         {
-                                            foundPath = match;
-                                            break;
+                                            // 🔁 遞迴搜尋所有子資料夾
+                                            var matches = Directory.EnumerateFiles(dir, texName + ext, SearchOption.AllDirectories);
+                                            string match = matches.FirstOrDefault();
+                                            if (match != null)
+                                            {
+                                                foundPath = match;
+                                                break;
+                                            }
+                                        }
+                                        catch
+                                        {
+                                            // 忽略沒有權限或損壞的資料夾
                                         }
                                     }
-                                    catch
+                                    else
                                     {
-                                        // 忽略沒有權限或損壞的資料夾
-                                    }
-                                }
-                                else
-                                {
-                                    // 🔹 僅搜尋當前資料夾
-                                    string testPath = Path.Combine(dir, texName + ext);
-                                    if (File.Exists(testPath))
-                                    {
-                                        foundPath = testPath;
-                                        break;
-                                    }
-                                }
-                            }
-
-                            if (foundPath != null) break;
-                        }
-
-                        if (foundPath == null)
-                        {
-                            // 通用貼圖: 遍歷所有主題資料夾尋找
-                            string themeRoot = Path.GetFullPath(Path.Combine(objDir, "..", "..", "theme"));
-                            if (Directory.Exists(themeRoot))
-                            {
-                                foreach (var themeSubDir in Directory.GetDirectories(themeRoot))
-                                {
-                                    string textureDir = Path.Combine(themeSubDir, "texture");
-                                    foreach (var ext in new[] { ".png", ".dds" })
-                                    {
-                                        string testPath = Path.Combine(textureDir, texName + ext);
+                                        // 🔹 僅搜尋當前資料夾
+                                        string testPath = Path.Combine(dir, texName + ext);
                                         if (File.Exists(testPath))
                                         {
                                             foundPath = testPath;
                                             break;
                                         }
                                     }
-                                    if (foundPath != null) break;
+                                }
+
+                                if (foundPath != null) break;
+                            }
+
+                            if (foundPath == null)
+                            {
+                                // 通用貼圖: 遍歷所有主題資料夾尋找
+                                string themeRoot = Path.GetFullPath(Path.Combine(objDir, "..", "..", "theme"));
+                                if (Directory.Exists(themeRoot))
+                                {
+                                    foreach (var themeSubDir in Directory.GetDirectories(themeRoot))
+                                    {
+                                        string textureDir = Path.Combine(themeSubDir, "texture");
+                                        foreach (var ext in new[] { ".png", ".dds" })
+                                        {
+                                            string testPath = Path.Combine(textureDir, texName + ext);
+                                            if (File.Exists(testPath))
+                                            {
+                                                foundPath = testPath;
+                                                break;
+                                            }
+                                        }
+                                        if (foundPath != null) break;
+                                    }
+                                }
+                            }
+
+                            if (foundPath != null)
+                            {
+                                //如果貼圖路徑有韓文
+                                if (Regex.IsMatch(foundPath, @"[\uAC00-\uD7A3]"))
+                                {
+                                    string NewName = BitConverter.ToString(MD5.Create().ComputeHash(Encoding.UTF8.GetBytes(foundPath))).Replace("-", "");
+                                    string FileName = Path.GetFileName(foundPath).Replace(Path.GetFileNameWithoutExtension(foundPath), NewName);
+                                    File.Copy(foundPath, $"{savePath}/{FileName}", true);
+                                    foundPath = $"{savePath}/{FileName}";
+                                }
+                                //mtlWriter.WriteLine($"map_Ka {foundPath}");
+                                mtlWriter.WriteLine($"map_Kd {foundPath}");
+                                //mtlWriter.WriteLine($"map_d {foundPath}");
+
+                            }
+                            else
+                            {
+                                //Console.WriteLine($"[警告] 貼圖 {texName} 不存在");
+                                //Console.WriteLine();
+                                if (!FileNotFoundList.Contains(texName)) FileNotFoundList.Add($"{obj.Name}:{texName}");
+                            }
+                        }
+                        else
+                        {
+                            //如果沒有TextureName
+                            if (Path.GetFileNameWithoutExtension(filepath) == "model")
+                            {
+                                if (obj.Name == "face")
+                                {
+                                    mtlWriter.WriteLine($"map_Kd {Path.GetDirectoryName(filepath)}\\f00_1.png");
+                                }
+                                else
+                                {
+                                    mtlWriter.WriteLine($"map_Kd {Path.GetDirectoryName(filepath)}\\1.png");
                                 }
                             }
                         }
 
-                        if (foundPath != null)
-                        {
-                            //如果貼圖路徑有韓文
-                            if (Regex.IsMatch(foundPath, @"[\uAC00-\uD7A3]"))
-                            {
-                                string NewName = BitConverter.ToString(MD5.Create().ComputeHash(Encoding.UTF8.GetBytes(foundPath))).Replace("-", "");
-                                string FileName = Path.GetFileName(foundPath).Replace(Path.GetFileNameWithoutExtension(foundPath), NewName);
-                                File.Copy(foundPath,$"{savePath}/{FileName}",true);
-                                foundPath = $"{savePath}/{FileName}";
-                            }
-                            //mtlWriter.WriteLine($"map_Ka {foundPath}");
-                            mtlWriter.WriteLine($"map_Kd {foundPath}");
-                            //mtlWriter.WriteLine($"map_d {foundPath}");
-
-                        }
-                        else
-                        {
-                            //Console.WriteLine($"[警告] 貼圖 {texName} 不存在");
-                            //Console.WriteLine();
-                            if (!FileNotFoundList.Contains(texName)) FileNotFoundList.Add($"{obj.Name}:{texName}");
-                        }
                     }
-                    else
-                    {
-                        //如果沒有TextureName
-                        if (Path.GetFileNameWithoutExtension(filepath) == "model")
-                        {
-                            if (obj.Name == "face")
-                            {
-                                mtlWriter.WriteLine($"map_Kd {Path.GetDirectoryName(filepath)}\\f00_1.png");
-                            }
-                            else
-                            {
-                                mtlWriter.WriteLine($"map_Kd {Path.GetDirectoryName(filepath)}\\1.png");
-                            }
-                        }
-                    }
-
                 }
-                //Console.WriteLine($"Exported OBJ: {objFile}");
             }
             // 递归导出子对象
             foreach (var child in obj.Child)

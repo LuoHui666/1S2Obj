@@ -39,6 +39,29 @@ namespace EditorCore.Common
                 a.X * b.Y - a.Y * b.X
             );
         }
+        // 計算長度的平方（避免開根號，高效）
+        public float LengthSquared()
+        {
+            return X * X + Y * Y + Z * Z;
+        }
+        // 靜態 Normalize 方法（與你現有代碼風格一致）
+        public static Vector3 Normalize(Vector3 v)
+        {
+            float len = v.Length();
+            if (len > 1e-8f)
+            {
+                return new Vector3(v.X / len, v.Y / len, v.Z / len);
+            }
+            else
+            {
+                return new Vector3(0, 0, 0); // 或可拋異常，但這裡返回零向量較安全
+            }
+        }
+        // 計算長度（模長）
+        public float Length()
+        {
+            return (float)Math.Sqrt(LengthSquared());
+        }
     }
     public class PropertyNode
     {

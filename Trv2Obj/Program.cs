@@ -44,8 +44,8 @@ namespace _1S2Obj
             {
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_R01\track_rvs.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\factory_I03\track.1s"; //bug
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_L03_02\track.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_L03_02\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\beatX\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\puffet3\model.1s";
@@ -272,18 +272,10 @@ namespace _1S2Obj
 
                         Vector3 bx = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
                         Vector3 by = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
-                        Vector3 bz = Vector3.Cross(bx, by);
-                        // 旋轉矩陣元素
-                        double r11 = bx.X, r12 = by.X, r13 = bz.X;
-                        double r21 = bx.Y, r22 = by.Y, r23 = bz.Y;
-                        double r31 = bx.Z, r32 = by.Z, r33 = bz.Z;
+                        Vector3 bz = Vector3.Cross(bx, by);   // Forward vector
+                        double yaw = Math.Atan2(bz.Y, bz.X) * 180.0 / Math.PI;
 
-                        // 提取 Euler 角 ZXY
-                        double yaw = Math.Atan2(r21, r11) * 180.0 / Math.PI;
-                        double pitch = Math.Asin(-r31) * 180.0 / Math.PI;
-                        double roll = Math.Atan2(r32, r33) * 180.0 / Math.PI;
-
-                        Console.WriteLine($"Track Line Point:{m}: x:{LineX} y:{LineY} z:{LineZ} Yaw:{yaw:F5}° Pitch:{pitch:F5}° Roll:{roll:F5}°");
+                        Console.WriteLine($"Track Line Point:{m}: x:{LineX} y:{LineY} z:{LineZ} Yaw:{yaw:F6}°");
                     }
                     //檢查點模型
                     obj.Name = $"{Mainobj.Name}_{TypeName}";

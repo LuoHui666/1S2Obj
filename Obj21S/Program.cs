@@ -367,293 +367,136 @@ namespace Obj21S
                                 bw.Write(Encoding.Unicode.GetBytes(text));
                                 bw.Write(false);
                                 bw.Write(false);
-
+                                
                                 //檢查點和trackline自動拼接
-                                // Step 1: 收集所有 _TrackLine 物件
-                                var sharedTrackLines = new Dictionary<string, List<Tuple<float, float, float>>>();
-                                foreach (var obj in objs)
+                                // ----------------------------------------------
+                                // ✔ 用 AutoSplitTrackLineByCheckpoints 来取代原逻辑
+                                // ----------------------------------------------
+
+                                var segments = AutoSplitTrackLineByCheckpoints(objs);
+
+                                // 寫入檢查點數量
+                                bw.Write((int)segments.Count);
+
+                                //-----------------------------------------------
+                                // ✔ 建立 objByName 方便查找 CheckObj 原始資料
+                                //-----------------------------------------------
+                                var objByName = objs.ToDictionary(m => m.Name, m => m);
+
+                                foreach (var seg in segments)
                                 {
-                                    if (!string.IsNullOrEmpty(obj.Name) &&
-                                        obj.Name.EndsWith("_TrackLine", StringComparison.OrdinalIgnoreCase))
+                                    var checkpoint = seg.CheckObj;
+
+                                    //------------------------------------------------------
+                                    // ① 檢查點名字（使用 seg.CheckName: start/1/2/.../end）
+                                    //------------------------------------------------------
+                                    text = seg.CheckName;
+                                    bw.Write((int)text.Length);
+                                    bw.Write(Encoding.Unicode.GetBytes(text));
+
+                                    //------------------------------------------------------
+                                    // ② 寫入檢查點模型頂點（原 CheckObj 的 Vertices）
+                                    //------------------------------------------------------
+                                    bw.Write((int)checkpoint.Vertices.Count);
+
+                                    foreach (var checkpointVer in checkpoint.Vertices)
                                     {
-                                        string baseName = obj.Name.Substring(0, obj.Name.Length - "_TrackLine".Length);
-                                        sharedTrackLines[baseName] = ExtractTrackPoints(obj);
-                                    }
-                                }
-
-                                // Step 2: 過濾 CheckPoint 主模型（排除 _TrackLine）
-                                var checkpointModels = new List<ObjModel>();
-                                foreach (var obj in objs)
-                                {
-                                    if (string.IsNullOrEmpty(obj.Name)) continue;
-                                    if (!obj.Name.Contains("CheckPoint")) continue;
-                                    if (obj.Name.EndsWith("_TrackLine", StringComparison.OrdinalIgnoreCase)) continue;
-                                    checkpointModels.Add(obj);
-                                }
-
-                                // 寫入檢查點總數
-                                bw.Write(checkpointModels.Count);
-
-                                // Step 3: 處理每個 CheckPoint
-                                foreach (var checkpoint in checkpointModels)
-                                {
-                                    // === 1. 寫入 ID（整個名稱，如 "RoadObj01_CheckPoint_end"）===
-                                    string checkpointId = checkpoint.Name.Split('_')[2];
-                                    bw.Write(checkpointId.Length);
-                                    bw.Write(Encoding.Unicode.GetBytes(checkpointId));
-
-                                    // === 2. 寫入模型頂點（按 f 1 2 4 3 順序）===
-                                    int vertexCount = checkpoint.Vertices.Count;
-                                    bw.Write(vertexCount);
-
-                                    if (vertexCount == 4)
-                                    {
-                                        // 自訂順序: 0, 1, 3, 2 （對應 f 1 2 4 3）
-                                        int[] order = { 0, 1, 3, 2 };
-                                        foreach (int idx in order)
-                                        {
-                                            var v = checkpoint.Vertices[idx];
-                                            bw.Write(v[0]);
-                                            bw.Write(v[1]);
-                                            bw.Write(v[2]);
-                                        }
-                                    }
-                                    else
-                                    {
-                                        // 非 4 點的情況：維持原順序
-                                        foreach (var v in checkpoint.Vertices)
-                                        {
-                                            bw.Write(v[0]);
-                                            bw.Write(v[1]);
-                                            bw.Write(v[2]);
-                                        }
+                                        bw.Write(checkpointVer[0]);
+                                        bw.Write(checkpointVer[1]);
+                                        bw.Write(checkpointVer[2]);
                                     }
 
-                                    // === 3. Magic bytes ===
-                                    byte[] magic = Str2Hex("02 00 00 00 00 00 01 00 03 00 00 00 03 00 02 00");
-                                    bw.Write(magic);
+                                    //------------------------------------------------------
+                                    // ③ 寫入你的未知 0x10 區塊
+                                    //------------------------------------------------------
+                                    bw.Write(Str2Hex("02 00 00 00 00 00 01 00 03 00 00 00 03 00 02 00"));
 
-                                    // === 4. Event 與 Mechanism（空）===
-                                    string eventText = "";
-                                    bw.Write(eventText.Length);
-                                    if (eventText.Length > 0)
-                                        bw.Write(Encoding.Unicode.GetBytes(eventText));
-                                    bw.Write(0); // mechanism count
+                                    //------------------------------------------------------
+                                    // ④ event（你目前留空）
+                                    //------------------------------------------------------
+                                    text = ""; // 保留你的格式
+                                    bw.Write((int)text.Length);
+                                    bw.Write(Encoding.Unicode.GetBytes(text));
 
-                                    // === 5. 找對應的共用 TrackLine ===
-                                    string baseName = GetBaseCheckpointName(checkpoint.Name);
-                                    if (!sharedTrackLines.TryGetValue(baseName, out var originalTrack) || originalTrack.Count < 2)
+                                    //機關數量（你原本寫0）
+                                    bw.Write((int)0);
+
+                                    //------------------------------------------------------
+                                    // ⑤ TrackLine 來源：用 seg.Points 替換原本讀自 TrackLine obj
+                                    //------------------------------------------------------
+
+                                    var trackPoints = new List<(float x, float y, float z)>();
+                                    foreach (var p in seg.Points)
+                                        trackPoints.Add((p[0], p[1], p[2]));
+
+                                    //------------------------------------------------------
+                                    // ⑥ 寫入 TrackLine 數量
+                                    //------------------------------------------------------
+                                    bw.Write(trackPoints.Count);
+
+                                    //------------------------------------------------------
+                                    // ✔ 方向計算（完全用你的原算法）
+                                    //------------------------------------------------------
+                                    Vector3 Normalize(Vector3 v)
                                     {
-                                        Console.WriteLine($"⚠️ TrackLine missing or too short for: {baseName} (from {checkpoint.Name})");
-                                        bw.Write(0);
-                                        continue;
+                                        float len = (float)Math.Sqrt(v.X * v.X + v.Y * v.Y + v.Z * v.Z);
+                                        if (len < 1e-9f) return new Vector3(0, 0, 0);
+                                        return new Vector3(v.X / len, v.Y / len, v.Z / len);
                                     }
 
-                                    // === 6. 擬合 CheckPoint 平面 ===
-                                    if (!TryFitPlaneFromVertices(checkpoint.Vertices, out Vector3 planePoint, out Vector3 planeNormal))
+                                    for (int i = 0; i < trackPoints.Count; i++)
                                     {
-                                        Console.WriteLine($"⚠️ Cannot fit plane from vertices of: {checkpoint.Name}");
-                                        bw.Write(0);
-                                        continue;
-                                    }
+                                        var (x, y, z) = trackPoints[i];
 
-                                    // === 7. 尋找第一個相交的 TrackLine 線段 ===
-                                    bool foundIntersection = false;
-                                    Vector3 intersection = new Vector3(0, 0, 0);
-                                    int insertIndex = -1;
-
-                                    for (int i = 0; i < originalTrack.Count - 1; i++)
-                                    {
-                                        var aT = originalTrack[i];
-                                        var bT = originalTrack[i + 1];
-                                        Vector3 a = new Vector3(aT.Item1, aT.Item2, aT.Item3);
-                                        Vector3 b = new Vector3(bT.Item1, bT.Item2, bT.Item3);
-
-                                        if (TryIntersectSegmentWithPlane(a, b, planePoint, planeNormal, out Vector3 hit))
-                                        {
-                                            intersection = hit;
-                                            insertIndex = i + 1;
-                                            foundIntersection = true;
-                                            break;
-                                        }
-                                    }
-
-                                    if (!foundIntersection)
-                                    {
-                                        Console.WriteLine($"⚠️ No intersection found for: {checkpoint.Name}");
-                                        bw.Write(0);
-                                        continue;
-                                    }
-
-                                    // === 8. 構建插入交點後的新 TrackLine ===
-                                    var enhancedTrack = new List<Tuple<float, float, float>>(originalTrack);
-                                    enhancedTrack.Insert(insertIndex, Tuple.Create(intersection.X, intersection.Y, intersection.Z));
-
-                                    // === 9. 取 2 個點：交點 + 後續第一個「不同」的點 ===
-                                    var localTrack = new List<Tuple<float, float, float>>();
-                                    localTrack.Add(enhancedTrack[insertIndex]); // 交點
-
-                                    Tuple<float, float, float> intersectionPt = enhancedTrack[insertIndex];
-                                    Tuple<float, float, float> nextPt = null;
-
-                                    for (int j = insertIndex + 1; j < enhancedTrack.Count; j++)
-                                    {
-                                        var candidate = enhancedTrack[j];
-                                        if (Math.Abs(candidate.Item1 - intersectionPt.Item1) > 1e-4f ||
-                                            Math.Abs(candidate.Item2 - intersectionPt.Item2) > 1e-4f ||
-                                            Math.Abs(candidate.Item3 - intersectionPt.Item3) > 1e-4f)
-                                        {
-                                            nextPt = candidate;
-                                            break;
-                                        }
-                                    }
-
-                                    if (nextPt == null)
-                                    {
-                                        for (int j = insertIndex - 1; j >= 0; j--)
-                                        {
-                                            var candidate = enhancedTrack[j];
-                                            if (Math.Abs(candidate.Item1 - intersectionPt.Item1) > 1e-4f ||
-                                                Math.Abs(candidate.Item2 - intersectionPt.Item2) > 1e-4f ||
-                                                Math.Abs(candidate.Item3 - intersectionPt.Item3) > 1e-4f)
-                                            {
-                                                nextPt = candidate;
-                                                break;
-                                            }
-                                        }
-                                    }
-
-                                    if (nextPt != null)
-                                    {
-                                        localTrack.Add(nextPt);
-                                    }
-                                    else
-                                    {
-                                        localTrack.Add(intersectionPt); // fallback
-                                    }
-
-                                    // === 10. 寫入這 2 個點（使用局部方向，基於已知索引）===
-                                    bw.Write(localTrack.Count); // 應為 2
-
-                                    int[] knownIndices = new int[localTrack.Count];
-                                    knownIndices[0] = insertIndex;
-
-                                    if (localTrack.Count > 1)
-                                    {
-                                        var targetPt = localTrack[1];
-                                        int nextIndex = -1;
-                                        for (int j = insertIndex + 1; j < enhancedTrack.Count; j++)
-                                        {
-                                            var candidate = enhancedTrack[j];
-                                            if (Math.Abs(candidate.Item1 - targetPt.Item1) <= 1e-5f &&
-                                                Math.Abs(candidate.Item2 - targetPt.Item2) <= 1e-5f &&
-                                                Math.Abs(candidate.Item3 - targetPt.Item3) <= 1e-5f)
-                                            {
-                                                nextIndex = j;
-                                                break;
-                                            }
-                                        }
-                                        if (nextIndex == -1)
-                                        {
-                                            for (int j = insertIndex - 1; j >= 0; j--)
-                                            {
-                                                var candidate = enhancedTrack[j];
-                                                if (Math.Abs(candidate.Item1 - targetPt.Item1) <= 1e-5f &&
-                                                    Math.Abs(candidate.Item2 - targetPt.Item2) <= 1e-5f &&
-                                                    Math.Abs(candidate.Item3 - targetPt.Item3) <= 1e-5f)
-                                                {
-                                                    nextIndex = j;
-                                                    break;
-                                                }
-                                            }
-                                        }
-                                        knownIndices[1] = nextIndex >= 0 ? nextIndex : insertIndex;
-                                    }
-
-                                    for (int i = 0; i < localTrack.Count; i++)
-                                    {
-                                        var pt = localTrack[i];
-                                        float x = pt.Item1;
-                                        float y = pt.Item2;
-                                        float z = pt.Item3;
+                                        //---------------------------------------------------
+                                        // 寫入座標
+                                        //---------------------------------------------------
                                         bw.Write(x);
                                         bw.Write(y);
                                         bw.Write(z);
 
+                                        //---------------------------------------------------
+                                        // forward 計算（XYZ方向）
+                                        //---------------------------------------------------
                                         Vector3 forward;
-                                        int idx = knownIndices[i];
-
-                                        if (idx >= 0 && idx < enhancedTrack.Count - 1)
+                                        if (i < trackPoints.Count - 1)
                                         {
-                                            var next = enhancedTrack[idx + 1];
-                                            forward = new Vector3(next.Item1 - x, next.Item2 - y, 0);
-                                        }
-                                        else if (idx > 0)
-                                        {
-                                            var prev = enhancedTrack[idx - 1];
-                                            forward = new Vector3(x - prev.Item1, y - prev.Item2, 0);
+                                            var next = trackPoints[i + 1];
+                                            forward = new Vector3(next.x - x, next.y - y, 0);
                                         }
                                         else
                                         {
-                                            if (localTrack.Count > 1)
-                                            {
-                                                var other = localTrack[1 - i];
-                                                forward = new Vector3(other.Item1 - x, other.Item2 - y, 0);
-                                            }
-                                            else
-                                            {
-                                                forward = new Vector3(1, 0, 0);
-                                            }
+                                            var prev = trackPoints[i - 1];
+                                            forward = new Vector3(x - prev.x, y - prev.y, 0);
                                         }
+                                        forward = Normalize(forward);
 
-                                        // 避免除零並標準化
-                                        float lenSq = forward.X * forward.X + forward.Y * forward.Y + forward.Z * forward.Z;
-                                        if (lenSq < 1e-8f)
-                                        {
-                                            forward = new Vector3(1, 0, 0);
-                                        }
-                                        else
-                                        {
-                                            float invLen = 1.0f / (float)Math.Sqrt(lenSq);
-                                            forward = new Vector3(forward.X * invLen, forward.Y * invLen, forward.Z * invLen);
-                                        }
+                                        // 旋轉 -90°（你的原規則）
+                                        Vector3 rotatedForward = new Vector3(forward.Y, -forward.X, 0);
 
-                                        // 計算 right / up（Z-up）
-                                        Vector3 upVec = new Vector3(0, 0, 1);
-                                        Vector3 right = Vector3.Cross(upVec, forward);
-                                        // Normalize right
-                                        lenSq = right.X * right.X + right.Y * right.Y + right.Z * right.Z;
-                                        if (lenSq > 1e-8f)
-                                        {
-                                            float inv = 1.0f / (float)Math.Sqrt(lenSq);
-                                            right = new Vector3(right.X * inv, right.Y * inv, right.Z * inv);
-                                        }
-                                        else
-                                        {
-                                            right = new Vector3(1, 0, 0);
-                                        }
+                                        // Up = Z
+                                        Vector3 up = new Vector3(0, 0, 1);
 
-                                        Vector3 actualUp = Vector3.Cross(forward, right);
-                                        lenSq = actualUp.X * actualUp.X + actualUp.Y * actualUp.Y + actualUp.Z * actualUp.Z;
-                                        if (lenSq > 1e-8f)
-                                        {
-                                            float inv = 1.0f / (float)Math.Sqrt(lenSq);
-                                            actualUp = new Vector3(actualUp.X * inv, actualUp.Y * inv, actualUp.Z * inv);
-                                        }
-                                        else
-                                        {
-                                            actualUp = new Vector3(0, 0, 1);
-                                        }
+                                        // Right = Up × Forward
+                                        Vector3 right = Vector3.Cross(up, rotatedForward);
+                                        right = Normalize(right);
 
-                                        bw.Write(right.X);
-                                        bw.Write(right.Y);
-                                        bw.Write(right.Z);
-                                        bw.Write(actualUp.X);
-                                        bw.Write(actualUp.Y);
-                                        bw.Write(actualUp.Z);
+                                        // Recompute Up = Forward × Right
+                                        Vector3 actualUp = Vector3.Cross(rotatedForward, right);
+                                        actualUp = Normalize(actualUp);
 
-                                        double yaw = Math.Atan2(forward.Y, forward.X) * 180.0 / Math.PI;
-                                        Console.WriteLine($"{checkpointId,-6} =>{i,-2} x:{x,-8:F4} y:{y,-8:F4} z:{z,-8:F5} Yaw:{yaw:F6}°");
+                                        //---------------------------------------------------
+                                        // bx / by 寫入（你的原格式）
+                                        //---------------------------------------------------
+                                        bw.Write(right.X); bw.Write(right.Y); bw.Write(right.Z);
+                                        bw.Write(actualUp.X); bw.Write(actualUp.Y); bw.Write(actualUp.Z);
+
+                                        //---------------------------------------------------
+                                        // 計算 yaw（Pitch/Roll 你未寫入，不動）
+                                        //---------------------------------------------------
+                                        double yaw = Math.Atan2(rotatedForward.Y, rotatedForward.X) * 180.0 / Math.PI;
+
+                                        Console.WriteLine($"{seg.CheckName,-8} Point:{i,-3}: x:{x,-9} y:{y,-9} z:{z,-9} Yaw:{yaw:F2}°");
                                     }
                                 }
                             }
@@ -897,111 +740,99 @@ namespace Obj21S
             .Select(b => Convert.ToByte(b, 16))                 // 每個轉成byte
             .ToArray();
         }
-        private static List<Tuple<float, float, float>> ExtractTrackPoints(ObjModel obj)
+        public class TrackSegment
         {
-            var rawPoints = new List<Tuple<float, float, float>>();
-            if (obj.Lines == null) return rawPoints;
+            public string CheckName;        // start, 1, 2, end
+            public ObjModel CheckObj;       // 对应的检查点模型（用于读取 id / value）
+            public int TrackStartIndex;     // TrackLine 切割起点
+            public int TrackEndIndex;       // TrackLine 切割终点
+            public List<float[]> Points;    // TrackLine 点列表
+        }
 
-            foreach (int[] line in obj.Lines)
+        public static List<TrackSegment> AutoSplitTrackLineByCheckpoints(List<ObjModel> objs)
+        {
+            var track = objs.FirstOrDefault(o => o.Lines.Count > 0);
+            if (track == null) return null;
+
+            var tlPoints = track.Vertices;
+
+            var cps = objs.Where(o => o.Name.Contains("CheckPoint")).ToList();
+            if (cps.Count == 0) return null;
+
+            var cpInfo = new List<(ObjModel cp, float[] pos, int nearestIndex)>();
+
+            // 计算每个CP中心 + TrackLine最近点
+            foreach (var cp in cps)
             {
-                if (line == null) continue;
-                foreach (int idx in line)
+                float[] center = new float[3];
+                foreach (var v in cp.Vertices)
                 {
-                    if (idx >= 0 && idx < obj.Vertices.Count)
+                    center[0] += v[0];
+                    center[1] += v[1];
+                    center[2] += v[2];
+                }
+                center[0] /= cp.Vertices.Count;
+                center[1] /= cp.Vertices.Count;
+                center[2] /= cp.Vertices.Count;
+
+                int nearest = 0;
+                float minDist = float.MaxValue;
+
+                for (int i = 0; i < tlPoints.Count; ++i)
+                {
+                    var t = tlPoints[i];
+                    float dx = t[0] - center[0];
+                    float dy = t[1] - center[1];
+                    float dz = t[2] - center[2];
+                    float dist = dx * dx + dy * dy + dz * dz;
+
+                    if (dist < minDist)
                     {
-                        float[] v = obj.Vertices[idx];
-                        rawPoints.Add(Tuple.Create(v[0], v[1], v[2]));
+                        minDist = dist;
+                        nearest = i;
                     }
                 }
+
+                cpInfo.Add((cp, center, nearest));
             }
 
-            // 移除連續重複點
-            var cleaned = new List<Tuple<float, float, float>>();
-            for (int i = 0; i < rawPoints.Count; i++)
+            // 按所在 trackline index 排序
+            cpInfo = cpInfo.OrderBy(c => c.nearestIndex).ToList();
+
+            var results = new List<TrackSegment>();
+
+            int validCount = 0; // 用于分配检查点数字编号
+
+            for (int i = 0; i < cpInfo.Count; i++)
             {
-                if (i == 0 ||
-                    Math.Abs(rawPoints[i].Item1 - rawPoints[i - 1].Item1) > 1e-4f ||
-                    Math.Abs(rawPoints[i].Item2 - rawPoints[i - 1].Item2) > 1e-4f ||
-                    Math.Abs(rawPoints[i].Item3 - rawPoints[i - 1].Item3) > 1e-4f)
+                int startIndex = cpInfo[i].nearestIndex;
+                int endIndex = (i == cpInfo.Count - 1 ? tlPoints.Count - 1 : cpInfo[i + 1].nearestIndex);
+
+                // 必须至少包含 2 点，否则跳过
+                if (endIndex - startIndex < 1)
+                    continue;
+
+                // 生成名称
+                string checkName =
+                    (validCount == 0 ? "start" :
+                    (i == cpInfo.Count - 1 ? "end" : validCount.ToString()));
+
+                // 添加结果
+                var segment = new TrackSegment
                 {
-                    cleaned.Add(rawPoints[i]);
-                }
+                    CheckName = checkName,
+                    CheckObj = cpInfo[i].cp,
+                    TrackStartIndex = startIndex,
+                    TrackEndIndex = endIndex,
+                    Points = tlPoints.GetRange(startIndex, endIndex - startIndex + 1)
+                };
+
+                results.Add(segment);
+                validCount++;
             }
 
-            return cleaned.Count > 0 ? cleaned : new List<Tuple<float, float, float>> { rawPoints[0] };
+            return results;
         }
 
-        private static string GetBaseCheckpointName(string name)
-        {
-            // 移除 _event_xxx, _trigger_xxx 等後綴
-            int eventPos = name.IndexOf("_event_");
-            if (eventPos > 0)
-                name = name.Substring(0, eventPos);
-
-            int lastUnderscore = name.LastIndexOf('_');
-            if (lastUnderscore <= 0) return name;
-            string suffix = name.Substring(lastUnderscore + 1);
-            if (System.Text.RegularExpressions.Regex.IsMatch(suffix, @"^[0-9A-Za-z]+$"))
-            {
-                return name.Substring(0, lastUnderscore);
-            }
-            return name;
-        }
-
-        private static bool TryFitPlaneFromVertices(List<float[]> vertices, out Vector3 pointOnPlane, out Vector3 normal)
-        {
-            pointOnPlane = new Vector3(0, 0, 0);
-            normal = new Vector3(0, 0, 0);
-
-            if (vertices == null || vertices.Count < 3)
-                return false;
-
-            Vector3 p0 = new Vector3(vertices[0]);
-            Vector3 p1 = new Vector3(vertices[1]);
-            Vector3 p2 = new Vector3(vertices[2]);
-
-            Vector3 edge1 = new Vector3(p1.X - p0.X, p1.Y - p0.Y, p1.Z - p0.Z);
-            Vector3 edge2 = new Vector3(p2.X - p0.X, p2.Y - p0.Y, p2.Z - p0.Z);
-
-            normal = Vector3.Cross(edge1, edge2);
-            float len = (float)Math.Sqrt(normal.X * normal.X + normal.Y * normal.Y + normal.Z * normal.Z);
-            if (len < 1e-6f)
-                return false;
-
-            normal = new Vector3(normal.X / len, normal.Y / len, normal.Z / len);
-            pointOnPlane = p0;
-            return true;
-        }
-
-        private static bool TryIntersectSegmentWithPlane(Vector3 a, Vector3 b, Vector3 planePoint, Vector3 planeNormal, out Vector3 intersection)
-        {
-            intersection = new Vector3(0, 0, 0);
-            Vector3 ab = new Vector3(b.X - a.X, b.Y - a.Y, b.Z - a.Z);
-            float denom = planeNormal.X * ab.X + planeNormal.Y * ab.Y + planeNormal.Z * ab.Z;
-
-            if (Math.Abs(denom) < 1e-6f)
-                return false;
-
-            Vector3 ap = new Vector3(planePoint.X - a.X, planePoint.Y - a.Y, planePoint.Z - a.Z);
-            float t = (planeNormal.X * ap.X + planeNormal.Y * ap.Y + planeNormal.Z * ap.Z) / denom;
-
-            if (t >= 0 && t <= 1)
-            {
-                intersection = new Vector3(
-                    a.X + ab.X * t,
-                    a.Y + ab.Y * t,
-                    a.Z + ab.Z * t
-                );
-                return true;
-            }
-            return false;
-        }
-
-        private static Vector3 Normalize(Vector3 v)
-        {
-            float len = (float)Math.Sqrt(v.X * v.X + v.Y * v.Y + v.Z * v.Z);
-            if (len < 1e-9f) return new Vector3(0, 0, 0);
-            return new Vector3(v.X / len, v.Y / len, v.Z / len);
-        }
     }
 }

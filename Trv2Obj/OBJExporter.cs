@@ -248,12 +248,12 @@ namespace Trv2Obj
                             string stuff = Path.Combine(objDir, "..", "..", "stuff");//動畫模型的貼圖
                             string foundPath = null;
 
-                            foreach (var dir in new[] { objDir, themeDir, themeDir2, themeCommonDir, themeCommonDir2, ad, stuff })
+                            foreach (var dir in new[] { objDir, themeDir2, themeCommonDir2, themeDir,  themeCommonDir, ad, stuff })
                             {
                                 if (!Directory.Exists(dir)) continue;
 
                                 bool isRecursive = (dir == stuff || dir == ad); // 只有 stuff、ad 遞迴搜尋
-                                foreach (var ext in new[] { ".tga", ".png", ".dds" })
+                                foreach (var ext in new[] {  ".png", ".dds", ".tga" })
                                 {
                                     if (isRecursive)
                                     {
@@ -268,9 +268,9 @@ namespace Trv2Obj
                                                 break;
                                             }
                                         }
-                                        catch
+                                        catch(Exception e)
                                         {
-                                            // 忽略沒有權限或損壞的資料夾
+                                            Console.WriteLine($"ERROR(Texture): {e.Message}");
                                         }
                                     }
                                     else

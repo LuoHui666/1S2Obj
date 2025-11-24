@@ -199,7 +199,7 @@
             // ddmAdd
             // 
             this.ddmAdd.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
-            this.ddmAdd.Image = ((System.Drawing.Image)(resources.GetObject("ddmAdd.Image")));
+            //this.ddmAdd.Image = ((System.Drawing.Image)(resources.GetObject("ddmAdd.Image")));
             this.ddmAdd.ImageTransparentColor = System.Drawing.Color.Magenta;
             this.ddmAdd.Name = "ddmAdd";
             this.ddmAdd.Size = new System.Drawing.Size(44, 24);
@@ -209,7 +209,7 @@
             // btnDelete
             // 
             this.btnDelete.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
-            this.btnDelete.Image = ((System.Drawing.Image)(resources.GetObject("btnDelete.Image")));
+            //this.btnDelete.Image = ((System.Drawing.Image)(resources.GetObject("btnDelete.Image")));
             this.btnDelete.ImageTransparentColor = System.Drawing.Color.Magenta;
             this.btnDelete.Name = "btnDelete";
             this.btnDelete.Size = new System.Drawing.Size(61, 24);
@@ -225,7 +225,7 @@
             // 
             this.btnCopy.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
             this.btnCopy.Enabled = false;
-            this.btnCopy.Image = ((System.Drawing.Image)(resources.GetObject("btnCopy.Image")));
+            //this.btnCopy.Image = ((System.Drawing.Image)(resources.GetObject("btnCopy.Image")));
             this.btnCopy.ImageTransparentColor = System.Drawing.Color.Magenta;
             this.btnCopy.Name = "btnCopy";
             this.btnCopy.Size = new System.Drawing.Size(51, 24);
@@ -235,7 +235,7 @@
             // btnPaste
             // 
             this.btnPaste.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
-            this.btnPaste.Image = ((System.Drawing.Image)(resources.GetObject("btnPaste.Image")));
+            //this.btnPaste.Image = ((System.Drawing.Image)(resources.GetObject("btnPaste.Image")));
             this.btnPaste.ImageTransparentColor = System.Drawing.Color.Magenta;
             this.btnPaste.Name = "btnPaste";
             this.btnPaste.Size = new System.Drawing.Size(52, 24);
@@ -245,7 +245,7 @@
             // btnDuplicate
             // 
             this.btnDuplicate.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
-            this.btnDuplicate.Image = ((System.Drawing.Image)(resources.GetObject("btnDuplicate.Image")));
+            //this.btnDuplicate.Image = ((System.Drawing.Image)(resources.GetObject("btnDuplicate.Image")));
             this.btnDuplicate.ImageTransparentColor = System.Drawing.Color.Magenta;
             this.btnDuplicate.Name = "btnDuplicate";
             this.btnDuplicate.Size = new System.Drawing.Size(82, 24);
@@ -261,7 +261,7 @@
             // btnHideSelected
             // 
             this.btnHideSelected.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
-            this.btnHideSelected.Image = ((System.Drawing.Image)(resources.GetObject("btnHideSelected.Image")));
+            //this.btnHideSelected.Image = ((System.Drawing.Image)(resources.GetObject("btnHideSelected.Image")));
             this.btnHideSelected.ImageTransparentColor = System.Drawing.Color.Magenta;
             this.btnHideSelected.Name = "btnHideSelected";
             this.btnHideSelected.Size = new System.Drawing.Size(116, 24);
@@ -271,7 +271,7 @@
             // btnShowSelected
             // 
             this.btnShowSelected.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
-            this.btnShowSelected.Image = ((System.Drawing.Image)(resources.GetObject("btnShowSelected.Image")));
+            //this.btnShowSelected.Image = ((System.Drawing.Image)(resources.GetObject("btnShowSelected.Image")));
             this.btnShowSelected.ImageTransparentColor = System.Drawing.Color.Magenta;
             this.btnShowSelected.Name = "btnShowSelected";
             this.btnShowSelected.Size = new System.Drawing.Size(121, 24);
@@ -281,7 +281,7 @@
             // btnShowAll
             // 
             this.btnShowAll.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
-            this.btnShowAll.Image = ((System.Drawing.Image)(resources.GetObject("btnShowAll.Image")));
+            //this.btnShowAll.Image = ((System.Drawing.Image)(resources.GetObject("btnShowAll.Image")));
             this.btnShowAll.ImageTransparentColor = System.Drawing.Color.Magenta;
             this.btnShowAll.Name = "btnShowAll";
             this.btnShowAll.Size = new System.Drawing.Size(76, 24);

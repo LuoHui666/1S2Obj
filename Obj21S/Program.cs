@@ -372,7 +372,6 @@ namespace Obj21S
                                 // ----------------------------------------------
                                 // ✔ 用 AutoSplitTrackLineByCheckpoints 来取代原逻辑
                                 // ----------------------------------------------
-
                                 var segments = AutoSplitTrackLineByCheckpoints(objs);
 
                                 // 寫入檢查點數量
@@ -594,7 +593,7 @@ namespace Obj21S
                                                             { "name", "RoadObj01" },
                                                             { "start", "start" },
                                                             { "end", "end02" },
-                                                            { "final", "end" }
+                                                            { "final", "end" },
                                                         },
                                                         Children = new List<PropertyNode>()
                                                     }
@@ -751,8 +750,12 @@ namespace Obj21S
 
         public static List<TrackSegment> AutoSplitTrackLineByCheckpoints(List<ObjModel> objs)
         {
-            var track = objs.FirstOrDefault(o => o.Lines.Count > 0);
-            if (track == null) return null;
+            var track = objs.FirstOrDefault(o => o.Name.Contains("CheckPoint_trackline"));
+            if (track == null)
+            {
+                Console.WriteLine($"Obj not found: CheckPoint_trackline");
+                return null;
+            }
 
             var tlPoints = track.Vertices;
 

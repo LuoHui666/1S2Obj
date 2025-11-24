@@ -42,9 +42,10 @@ namespace _1S2Obj
             }
             else
             {
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\factory_I03\track.1s"; //bug
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\china_R12\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\factory_I03\track.1s"; //bug
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\beatX\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\puffet3\model.1s";
@@ -115,7 +116,8 @@ namespace _1S2Obj
                         for (int i = 0; i < 功能區數量; i++)
                         {
                             Console.WriteLine($"功能區 {i+1}/{功能區數量}");
-                            objs.Add(AA47Select(f));
+                            var 功能對象 = AA47Select(f);
+                            objs.Add(功能對象);
                         }
                     }
                     partObj.Child = objs;
@@ -139,8 +141,17 @@ namespace _1S2Obj
         {
             var Mainobj = new PartObj();
             byte[] flag = f.ReadBytes(6);
+
+            if (flag[2] == 0x00 && flag[3] == 0x00 && flag[4] == 0xAA && flag[5] == 0x47)
+            {
+                //01 00 00 00 AA 47 未知多餘int案例
+                Console.WriteLine($"Track未知对象类型: {flag[0]:X2} {flag[1]:X2} {flag[2]:X2} {flag[3]:X2} {flag[4]:X2} {flag[5]:X2} at position {f.BaseStream.Position - 6}");
+                f.BaseStream.Seek(-0x2,SeekOrigin.Current);
+                flag = f.ReadBytes(6);
+            }
+
             // AA 47 98 05 F9 28 TrackContainer
-            if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x98 && flag[3] == 0x05 && flag[4] == 0xF9 && flag[5] == 0x28)
+            if(flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x98 && flag[3] == 0x05 && flag[4] == 0xF9 && flag[5] == 0x28)
             {
                 Console.WriteLine($"TrackContainer: {f.BaseStream.Position}");
                 id = f.ReadInt16();
@@ -512,7 +523,7 @@ namespace _1S2Obj
                 Console.WriteLine();
 
             }
-            //AA 47 B3 02 8E 0A  ToLucci
+            //AA 47 B3 02 8E 0A ToLucci
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xB3 && flag[3] == 0x02 && flag[4] == 0x8E && flag[5] == 0x0A)
             {
                 Console.WriteLine($"ToLucci: {f.BaseStream.Position}");
@@ -631,7 +642,7 @@ namespace _1S2Obj
             id = f.ReadInt16();
             var IsGroup = true;
             obj = StructurePRS(f);
-            //天空特殊設置
+            //天空特殊設置  有一些又不用改 神經
             if (obj.Name.Contains("skydome") && obj.Child.Count == 1 && obj.Child[0].Name == "")
             {
                 IsGroup = false;

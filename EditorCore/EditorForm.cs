@@ -1,23 +1,199 @@
-﻿using ModelViewer;
+﻿using EditorCore.Common;
+using EditorCore.EditorFroms;
+using EditorCore.Interfaces;
+using EditorCoreCommon;
+using HelixToolkit.Wpf;
+using ModelViewer;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
+using System.Diagnostics;
 using System.Drawing;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Windows.Forms;
 using System.Windows.Input;
 using System.Windows.Media.Media3D;
-using EditorCore.EditorFroms;
-using System.Diagnostics;
-using EditorCore.Interfaces;
-using EditorCoreCommon;
-using EditorCore.Common;
 
 namespace EditorCore
 {
-	public partial class EditorForm : Form, IEditorFormContext
+    public class PartObjObj : ILevelObj
+    {
+        public PartObj Data;
+
+        // ====== 基本狀態 ======
+        public bool ReadOnly { get; set; } = false;
+        public string ID { get; set; }
+        public int ID_int { get; set; }
+
+        public string Name
+        {
+            get => Data.Name;
+            set => Data.Name = value;
+        }
+
+        // ModelName 決定渲染的 OBJ 檔名
+        public string ModelName => Data.Name;
+
+        // ====== Transform (遊戲位置) ======
+        public Vector3D Pos
+        {
+            get => ModelView_Pos;
+            set => ModelView_Pos = value;
+        }
+
+        public Vector3D Rot
+        {
+            get => ModelView_Rot;
+            set => ModelView_Rot = value;
+        }
+
+        public Vector3D Scale
+        {
+            get => ModelView_Scale;
+            set => ModelView_Scale = value;
+        }
+
+        // ====== EditorCore 專用 transform ======
+        public Vector3D ModelView_Pos { get; set; } = new Vector3D(0, 0, 0);
+        public Vector3D ModelView_Rot { get; set; } = new Vector3D(0, 0, 0);
+        public Vector3D ModelView_Scale { get; set; } = new Vector3D(1, 1, 1);
+
+        public Transform transform
+        {
+            get => new Transform()
+            {
+                Pos = Pos,
+                Rot = Rot,
+                Scale = Scale
+            };
+            set
+            {
+                Pos = value.Pos;
+                Rot = value.Rot;
+                Scale = value.Scale;
+            }
+        }
+
+        // ====== 屬性 (PropertyGrid 用) ======
+        public Dictionary<string, dynamic> Prop { get; set; } = new Dictionary<string, dynamic>();
+
+        public dynamic this[string name]
+        {
+            get => Prop[name];
+            set => Prop[name] = value;
+        }
+
+        public PartObjObj(PartObj obj)
+        {
+            Data = obj;
+            ID = obj.Name;
+        }
+
+        // Clone 是 EditorCore 的核心功能
+        public object Clone()
+        {
+            return new PartObjObj(Data)
+            {
+                ID = this.ID,
+                ID_int = this.ID_int,
+                ModelView_Pos = this.ModelView_Pos,
+                ModelView_Rot = this.ModelView_Rot,
+                ModelView_Scale = this.ModelView_Scale,
+                Prop = new Dictionary<string, dynamic>(this.Prop)
+            };
+        }
+    }
+    public class PartObjLevel : ILevel
+    {
+        public Dictionary<string, byte[]> LevelFiles { get; set; }
+        public Dictionary<string, IObjList> objs { get; set; }
+        public dynamic LoadedLevelData { get; set; }
+        public string FilePath { get; set; }
+        public int HighestID { get; set; }
+
+        public PartObjLevel(PartObj root)
+        {
+            LevelFiles = new Dictionary<string, byte[]>();
+            objs = new Dictionary<string, IObjList>();
+            FilePath = "PartObjLevel";
+
+            PartObjList list = new PartObjList("PartObjRoot");
+            FlattenPartObjs(root, list, "");
+
+            objs.Add("PartObjRoot", list);
+        }
+
+        /// <summary>
+        /// 遞迴將 PartObj Child 展開到 IObjList
+        /// </summary>
+        private void FlattenPartObjs(PartObj node, PartObjList list, string parentPath)
+        {
+            // 這裡不建立 dummy，直接建立與 EditorCore 兼容的 PartObjObj
+            PartObjObj obj = new PartObjObj(node);
+
+            string fullName = string.IsNullOrEmpty(parentPath)
+                ? node.Name
+                : parentPath + "/" + node.Name;
+
+            obj.ID = fullName;
+            obj.Name = fullName;
+
+            // 加入 EditorCore 管理集合
+            list.Add(obj);
+
+            // 遞迴加入子物件
+            if (node.Child != null)
+            {
+                foreach (var child in node.Child)
+                {
+                    FlattenPartObjs(child, list, fullName);
+                }
+            }
+        }
+
+
+        /// <summary>
+        /// ILevel.HasList
+        /// </summary>
+        public bool HasList(string name)
+        {
+            return objs.ContainsKey(name);
+        }
+
+        /// <summary>
+        /// ILevel.FindListByObj
+        /// </summary>
+        public IObjList FindListByObj(ILevelObj o)
+        {
+            foreach (KeyValuePair<string, IObjList> kv in objs)
+            {
+                if (kv.Value.Contains(o))
+                    return kv.Value;
+            }
+            return null;
+        }
+    }
+
+    public class PartObjList : List<ILevelObj>, IObjList
+    {
+        public bool IsHidden { get; set; }
+        public bool ReadOnly { get { return false; } }
+        public string name { get; set; }
+
+        public PartObjList(string name)
+        {
+            this.name = name;
+        }
+
+        public void ApplyChanges()
+        {
+            // PartObj 無需同步資料，因此這裡留空
+        }
+    }
+    public partial class EditorForm : Form, IEditorFormContext
 	{
 		ExtensionManifest SelectedGameModuleExtension;
 		IGameModule GameModule = null;
@@ -128,9 +304,10 @@ namespace EditorCore
 
 		}
 
-        public EditorForm(string[] args, PartObj obj)
+        public EditorForm(string[] args, PartObj root)
         {
-			InitializeComponent();
+            InitializeComponent();
+
 #if DEBUG
 			splitContainer2.Enabled = Debugger.IsAttached;
 #else
@@ -158,74 +335,54 @@ namespace EditorCore
 			if (Debugger.IsAttached) this.Text += " - Debugger.IsAttached";
 			else this.Text += " - DEBUG BUILD";
 #endif
-			//List<ExtensionManifest> ExtensionsWithGameModules = new List<ExtensionManifest>();
-			//LoadedModules = Modules;
-			//foreach (var module in Modules)
-			//{
-			//	if (module.HasGameModule) ExtensionsWithGameModules.Add(module);
-			//	//if (module.ClipboardExt != null)
-			//	//{
-			//	//	if (module.ClipboardExt.PasteExtensions != null) RegisterMenuExt(ClipBoardMenu, module.ClipboardExt.PasteExtensions);
-			//	//	if (module.ClipboardExt.CopyExtensions != null) RegisterMenuExtIndex(ClipBoardMenu, module.ClipboardExt.PasteExtensions);
-			//	//}
-			//	RegisterMenuExtension(module.MenuExt);
-			//}
 
-			//if (selectedModule != null)
-			//{
-			//	GameModule = selectedModule.GetNewGameModule();
-			//	SelectedGameModuleExtension = selectedModule;
-			//}
-			//else
-			//{
+            // 1) 建立 Level（產生 PartObjObj 列表）
+            LoadedLevel = new PartObjLevel(root);
+            var objList = LoadedLevel.objs["PartObjRoot"];
 
-			//	if (ExtensionsWithGameModules.Count == 0) return;
-			//	else if (ExtensionsWithGameModules.Count == 1)
-			//	{
-			//		GameModule = ExtensionsWithGameModules[0].GetNewGameModule();
-			//		SelectedGameModuleExtension = ExtensionsWithGameModules[0];
-			//	}
-			//	else
-			//	{
-			//		var dlg = new OtherForms.GameModuleSelect(ExtensionsWithGameModules);
-			//		dlg.ShowDialog();
-			//		if (dlg.result == null) return;
-			//		GameModule = dlg.result.GetNewGameModule();
-			//		SelectedGameModuleExtension = dlg.result;
-			//	}
-			//	if (GameModule == null) return;
+            // 3) 掃描 *.obj
+            string[] objFiles = Directory.GetFiles(@"C:\Users\Administrator\Desktop\1", "*.obj");
 
-			//	Properties.Settings.Default.Add<string>($"{GameModule.ModuleName}_GamePath", "");
-			//}
+            // 4) 將每個 PartObjObj 和對應的 OBJ 匹配起來
+            foreach (PartObjObj item in objList)
+            {
+                string name = item.ID
+                    .Replace("/", "__")
+                    .Replace("ObjByLuoHui__", "")
+                    .Replace("TrackContainer__rootRelement__", "")
+                    .Replace(" ", "_");
 
-   //         GameModule.InitModule(this);
+                string match = objFiles.FirstOrDefault(f =>
+                         Path.GetFileNameWithoutExtension(f)
+                             .Equals(name, StringComparison.OrdinalIgnoreCase)
+                         ||
+                         Path.GetFileNameWithoutExtension(f)
+                             .Contains(name)
+                     );
+                if (match != null)
+                {
+                    render.AddModel(
+                        match,
+                        item,
+                        item.ModelView_Pos,
+                        item.ModelView_Scale,
+                        item.ModelView_Rot
+                    );
+                }
+                else
+                {
+                    Console.WriteLine($"no found obj {name}");
+                }
+            }
 
-			//editingOptionsModule = GameModule as IEditingOptionsModule;
-			//if (editingOptionsModule != null)
-			//{
-			//	editingOptionsModule.InitOptionsMenu(ref ObjectRightClickMenu);
-			//}
+            // 5) 顯示於 UI
+            comboBox1.Items.Add("PartObjRoot");
+            comboBox1.SelectedIndex = 0;
+            // ⭐ UI 只讀取 item.BindObjPath，也就是匹配後的路徑
+            //LoadObjListModels(objList, "PartObjRoot");
+        }
 
-			//if (GameModule is IActionButtonsModule)
-			//	((IActionButtonsModule)GameModule).InitActionButtons(ref toolStrip1);
-
-			//ModelsFolder = GameModule.ModelsFolder;
-			//CustomModelsFolder = "Custom" + GameModule.ModelsFolder;
-			//GameFolder = (string)Properties.Settings.Default[$"{GameModule.ModuleName}_GamePath"];
-
-			//IsAddListSupported = GameModule.IsAddListSupported;
-			//IsPropertyEditingSupported = GameModule.IsPropertyEditingSupported;
-			//PropertyGridTypes.CustomClassConverter.Clear();
-
-			//if (GameModule.GetClassConverters != null)
-			//foreach (var t in GameModule.GetClassConverters)
-			//	PropertyGridTypes.CustomClassConverter.Add(t.Item1, t.Item2);
-
-			//FileOpenArgs = args;
-
-		}
-
-		private void render_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e)
+        private void render_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e)
 		{
 			if (ActiveForm != this) return;
 			render.FocusModelView();
@@ -266,47 +423,41 @@ namespace EditorCore
 
         private void Load1S()
         {
-			//ILevel lev;
-   //         if (lev == null) return;
-   //         UnloadLevel();
-   //         LoadedLevel = lev;
-   //         this.Text = GameModule.ModuleName + " - " + lev.FilePath;
+            //if (LoadedLevel.LevelFiles != null)
+            //{
+            //    //Populate szs file list
+            //    int index = 0;
+            //    List<ToolStripMenuItem> Files = new List<ToolStripMenuItem>();
+            //    foreach (var f in LoadedLevel.LevelFiles)
+            //    {
+            //        ToolStripMenuItem btn = new ToolStripMenuItem();
+            //        btn.Name = "LoadFile" + index.ToString();
+            //        btn.Text = f.Key;
+            //        btn.Click += OpenSzsFile_click;
+            //        Files.Add(btn);
+            //        index++;
+            //    }
+            //    LevelFilesMenu.DropDownItems.AddRange(Files.ToArray());
+            //}
+            ////LoadedLevel.OpenBymlViewer();
+            ////Load models
+            //LoadingForm.ShowLoading(this, "Loading models...\r\nOpening a Level for the first time will take longer");
+            //foreach (string k in LoadedLevel.objs.Keys.ToArray())
+            //{
+            //    LoadObjListModels(LoadedLevel.objs[k], k);
+            //}
 
-            if (LoadedLevel.LevelFiles != null)
-            {
-                //Populate szs file list
-                int index = 0;
-                List<ToolStripMenuItem> Files = new List<ToolStripMenuItem>();
-                foreach (var f in LoadedLevel.LevelFiles)
-                {
-                    ToolStripMenuItem btn = new ToolStripMenuItem();
-                    btn.Name = "LoadFile" + index.ToString();
-                    btn.Text = f.Key;
-                    btn.Click += OpenSzsFile_click;
-                    Files.Add(btn);
-                    index++;
-                }
-                LevelFilesMenu.DropDownItems.AddRange(Files.ToArray());
-            }
-            //LoadedLevel.OpenBymlViewer();
-            //Load models
-            LoadingForm.ShowLoading(this, "Loading models...\r\nOpening a Level for the first time will take longer");
-            foreach (string k in LoadedLevel.objs.Keys.ToArray())
-            {
-                LoadObjListModels(LoadedLevel.objs[k], k);
-            }
+            //foreach (string l in GameModule.AutoHideList)
+            //    if (LoadedLevel.HasList(l)) HideList(LoadedLevel.objs[l], true);
 
-            foreach (string l in GameModule.AutoHideList)
-                if (LoadedLevel.HasList(l)) HideList(LoadedLevel.objs[l], true);
-
-            HideGroup_CB.CheckedChanged += HideGroup_CB_CheckedChanged;
-            //Populate combobox
-            comboBox1.Items.AddRange(LoadedLevel.objs.Keys.ToArray());
-            comboBox1.SelectedIndex = 0;
-            splitContainer2.Enabled = true;
-            FindMenu.Visible = true;
-            saveAsToolStripMenuItem.Enabled = true;
-            saveToolStripMenuItem.Enabled = true;
+            //HideGroup_CB.CheckedChanged += HideGroup_CB_CheckedChanged;
+            ////Populate combobox
+            //comboBox1.Items.AddRange(LoadedLevel.objs.Keys.ToArray());
+            //comboBox1.SelectedIndex = 0;
+            //splitContainer2.Enabled = true;
+            //FindMenu.Visible = true;
+            //saveAsToolStripMenuItem.Enabled = true;
+            //saveToolStripMenuItem.Enabled = true;
             LoadingForm.EndLoading();
         }
 
@@ -463,12 +614,12 @@ namespace EditorCore
 				return;
 			}
 
-			string PlaceholderModel = ModelsFolder + "\\" + GameModule.GetPlaceholderModel(obj.Name, listName);
+            //string PlaceholderModel = ModelsFolder + "\\" + GameModule.GetPlaceholderModel(obj.Name, listName);
 
-			string ModelFile = GetModelName(obj.ModelName);
+            //string ModelFile = GetModelName(obj.ModelName);
 
-            if (ModelFile == null) ModelFile = PlaceholderModel;
-            render.AddModel(ModelFile, obj, obj.ModelView_Pos, obj.ModelView_Scale, obj.ModelView_Rot);
+            //if (ModelFile == null) ModelFile = PlaceholderModel;
+            render.AddModel(obj.Name, obj, obj.ModelView_Pos, obj.ModelView_Scale, obj.ModelView_Rot);
         }
 
 		public void AddModelObj(string path, object reference, Vector3D Pos, Vector3D Scale, Vector3D Rot ) =>
@@ -1396,5 +1547,39 @@ namespace EditorCore
 		{
 			UnloadLevel();
 		}
-	}
+        public static string ExportPartObjToObj(PartObj part)
+        {
+            string path = System.IO.Path.Combine(part.Name + ".obj");
+
+            using (var sw = new StreamWriter(path))
+            {
+                sw.WriteLine($"g {part.Name}");
+
+                // --- v ---
+                foreach (var v in part.Vertices)
+                    sw.WriteLine($"v {v[0].ToString(CultureInfo.InvariantCulture)} {v[1].ToString(CultureInfo.InvariantCulture)} {v[2].ToString(CultureInfo.InvariantCulture)}");
+
+                // --- vt ---
+                foreach (var uv in part.Uvs)
+                    sw.WriteLine($"vt {uv[0].ToString(CultureInfo.InvariantCulture)} {uv[1].ToString(CultureInfo.InvariantCulture)}");
+
+                // --- vn ---
+                foreach (var n in part.Normals)
+                    sw.WriteLine($"vn {n[0].ToString(CultureInfo.InvariantCulture)} {n[1].ToString(CultureInfo.InvariantCulture)} {n[2].ToString(CultureInfo.InvariantCulture)}");
+
+                // --- f ---
+                for (int i = 0; i < part.Indices.Count; i++)
+                {
+                    var v = part.Indices[i];
+                    var uv = part.Uvindices.Count > i ? part.Uvindices[i] : new int[] { v[0], v[1], v[2] };
+
+                    // OBJ index 必須從 1 開始
+                    sw.WriteLine($"f {v[0] + 1}/{uv[0] + 1} {v[1] + 1}/{uv[1] + 1} {v[2] + 1}/{uv[2] + 1}");
+                }
+            }
+
+            return path;
+        }
+
+    }
 }

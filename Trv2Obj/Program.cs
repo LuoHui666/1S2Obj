@@ -42,9 +42,10 @@ namespace _1S2Obj
             }
             else
             {
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\factory_I03\track.1s"; //bug
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\factory_I03\track.1s"; //bug
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_L04_02\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\beatX\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\model.1s";
@@ -142,9 +143,9 @@ namespace _1S2Obj
             var Mainobj = new PartObj();
             byte[] flag = f.ReadBytes(6);
 
+            //01 00 00 00 AA 47 未知多餘int案例
             if (flag[2] == 0x00 && flag[3] == 0x00 && flag[4] == 0xAA && flag[5] == 0x47)
             {
-                //01 00 00 00 AA 47 未知多餘int案例
                 Console.WriteLine($"Track未知对象类型: {flag[0]:X2} {flag[1]:X2} {flag[2]:X2} {flag[3]:X2} {flag[4]:X2} {flag[5]:X2} at position {f.BaseStream.Position - 6}");
                 f.BaseStream.Seek(-0x2,SeekOrigin.Current);
                 flag = f.ReadBytes(6);
@@ -626,9 +627,9 @@ namespace _1S2Obj
                 Mainobj = Modelattr(f, Mainobj, false);
                 Mainobj.Name = "RePet2";
             }
+            // 未知对象类型，输出警告信息
             else
             {
-                // 未知对象类型，输出警告信息
                 Console.WriteLine($"Track未知对象类型: {flag[0]:X2} {flag[1]:X2} {flag[2]:X2} {flag[3]:X2} {flag[4]:X2} {flag[5]:X2} at position {f.BaseStream.Position - 6}");
                 Console.WriteLine();
             }
@@ -1080,7 +1081,7 @@ namespace _1S2Obj
                             //AA 47 96 04 79 1A 7F 03 01 00 00 00 01 BB 27 C8 00 01 00 00 00 01 00 00 00 02 00 00 00 02 00 00 00 02 00 00 00 01 00 00 00
                             id = f.ReadInt16();
 
-                            Console.WriteLine($"Name3: {obj.Name} id: {id} Pos: {f.BaseStream.Position} Value: {BitConverter.ToString(f.ReadBytes(0x4))}");
+                            Console.WriteLine($"TexProperty: {obj.Name} id: {id} Pos: {f.BaseStream.Position} Value: {BitConverter.ToString(f.ReadBytes(0x4))}");
 
                             //有5個bool 並且到00 00 80 3F 結束
                             if (f.ReadBoolean()) //7.0
@@ -1110,25 +1111,25 @@ namespace _1S2Obj
                                     Console.WriteLine($"TextureName: {TextureName} Id: {id} Pos: {f.BaseStream.Position} Value: {null}");
 
                                 }
-                                //03 00 00 00 03 00 00 00 02 00 00 00 02 00 00 00 02 00 00 00 01 00 00 00 材質普通模式
-                                //01 00 00 00 01 00 00 00 02 00 00 00 02 00 00 00 02 00 00 00 01 00 00 00 XYwrap模式
-                                //03 00 00 00 01 00 00 00 02 00 00 00 02 00 00 00 02 00 00 00 01 00 00 00 打豎wrap模式
-                                //01 00 00 00 03 00 00 00 02 00 00 00 02 00 00 00 02 00 00 00 01 00 00 00 打橫wrap模式
-                                var uMode = f.ReadInt32(); // 1=Wrap, 2=Mirror, 3=Clamp
-                                var vMode = f.ReadInt32(); // 1=Wrap, 2=Mirror, 3=Clamp
-                                var filterMode = f.ReadInt32(); //猜的
-                                var anisoLevel = f.ReadInt32();
-                                var mipBias = f.ReadInt32();
-                                var flags = f.ReadInt32();
-                                string GetWrapMode(int mode) =>
-                                    mode == 1 ? "Wrap" :
-                                    mode == 2 ? "Mirror" :
-                                    mode == 3 ? "Clamp" :
-                                    mode == 4 ? "Border" :
-                                    mode == 5 ? "MirrorOnce" : $"Unknown({mode})";
-                                Console.WriteLine($"MeshName1: {obj.Name} Id: {id} Pos: {f.BaseStream.Position} U: {GetWrapMode(uMode)} V: {GetWrapMode(vMode)} ?: {filterMode}/{anisoLevel}/{mipBias}/{flags}");
-
                             }
+                            //03 00 00 00 03 00 00 00 02 00 00 00 02 00 00 00 02 00 00 00 01 00 00 00 材質普通模式
+                            //01 00 00 00 01 00 00 00 02 00 00 00 02 00 00 00 02 00 00 00 01 00 00 00 XYwrap模式
+                            //03 00 00 00 01 00 00 00 02 00 00 00 02 00 00 00 02 00 00 00 01 00 00 00 打豎wrap模式
+                            //01 00 00 00 03 00 00 00 02 00 00 00 02 00 00 00 02 00 00 00 01 00 00 00 打橫wrap模式
+                            var uMode = f.ReadInt32(); // 1=Wrap, 2=Mirror, 3=Clamp
+                            var vMode = f.ReadInt32(); // 1=Wrap, 2=Mirror, 3=Clamp
+                            var filterMode = f.ReadInt32(); //猜的
+                            var anisoLevel = f.ReadInt32();
+                            var mipBias = f.ReadInt32();
+                            var flags = f.ReadInt32();
+                            string GetWrapMode(int mode) =>
+                                mode == 1 ? "Wrap" :
+                                mode == 2 ? "Mirror" :
+                                mode == 3 ? "Clamp" :
+                                mode == 4 ? "Border" :
+                                mode == 5 ? "MirrorOnce" : $"Unknown({mode})";
+                            Console.WriteLine($"MeshName1: {obj.Name} Id: {id} Pos: {f.BaseStream.Position} U: {GetWrapMode(uMode)} V: {GetWrapMode(vMode)} ?: {filterMode}/{anisoLevel}/{mipBias}/{flags}");
+
                             if (f.ReadBoolean()) //7.1 
                             {
                                 //AA 47 2B 06 FF 2F FloatTontroller

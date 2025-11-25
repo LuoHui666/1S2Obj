@@ -362,7 +362,10 @@ namespace Obj21S
                                 bw.Write(Str2Hex("AA 47 49 02 DE 07"));
                                 bw.Write((short)id++);
 
-                                text = "RoadObj01"; //Road Name
+                                text = objs.FirstOrDefault(m => m.Name.IndexOf("trackline", StringComparison.OrdinalIgnoreCase) >= 0)
+                                                                    ?.Name
+                                                                    ?.Split('_')[0]
+                                                                ?? ""; //Road Name: RoadObj01
                                 bw.Write((int)text.Length);
                                 bw.Write(Encoding.Unicode.GetBytes(text));
                                 bw.Write(false);
@@ -546,7 +549,7 @@ namespace Obj21S
                                                 Desc = "",
                                                 Attributes = new Dictionary<string, string>
                                                 {
-                                                    { "far", "800" }
+                                                    { "far", "1000" }
                                                 },
                                                 Children = new List<PropertyNode>()
                                             },
@@ -556,30 +559,30 @@ namespace Obj21S
                                                 Desc = "",
                                                 Attributes = new Dictionary<string, string>
                                                 {
-                                                    { "mode", "2" },
-                                                    { "r", "48" },
-                                                    { "g", "61" },
-                                                    { "b", "68" },
-                                                    { "start", "0.3" },
+                                                    { "mode", "3" },
+                                                    { "r", "255" },
+                                                    { "g", "255" },
+                                                    { "b", "255" },
+                                                    { "start", "0.5" },
                                                     { "end", "1.0" }
                                                 },
                                                 Children = new List<PropertyNode>()
                                             },
+                                            //new PropertyNode
+                                            //{
+                                            //    Name = "sun",
+                                            //    Desc = "",
+                                            //    Attributes = new Dictionary<string, string>
+                                            //    {
+                                            //        { "x", "0" },
+                                            //        { "y", "0" },
+                                            //        { "z", "-1" }
+                                            //    },
+                                            //    Children = new List<PropertyNode>()
+                                            //},
                                             new PropertyNode
                                             {
-                                                Name = "sun",
-                                                Desc = "",
-                                                Attributes = new Dictionary<string, string>
-                                                {
-                                                    { "x", "0" },
-                                                    { "y", "0" },
-                                                    { "z", "-1" }
-                                                },
-                                                Children = new List<PropertyNode>()
-                                            },
-                                            new PropertyNode
-                                            {
-                                                Name = "course",
+                                                Name = "course", // 軌道設置
                                                 Desc = "",
                                                 Attributes = new Dictionary<string, string>(),
                                                 Children = new List<PropertyNode>
@@ -590,10 +593,17 @@ namespace Obj21S
                                                         Desc = "",
                                                         Attributes = new Dictionary<string, string>
                                                         {
-                                                            { "name", "RoadObj01" },
+                                                            // 自動獲取 RoadObj01名字
+                                                            { "name",
+                                                                objs.FirstOrDefault(m => m.Name.IndexOf("trackline", StringComparison.OrdinalIgnoreCase) >= 0)
+                                                                    ?.Name
+                                                                    ?.Split('_')[0]
+                                                                ?? ""
+                                                            },
                                                             { "start", "start" },
-                                                            { "end", "end02" },
-                                                            { "final", "end" },
+                                                            { "end", "end" },
+                                                            //{ "final", "end" }, // 最後一圈可插入自定義終點
+                                                            //{ "reverse", "1" }, // 復活車頭方向掉頭
                                                         },
                                                         Children = new List<PropertyNode>()
                                                     }
@@ -643,7 +653,7 @@ namespace Obj21S
                         },
                         new TrackInfo
                         {
-                            Name = "ToDummy", // 有問題
+                            Name = "ToDummy",
                             Writer = (writer) =>
                             {
                                 //AA 47 CF 02 A8 0A ToDummy
@@ -668,6 +678,22 @@ namespace Obj21S
                                         Children = new List<PropertyNode>()
                                     };
                                     WriteProperty(Property, bw);
+
+                                    // ScaleBase (3 Vector3 = 9 floats)
+                                    bw.Write((float)1); bw.Write((float)0); bw.Write((float)0);
+                                    bw.Write((float)0); bw.Write((float)1); bw.Write((float)0);
+                                    bw.Write((float)0); bw.Write((float)0); bw.Write((float)1);
+
+                                    // Coord (3 floats)
+                                    bw.Write((float)305);
+                                    bw.Write((float)180);
+                                    bw.Write((float)22);
+
+                                    // Scale (3 floats)
+                                    bw.Write((float)1);
+                                    bw.Write((float)1);
+                                    bw.Write((float)1);
+
                                 }
                                 else
                                 {
@@ -678,7 +704,7 @@ namespace Obj21S
                     };
 
                     // 按指定順序寫入 TrackInfos
-                    var WriteTrackInfos = new[] { "ToRoad", "ToMinimap","TrackObject",  };
+                    var WriteTrackInfos = new[] { "ToRoad", "ToMinimap","TrackObject",};
                     bw.Write((int)WriteTrackInfos.Length);
                     foreach (string name in WriteTrackInfos)
                     {
@@ -750,7 +776,7 @@ namespace Obj21S
 
         public static List<TrackSegment> AutoSplitTrackLineByCheckpoints(List<ObjModel> objs)
         {
-            var track = objs.FirstOrDefault(o => o.Name.Contains("CheckPoint_trackline"));
+            var track = objs.FirstOrDefault(o => o.Name.IndexOf("CheckPoint_trackline", StringComparison.OrdinalIgnoreCase) >= 0);
             if (track == null)
             {
                 Console.WriteLine($"Obj not found: CheckPoint_trackline");
@@ -759,8 +785,12 @@ namespace Obj21S
 
             var tlPoints = track.Vertices;
 
-            var cps = objs.Where(o => o.Name.Contains("CheckPoint")).ToList();
-            if (cps.Count == 0) return null;
+            var cps = objs.Where(o => o.Name.IndexOf("CheckPoint_", StringComparison.OrdinalIgnoreCase) >= 0).ToList();
+            if (cps.Count <= 0)
+            {
+                Console.WriteLine($"Obj not found: CheckPoint_*");
+                return null;
+            }
 
             var cpInfo = new List<(ObjModel cp, float[] pos, int nearestIndex)>();
 
@@ -803,34 +833,59 @@ namespace Obj21S
             cpInfo = cpInfo.OrderBy(c => c.nearestIndex).ToList();
 
             var results = new List<TrackSegment>();
-
-            int validCount = 0; // 用于分配检查点数字编号
+            int validCount = 0;
 
             for (int i = 0; i < cpInfo.Count; i++)
             {
                 int startIndex = cpInfo[i].nearestIndex;
-                int endIndex = (i == cpInfo.Count - 1 ? tlPoints.Count - 1 : cpInfo[i + 1].nearestIndex);
+                int endIndex;
 
-                // 必须至少包含 2 点，否则跳过
-                if (endIndex - startIndex < 1)
-                    continue;
+                // 最後一段要連回第一段的起點（閉環）
+                if (i == cpInfo.Count - 1)
+                {
+                    endIndex = cpInfo[0].nearestIndex; // 連回 start 的位置
+                }
+                else
+                {
+                    endIndex = cpInfo[i + 1].nearestIndex;
+                }
 
-                // 生成名称
-                string checkName =
-                    (validCount == 0 ? "start" :
-                    (i == cpInfo.Count - 1 ? "end" : validCount.ToString()));
+                // 命名：第一個是 "start"，最後一個是 "end"，中間是 1,2,3...
+                string checkName;
+                if (validCount == 0)
+                    checkName = "start";
+                else if (i == cpInfo.Count - 1)
+                    checkName = "end";
+                else
+                    checkName = validCount.ToString();
 
-                // 添加结果
-                var segment = new TrackSegment
+                List<float[]> segmentPoints = new List<float[]>();
+
+                // 處理閉環（end 跨越數組末尾）
+                if (i == cpInfo.Count - 1 && endIndex <= startIndex)
+                {
+                    // 從 startIndex 到結尾
+                    segmentPoints.AddRange(tlPoints.GetRange(startIndex, tlPoints.Count - startIndex));
+                    // 從開頭到 endIndex（包含）
+                    segmentPoints.AddRange(tlPoints.GetRange(0, endIndex + 1));
+                }
+                else
+                {
+                    if (endIndex < startIndex) continue; // 安全檢查
+                    int count = endIndex - startIndex + 1;
+                    if (count < 2) continue;
+                    segmentPoints = tlPoints.GetRange(startIndex, count);
+                }
+
+                results.Add(new TrackSegment
                 {
                     CheckName = checkName,
                     CheckObj = cpInfo[i].cp,
                     TrackStartIndex = startIndex,
                     TrackEndIndex = endIndex,
-                    Points = tlPoints.GetRange(startIndex, endIndex - startIndex + 1)
-                };
+                    Points = segmentPoints
+                });
 
-                results.Add(segment);
                 validCount++;
             }
 

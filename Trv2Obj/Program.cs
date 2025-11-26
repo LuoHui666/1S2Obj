@@ -44,7 +44,7 @@ namespace _1S2Obj
             {
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\factory_I03\track.1s"; //bug
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_L04_02\track.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
                 filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\beatX\model.1s";
@@ -73,7 +73,7 @@ namespace _1S2Obj
             //Application.Run(firstForm); // 启动 Windows Forms 应用程序
 
             //打印樹
-            //ObjPrinter.PrintObjTree(objs);
+            //ObjPrinter.PrintObjTree(partObj.Child);
             foreach (var obj in partObj.Child)
             {
                 OBJExporter.ExportEachChildObj(obj, SavePath, Path.GetFileNameWithoutExtension(filepath), filepath);
@@ -1080,8 +1080,8 @@ namespace _1S2Obj
                         {
                             //AA 47 96 04 79 1A 7F 03 01 00 00 00 01 BB 27 C8 00 01 00 00 00 01 00 00 00 02 00 00 00 02 00 00 00 02 00 00 00 01 00 00 00
                             id = f.ReadInt16();
-
-                            Console.WriteLine($"TexProperty: {obj.Name} id: {id} Pos: {f.BaseStream.Position} Value: {BitConverter.ToString(f.ReadBytes(0x4))}");
+                            var shadersIndex = f.ReadInt32();
+                            Console.WriteLine($"TexProperty: {obj.Name} id: {id} Pos: {f.BaseStream.Position} shadersIndex: {shadersIndex}");
 
                             //有5個bool 並且到00 00 80 3F 結束
                             if (f.ReadBoolean()) //7.0

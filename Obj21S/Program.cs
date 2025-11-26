@@ -96,9 +96,6 @@ namespace Obj21S
                     bw.Write(Str2Hex(Hex));
 
                     //0x18 bbmin bbmax計算
-                    //Hex = "00 40 1C C6 00 40 1C C6 00 40 1C C6 00 40 1C 46 00 40 1C 46 00 40 1C 46";
-                    //bw.Write(Str2Hex(Hex));
-                    // 过滤出至少有3个分量的顶点
                     var validVertices = obj.Vertices.Where(v => v.Length >= 3).ToArray();
                     var bbmin = new float[3]
                     {
@@ -114,7 +111,17 @@ namespace Obj21S
                         validVertices.Max(v => v[2])
                     };
 
-                    // 写入
+                    // 設定邊界裕量（可根據模型大小調整，例如 10、50、100）
+                    float margin = 0.0f;
+                    bbmin[0] -= margin;
+                    bbmin[1] -= margin;
+                    bbmin[2] -= margin;
+
+                    bbmax[0] += margin;
+                    bbmax[1] += margin;
+                    bbmax[2] += margin;
+
+                    // 寫入
                     foreach (float f in bbmin) bw.Write(f);
                     foreach (float f in bbmax) bw.Write(f);
 
@@ -149,8 +156,8 @@ namespace Obj21S
                         bw.Write(true);
                         bw.Write(Str2Hex("AA 47 45 06 39 32"));
                         bw.Write((short)id++);
-                        //D3D12_CULL_MODE  1 = 繪製所有面 2 = 只繪製背面 3 = 只繪製正面
-                        bw.Write((int)2);
+                        //D3D12_CULL_MODE: 1.繪製所有面 2.只繪製正面 3.只繪製背面
+                        bw.Write((int)1);
                     }
                     else
                     {
@@ -168,10 +175,10 @@ namespace Obj21S
                         bw.Write(true);
                         bw.Write(Str2Hex("AA 47 96 04 79 1A"));
                         bw.Write((short)id++);
-                        //可能是材質數量
-                        bw.Write(Str2Hex("01 00 00 00"));
+                        //shadersIndex 著色器下標
+                        bw.Write((int)1);
 
-                        //材質名稱
+                        //使用材質貼圖
                         bw.Write(true);
                         bw.Write(Str2Hex("AA 27"));
                         bw.Write((short)MeshId++);
@@ -216,15 +223,48 @@ namespace Obj21S
                                 {
                                     new PropertyNode
                                     {
-                                        Name = "road",
+                                        Name = "road", //碰撞體
                                         Desc = "",
-                                        Attributes = new Dictionary<string, string>(),
-                                        Children = new List<PropertyNode>()
-                                    }
+                                        Attributes = new Dictionary<string, string>
+                                        {
+                                            //{ "surface", "DF2.5" },
+                                            //{ "sound", "챙태색" }, //踩到的音效
+                                        },
+                                        Children = new List<PropertyNode>
+                                        {
+
+                                        }
+                                    },
+                                    //new PropertyNode
+                                    //{
+                                    //    Name = "shadowed",
+                                    //    Desc = "",
+                                    //    Attributes = new Dictionary<string, string>
+                                    //    {
+                                    //        //{ "r", "128" },
+                                    //        //{ "g", "128" },
+                                    //        //{ "b", "128" },
+                                    //    },
+                                    //    Children = new List<PropertyNode>()
+                                    //},
+                                    //new PropertyNode
+                                    //{
+                                    //    Name = "alphaBias",
+                                    //    Desc = "",
+                                    //    Attributes = new Dictionary<string, string>
+                                    //    {
+                                    //        { "val", "9900" },
+                                    //    },
+                                    //    Children = new List<PropertyNode>()
+                                    //}
                                 }
                             };
                             WriteProperty(Property, bw);
 
+                        }
+                        else
+                        {
+                            bw.Write(false);
                         }
                         bw.Write(Str2Hex("00 00 00 00 00 00 00 00"));
 
@@ -265,7 +305,6 @@ namespace Obj21S
                             bw.Write(n[0]);
                             bw.Write(n[1]);
                             bw.Write(n[2]);
-                            //Console.WriteLine($"vn {n[0]} {n[1]} {n[2]}");
                         }
                     }
                     else
@@ -401,11 +440,24 @@ namespace Obj21S
                                     //------------------------------------------------------
                                     bw.Write((int)checkpoint.Vertices.Count);
 
-                                    foreach (var checkpointVer in checkpoint.Vertices)
+                                    if (checkpoint.Vertices.Count == 4)
                                     {
-                                        bw.Write(checkpointVer[0]);
-                                        bw.Write(checkpointVer[1]);
-                                        bw.Write(checkpointVer[2]);
+                                        // 按 1,2,4,3 順序寫入（對應 0,1,3,2）
+                                        var v = checkpoint.Vertices;
+                                        bw.Write(v[0][0]); bw.Write(v[0][1]); bw.Write(v[0][2]); // 1
+                                        bw.Write(v[1][0]); bw.Write(v[1][1]); bw.Write(v[1][2]); // 2
+                                        bw.Write(v[3][0]); bw.Write(v[3][1]); bw.Write(v[3][2]); // 4
+                                        bw.Write(v[2][0]); bw.Write(v[2][1]); bw.Write(v[2][2]); // 3
+                                    }
+                                    else
+                                    {
+                                        // 其他情況：照常順序寫入
+                                        foreach (var checkpointVer in checkpoint.Vertices)
+                                        {
+                                            bw.Write(checkpointVer[0]);
+                                            bw.Write(checkpointVer[1]);
+                                            bw.Write(checkpointVer[2]);
+                                        }
                                     }
 
                                     //------------------------------------------------------
@@ -642,12 +694,21 @@ namespace Obj21S
                                     bw.Write(false);
                                 }
 
-                                //三維位置信息
-                                bw.Write(Str2Hex("00 00 80 3F 00 00 00 00 00 00 00 00"));
-                                bw.Write(Str2Hex("00 00 00 00 00 00 80 3F 00 00 00 00"));
-                                bw.Write(Str2Hex("00 00 00 00 00 00 00 00 00 00 80 3F"));
-                                bw.Write(Str2Hex("00 00 00 00 00 00 00 00 00 00 00 00")); //坐標
-                                bw.Write(Str2Hex("00 00 80 3F 00 00 80 3F 00 00 80 3F")); //scale
+                                // ScaleBase (3 Vector3 = 9 floats)
+                                bw.Write((float)1); bw.Write((float)0); bw.Write((float)0);
+                                bw.Write((float)0); bw.Write((float)1); bw.Write((float)0);
+                                bw.Write((float)0); bw.Write((float)0); bw.Write((float)1);
+
+                                // Coord (3 floats)
+                                bw.Write((float)0);
+                                bw.Write((float)0);
+                                bw.Write((float)0);
+
+                                // Scale (3 floats)
+                                bw.Write((float)1);
+                                bw.Write((float)1);
+                                bw.Write((float)1);
+
                                 bw.Write((int)1); //ItemIndex
                             }
                         },
@@ -685,9 +746,9 @@ namespace Obj21S
                                     bw.Write((float)0); bw.Write((float)0); bw.Write((float)1);
 
                                     // Coord (3 floats)
-                                    bw.Write((float)305);
-                                    bw.Write((float)180);
-                                    bw.Write((float)22);
+                                    bw.Write((float)98);
+                                    bw.Write((float)190);
+                                    bw.Write((float)20);
 
                                     // Scale (3 floats)
                                     bw.Write((float)1);
@@ -704,7 +765,7 @@ namespace Obj21S
                     };
 
                     // 按指定順序寫入 TrackInfos
-                    var WriteTrackInfos = new[] { "ToRoad", "ToMinimap","TrackObject",};
+                    var WriteTrackInfos = new[] { "ToRoad", "ToMinimap","TrackObject", };
                     bw.Write((int)WriteTrackInfos.Length);
                     foreach (string name in WriteTrackInfos)
                     {

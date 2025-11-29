@@ -42,10 +42,11 @@ namespace _1S2Obj
             }
             else
             {
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\nemo_R01\track.1s"; //bug
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\factory_I03\track.1s"; //bug
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
-                filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_I04\track.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\beatX\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\model.1s";
@@ -192,12 +193,78 @@ namespace _1S2Obj
                 //f.ReadBytes(0x1D);
                 f.ReadBytes(0x5);
 
-                Mainobj.Name = "xt_minimap";
                 //小地圖中心 偏移到遊戲地圖中心
-                var x = f.ReadSingle();
-                var y = f.ReadSingle();
-                var Scale = f.ReadSingle(); // 0.30000001192092896 / 0.2174481600522995 / 0.1448521763086319 可能是旋轉或者縮放
-                Mainobj.Properties.Add("xt_minimap", $"{x}/{y}/{Scale}");
+                var x = f.ReadSingle(); //x
+                var y = f.ReadSingle(); //y
+                var Scale = f.ReadSingle(); // 縮放比
+
+                //計算原尺寸的中心
+                float halfSize = 256.0f / Scale * 0.5f;
+
+                // 先定義局部空間頂點（中心在 0,0）
+                var localVertices = new List<float[]>
+                {
+                    new float[] { -halfSize, -halfSize, 0 },
+                    new float[] {  halfSize, -halfSize, 0 },
+                    new float[] {  halfSize,  halfSize, 0 },
+                    new float[] { -halfSize,  halfSize, 0 }
+                };
+
+                // 平移到世界位置 (x, y)
+                var vertices = new List<float[]>();
+                foreach (var v in localVertices)
+                {
+                    vertices.Add(new float[] { v[0], v[1], v[2] });
+                }
+
+                // 對應 UV（假設完整貼圖 [0,1]）
+                var uvs = new List<float[]>
+                {
+                    new float[] { 0, 0 }, // 左下
+                    new float[] { 1, 0 }, // 右下
+                    new float[] { 1, 1 }, // 右上
+                    new float[] { 0, 1 }  // 左上
+                };
+
+                // ✅ 這裡直接存 1-based 索引（OBJ 格式）
+                var indices = new List<int[]>
+                {
+                    new int[] { 1, 2, 3 }, // 第一個三角形（對應 v1, v2, v3）
+                    new int[] { 1, 3, 4 }  // 第二個三角形（對應 v1, v3, v4）
+                };
+
+                var uvIndices = new List<int[]>
+                {
+                    new int[] { 0, 1, 2 },
+                    new int[] { 0, 2, 3 }
+                };
+
+                var normals = new List<float[]>
+                {
+                    new float[] { 0, 0, 1 }
+                };
+
+                // 法線索引也用 1-based（只有一個法線，所以全是 1）
+                var normalIndices = new List<int>
+                {
+                    1, 1, 1,
+                    1, 1, 1
+                };
+
+                // 建立 PartObj
+                var obj = new PartObj
+                {
+                    Name = $"xt_minimap",
+                    Vertices = vertices,
+                    Uvs = uvs,
+                    Indices = indices,
+                    Uvindices = uvIndices,
+                    Normals = normals,
+                    Normalindice = normalIndices,
+                    Coord = new float[] { x, y, 0 },
+                };
+                Mainobj = obj;
+                Mainobj.Properties.Add("TextureName", "xt_minimap");
                 Mainobj.Properties.Add("ID", id.ToString());
                 //00 01 00 00 00 01 00 00 04 00 00 00
                 f.ReadBytes(0xC);

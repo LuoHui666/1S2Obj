@@ -564,9 +564,9 @@ namespace Obj21S
                                 bw.Write(Str2Hex("AA 47 8E 03 40 11"));
                                 bw.Write((short)id++);
                                 bw.Write(Str2Hex("00 00 00 00 00")); // unknow
-                                bw.Write((float)500); //minimap X
-                                bw.Write((float)399.45001220703125); //minimap Y
-                                bw.Write(Str2Hex("9A 99 99 3E")); //minimap 改了小地圖位置也會變
+                                bw.Write((float)870.513); //minimap X
+                                bw.Write((float)1000); //minimap Y
+                                bw.Write((float)0.3); //scale?
                                 bw.Write(Str2Hex("00 01 00 00 00 01 00 00 04 00 00 00")); //minimap 其他參數 每個地圖都一樣
                             }
                         },

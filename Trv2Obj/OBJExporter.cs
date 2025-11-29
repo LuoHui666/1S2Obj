@@ -199,7 +199,7 @@ namespace Trv2Obj
                     }
                 }
                 //導出包圍盒測試
-                if (true)
+                if (false)
                 {
                     if (obj.Name.IndexOf("CheckPoint", StringComparison.OrdinalIgnoreCase) < 0)
                     {

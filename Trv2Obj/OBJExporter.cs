@@ -92,6 +92,7 @@ namespace Trv2Obj
                         tv[2] += 0f;  // 修改 transformed[i] 的 z 坐標
                     }
                 }
+
                 //導出基礎模型
                 using (StreamWriter writer = new StreamWriter(objFile, false, Encoding.UTF8))
                 {
@@ -339,6 +340,12 @@ namespace Trv2Obj
                         //mtlWriter.WriteLine("Kd 0.5500 0.5500 0.5500");
                         //mtlWriter.WriteLine("Ks 0.0000 0.0000 0.0000");
                         //mtlWriter.WriteLine("Ke 0.0000 0.0000 0.0000");
+                        if (obj.Name == "xt_minimap")
+                        {
+                            //小地圖使用透明度
+                            mtlWriter.WriteLine("d 0.3000");
+                        }
+
                         if (obj.Properties.TryGetValue("TextureName", out var texName))
                         {
                             string objDir = Path.GetDirectoryName(filepath); //先從根目錄尋找貼圖
@@ -606,9 +613,7 @@ namespace Trv2Obj
                 return a*(e*i - f*h) - b*(d*i - f*g) + c*(d*h - e*g);
             }
         }
-
         #endregion
-
         private static string SanitizeName(string name)
         {
             if (string.IsNullOrEmpty(name)) return "unnamed";

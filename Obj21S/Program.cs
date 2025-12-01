@@ -75,7 +75,8 @@ namespace Obj21S
 
                 var TrackModels = objs.Where(m =>
                     !string.IsNullOrEmpty(m.Name) &&
-                    !m.Name.Contains("CheckPoint")
+                    !m.Name.Contains("CheckPoint") &&
+                    !m.Name.Contains("xt_minimap")
                 );
                 //模型對象數量
                 bw.Write((int)TrackModels.Count());
@@ -564,9 +565,18 @@ namespace Obj21S
                                 bw.Write(Str2Hex("AA 47 8E 03 40 11"));
                                 bw.Write((short)id++);
                                 bw.Write(Str2Hex("00 00 00 00 00")); // unknow
-                                bw.Write((float)870.513); //minimap X
-                                bw.Write((float)1000); //minimap Y
-                                bw.Write((float)0.3); //scale?
+                                //bw.Write((float)870.513); //minimap X
+                                //bw.Write((float)1000); //minimap Y
+                                //bw.Write((float)0.3); //scale?
+
+                                var MinimapList = objs.Where(m =>m.Name.Contains("xt_minimap"));
+                                foreach (var Minimap in MinimapList)
+                                {
+                                    Console.WriteLine("Minimap Obj Found: " + Minimap.Name);
+                                    //float x = Minimap.Coord[0];
+                                    //float y = Minimap.Coord[1];
+                                }
+
                                 bw.Write(Str2Hex("00 01 00 00 00 01 00 00 04 00 00 00")); //minimap 其他參數 每個地圖都一樣
                             }
                         },

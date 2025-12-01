@@ -16,55 +16,35 @@ namespace Obj21S
             public string Name { get; set; }
             public Action<BinaryWriter> Writer { get; set; }
         }
-        [DllImport("meshoptimizer32.dll", CallingConvention = CallingConvention.Cdecl, EntryPoint = "meshopt_stripify")]
-        private static extern UIntPtr meshopt_stripify(
-            [Out] uint[] destination,
-            [In] uint[] indices,
-            UIntPtr index_count,
-            UIntPtr vertex_count,
-            uint restart_index);
-
-        public static int Stripify(uint[] indices, int vertexCount, out uint[] outStrip, uint restartIndex = 0xFFFFFFFFu)
-        {
-            var dest = new uint[indices.Length * 2];
-            UIntPtr len = meshopt_stripify(dest, indices, new UIntPtr((uint)indices.Length), new UIntPtr((uint)vertexCount), restartIndex);
-            int count = (int)len;
-            outStrip = new uint[count];
-            Array.Copy(dest, 0, outStrip, 0, count);
-            return count;
-        }
         static void Main(string[] args)
         {
             Console.Title = "Obj21S By LuoHui v1.0.1";
             Console.OutputEncoding = Encoding.UTF8;
 
             string objFile = @"C:\Users\Administrator\Desktop\test.obj";
-            //string objFile = @"C:\Users\Administrator\Desktop\1\1merge.obj";
+            //objFile = @"C:\Users\Administrator\Desktop\1\1merge.obj";
             string hexOut = @"C:\Users\Administrator\Desktop\1\test.1s";
 
             var objs = ObjParser.LoadObjModels(objFile);
-
-            //foreach (var obj in objs)
-            //{
-            //    Console.WriteLine($"Name: {obj.Name}");
-            //    if (obj.Lines.Count == 0)
-            //    {
-            //        Console.WriteLine($"Vertices: {obj.Vertices.Count}");
-            //        Console.WriteLine($"UV: {obj.UVs.Count}");
-            //        Console.WriteLine($"Face: {obj.Faces.Count}");
-            //    }
-            //    else
-            //    {
-            //        Console.WriteLine($"Line: {obj.Lines.Count}");
-            //    }
-            //    Console.WriteLine();
-            //}
-            //ObjParser.SaveObj($@"C:\Users\Administrator\Desktop\1\", objs);
             ConvertObjTo1S(objs, hexOut);
         }
 
         public static void ConvertObjTo1S(List<ObjModel> objs, string outputPath, bool isStrip = false)
         {
+            //初始化檢查
+            //trackline的xy不能是小於0  不然玩家會穿透模型
+            var trackline = objs.FirstOrDefault(o => o.Name.IndexOf("CheckPoint_trackline", StringComparison.OrdinalIgnoreCase) >= 0);
+            for (int i = 0; i < trackline.Vertices.Count; i++)
+            {
+                if (trackline.Vertices[i][2] < 0)
+                {
+                    Console.WriteLine($"trackline X/Y cant < 0 {trackline.Name}: {trackline.Vertices[i][0]}/{trackline.Vertices[i][1]}/{trackline.Vertices[i][2]}");
+                    return;
+                }
+            }
+
+
+            //開始生成
             using (var ms = new MemoryStream())
             using (var bw = new BinaryWriter(ms))
             {
@@ -338,32 +318,7 @@ namespace Obj21S
                     // ---- Faces ----
                     if (isStrip)
                     {
-                        uint[] strip;
-                        int stripLen = Stripify(obj.Indices.ToArray(), obj.Vertices.Count, out strip);
-
-                        // 寫入 strip 數據
-                        bw.Write((short)stripLen);
-
-                        // 同時收集 Hex 輸出
-                        List<string> hexList = new List<string>();
-                        byte[] lenBytes = BitConverter.GetBytes((short)stripLen);
-                        hexList.Add(lenBytes[0].ToString("X2"));
-                        hexList.Add(lenBytes[1].ToString("X2"));
-                        foreach (var index in strip)
-                        {
-                            short val = (short)(index - 1); // 回到0基（若reader會+1）
-                            bw.Write(val);
-
-                            // 將 short 轉為兩個 byte，小端序 (Little Endian)
-                            byte[] bytes = BitConverter.GetBytes(val);
-                            hexList.Add(bytes[0].ToString("X2"));
-                            hexList.Add(bytes[1].ToString("X2"));
-                        }
-
-                        // 打印十六進制結果
-                        //string hexOutput = string.Join(" ", hexList);
-                        //Console.WriteLine("strip data:");
-                        //Console.WriteLine(hexOutput);
+                        //沒有合適的功能
                     }
                     else
                     {
@@ -571,7 +526,7 @@ namespace Obj21S
                                 //bw.Write((float)0.3); //scale
 
                                 var MinimapList = objs.Where(m =>m.Name.Contains("xt_minimap")).ToList();
-                                if (MinimapList.Count != 0)
+                                if (MinimapList.Count > 0)
                                 {
                                     foreach (var Minimap in MinimapList)
                                     {
@@ -984,6 +939,5 @@ namespace Obj21S
 
             return results;
         }
-
     }
 }

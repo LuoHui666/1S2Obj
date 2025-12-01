@@ -46,7 +46,7 @@ namespace _1S2Obj
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\factory_I03\track.1s"; //bug
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_I04\track.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
+                filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\beatX\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\model.1s";

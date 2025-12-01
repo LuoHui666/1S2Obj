@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -567,16 +568,37 @@ namespace Obj21S
                                 bw.Write(Str2Hex("00 00 00 00 00")); // unknow
                                 //bw.Write((float)870.513); //minimap X
                                 //bw.Write((float)1000); //minimap Y
-                                //bw.Write((float)0.3); //scale?
+                                //bw.Write((float)0.3); //scale
 
-                                var MinimapList = objs.Where(m =>m.Name.Contains("xt_minimap"));
-                                foreach (var Minimap in MinimapList)
+                                var MinimapList = objs.Where(m =>m.Name.Contains("xt_minimap")).ToList();
+                                if (MinimapList.Count != 0)
                                 {
-                                    Console.WriteLine("Minimap Obj Found: " + Minimap.Name);
-                                    //float x = Minimap.Coord[0];
-                                    //float y = Minimap.Coord[1];
-                                }
+                                    foreach (var Minimap in MinimapList)
+                                    {
+                                        // 4 個頂點
+                                        var v0 = Minimap.Vertices[0];
+                                        var v1 = Minimap.Vertices[1];
+                                        var v2 = Minimap.Vertices[2];
+                                        var v3 = Minimap.Vertices[3];
 
+                                        // 1) 中心點 = minimapX, minimapY
+                                        float centerX = (v0[0] + v2[0]) * 0.5f;
+                                        float centerY = (v0[1] + v1[1]) * 0.5f;
+
+                                        // 2) 邊長（假設 axis-aligned）
+                                        float sideX = Math.Abs(v2[0] - v0[0]);
+                                        float sideY = Math.Abs(v0[1] - v1[1]);
+                                        float side = (sideX + sideY) * 0.5f;
+
+                                        // 3) 反推出 Scale
+                                        float scale = 256.0f / side;
+
+                                        // 4) 寫入
+                                        bw.Write(centerX);
+                                        bw.Write(centerY);
+                                        bw.Write(scale);
+                                    }
+                                }
                                 bw.Write(Str2Hex("00 01 00 00 00 01 00 00 04 00 00 00")); //minimap 其他參數 每個地圖都一樣
                             }
                         },

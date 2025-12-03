@@ -42,10 +42,11 @@ namespace _1S2Obj
             }
             else
             {
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\factory_I03\track.1s"; //bug
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\factory_I03\track.1s"; //bug
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\abyss_R05\track.1s";
-                filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\castle_I01\skydome.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\abyss_R05\skydome.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\beatX\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\model.1s";
@@ -94,7 +95,7 @@ namespace _1S2Obj
 
         public static PartObj Read1S(string filepath)
         {
-            Console.WriteLine($"------------------------- {filepath} -------------------------");
+            Console.WriteLine($"------------ {filepath} ------------");
             var partObj = new PartObj
             {
                 Name = "ObjByLuoHui"
@@ -173,13 +174,14 @@ namespace _1S2Obj
                 var IsGroup = true;
                 obj = StructurePRS(f);
                 //天空特殊設置  有一些又不用改 神經
-                if (obj.Name.Contains("skydome") && obj.Child.Count == 1 && obj.Child[0].Name == "")
+                if (obj.Name.Contains("skydome") && obj.Child.Count == 1 && obj.Child[0].Name == "" && id < 3)
                 {
                     IsGroup = false;
                 }
                 obj = Modelattr(f, obj, IsGroup);
 
                 Mainobj = obj;
+                Mainobj.Properties.Add("ID", id.ToString());
             }
             // AA 47 F8 03 FC 14 ReTriStrip
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xF8 && flag[3] == 0x03 && flag[4] == 0xFC && flag[5] == 0x14)
@@ -733,6 +735,7 @@ namespace _1S2Obj
                         id = f.ReadInt16();
                         //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 2A 04 00 00
                         f.ReadBytes(0x20);
+                        Console.WriteLine($"VisTontroller: {obj.Name} id: {id} Pos: {f.BaseStream.Position}");
 
                         //AA 27 / BB 27
                         var check = f.ReadBytes(0x2);
@@ -745,16 +748,16 @@ namespace _1S2Obj
                             id = f.ReadInt16();
                             //03 00 00 00 05 00 00 00 00 00 00 00 01 4D 01 00 00 01 9A 02 00 00 00 E8 03 00 00 00 2A 04 00 00 01
                             //03 00 00 00 01 00 00 00 00 00 00 00 01
-                            f.ReadInt32();//03 00 00 00
+                            int BoolKeyDataType = f.ReadInt32();//NoEasing = 3,
                             int count = f.ReadInt32();
                             for (int i = 0; i < count; i++)
                             {
                                 f.ReadInt32();//E8 03 00 00
                                 f.ReadBoolean();//00 / 01
                             }
+                            Console.WriteLine($" BoolKeyDataType: {BoolKeyDataType} count: {count}");
 
                         }
-                        Console.WriteLine($"VisTontroller: {obj.Name} id: {id} Value: {BitConverter.ToString(check)} Pos: {f.BaseStream.Position}");
                     }
 
                     bool is1 = f.ReadBoolean();
@@ -765,8 +768,15 @@ namespace _1S2Obj
                         id = f.ReadInt16();
                         //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 D0 07 00 00
                         //00 00 00 00 00 00 00 00 00 00 00 00 2D 30 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00
-                        byte[] value = f.ReadBytes(0x20);
-                        Console.WriteLine($"PRSTontrollerHeader: {obj.Name} id: {id} Value: {BitConverter.ToString(value).Replace("-", " ")} Pos: {f.BaseStream.Position}");
+                        var u1 = f.ReadInt32();
+                        var _loopCount = f.ReadInt32();
+                        var u3 = f.ReadInt32();
+                        var u4 = f.ReadInt32();
+                        var u5 = f.ReadSingle();
+                        var u6 = f.ReadInt32();
+                        var startTime = f.ReadInt32();
+                        var endTime = f.ReadInt32();
+                        Console.WriteLine($"PRSTontrollerHeader: {obj.Name} id: {id} Value: {u1}/{_loopCount}/{u3}/{u4}/{u5}/{u6}/{startTime}/{endTime} Pos: {f.BaseStream.Position}");
                     }
                     bool is2 = f.ReadBoolean();
                     //PRSTontrollerPosition
@@ -780,6 +790,16 @@ namespace _1S2Obj
                         var count = f.ReadInt32();
                         switch (type)
                         {
+                            case 3:
+                                for (int i = 0; i < count; i++)
+                                {
+                                    var frame = f.ReadInt32();
+                                    var x = f.ReadSingle();
+                                    var y = f.ReadSingle();
+                                    var z = f.ReadSingle();
+                                    Console.WriteLine($"PRSTontrollerPosition: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} Pos: {f.BaseStream.Position}");
+                                }
+                                break;
                             case 1:
                                 for (int i = 0; i < count; i++)
                                 {
@@ -801,7 +821,7 @@ namespace _1S2Obj
                                 }
                                 break;
                             default:
-                                Console.WriteLine("!!! case error!!");
+                                Console.WriteLine($"NEW CASE PRSTontrollerPosition??");
                                 break;
                         }
 
@@ -1966,7 +1986,7 @@ namespace _1S2Obj
                     }
                     //00 00 00 00
                     //00 00 7A 45
-                    var babo = f.ReadSingle();
+                    var babo = f.ReadSingle(); //沒搞清楚
 
                 //-----------------------------------------解析結束 已經到達AA 27 模型
                 //檢查一下
@@ -1997,6 +2017,12 @@ namespace _1S2Obj
                     else if (bytes[89] == 0xEE && bytes[90] == 0xE3 && bytes[91] == 0x6C)
                     {
                         Console.WriteLine($"-----檢查組結尾數據 Pos: {f.BaseStream.Position}");
+                    }
+                    //檢查組結尾數據 00 00 80 3F + 0x4
+                    else if (bytes[85] == 0xEE && bytes[86] == 0xE3 && bytes[87] == 0x6C)
+                    {
+                        Console.WriteLine($"-----檢查組結尾數據 -0x4 Pos: {f.BaseStream.Position}");
+                        f.BaseStream.Seek(-0x4, SeekOrigin.Current);
                     }
                     else
                     {

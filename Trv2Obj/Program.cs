@@ -44,8 +44,8 @@ namespace _1S2Obj
             {
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\factory_I03\track.1s"; //bug
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\castle_I01\skydome.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\abyss_R05\skydome.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\castle_I02\skydome.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\tomb_R01\track_rvs.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\beatX\model.1s";
@@ -156,8 +156,8 @@ namespace _1S2Obj
             // AA 47 98 05 F9 28 TrackContainer
             if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x98 && flag[3] == 0x05 && flag[4] == 0xF9 && flag[5] == 0x28)
             {
-                Console.WriteLine($"TrackContainer: {f.BaseStream.Position}");
                 id = f.ReadInt16();
+                Console.WriteLine($"TrackContainer: {f.BaseStream.Position} id: {id}");
                 Mainobj.Name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
                 Mainobj.Name = "TrackContainer";
                 Mainobj.Properties.Add("ID", id.ToString());
@@ -166,10 +166,9 @@ namespace _1S2Obj
             // AA 47 3C 03 07 0E Relement
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x3C && flag[3] == 0x03 && flag[4] == 0x07 && flag[5] == 0x0E)
             {
-                Console.WriteLine($"Relement: {f.BaseStream.Position}");
-
                 PartObj obj = new PartObj();
                 id = f.ReadInt16();
+                Console.WriteLine($"Relement: {f.BaseStream.Position} id: {id}");
 
                 var IsGroup = true;
                 obj = StructurePRS(f);
@@ -198,8 +197,8 @@ namespace _1S2Obj
             //AA 47 8E 03 40 11 ToMinimap
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x8E && flag[3] == 0x03 && flag[4] == 0x40 && flag[5] == 0x11) //ToMinimap
             {
-                Console.WriteLine($"ToMinimap: {f.BaseStream.Position}");
                 id = f.ReadInt16();
+                Console.WriteLine($"ToMinimap: {f.BaseStream.Position} id: {id}");
                 //00 00 00 00 00 00 C0 3C 44 FA 3F 1C 44 FD F0 3E 3E 00 01 00 00 00 01 00 00 04 00 00 00
                 //00 00 00 00 00 38 70 3B 44 07 5C 2F 44 38 F7 48 3E 00 01 00 00 00 01 00 00 04 00 00 00
                 //00 00 00 00 00 32 F6 BD 43 35 F7 72 44 89 ED 3D 3E 00 01 00 00 00 01 00 00 04 00 00 00
@@ -287,9 +286,9 @@ namespace _1S2Obj
             //AA 47 49 02 DE 07 ToRoad
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x49 && flag[3] == 0x02 && flag[4] == 0xDE && flag[5] == 0x07) //起點終點檢查點復活點 start / end / rail
             {
-                Console.WriteLine($"ToRoad: {f.BaseStream.Position}");
                 //輸出起點復活點 obj
                 id = f.ReadInt16();
+                Console.WriteLine($"ToRoad: {f.BaseStream.Position} {id}");
                 Mainobj.Name = (Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "")) + "_CheckPoint"; //RoadObj01
                 string TypeName = "";
                 PartObj lineObj = new PartObj();
@@ -390,8 +389,8 @@ namespace _1S2Obj
             //AA 47 CF 02 A8 0A ToDummy
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xCF && flag[3] == 0x02 && flag[4] == 0xA8 && flag[5] == 0x0A)
             {
-                Console.WriteLine($"ToDummy: {f.BaseStream.Position}");
                 id = f.ReadInt16();
+                Console.WriteLine($"ToDummy: {f.BaseStream.Position} id: {id}");
                 Mainobj.Properties.Add("ID", id.ToString());
                 Mainobj.Name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //start
 
@@ -434,8 +433,8 @@ namespace _1S2Obj
             //AA 47 00 03 F2 0C ReCamera
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x00 && flag[3] == 0x03 && flag[4] == 0xF2 && flag[5] == 0x0C)
             {
-                Console.WriteLine($"ReCamera: {f.BaseStream.Position}");
                 id = f.ReadInt16();
+                Console.WriteLine($"ReCamera: {f.BaseStream.Position} id: {id}");
                 Mainobj = StructurePRS(f);
                 //00 00 00 00 00 EE E3 6C 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
                 f.ReadBytes(0x21);
@@ -457,8 +456,8 @@ namespace _1S2Obj
             //AA 47 4C 04 53 19 TrackObject
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x4C && flag[3] == 0x04 && flag[4] == 0x53 && flag[5] == 0x19)
             {
-                Console.WriteLine($"TrackObject: {f.BaseStream.Position}");
                 id = f.ReadInt16();
+                Console.WriteLine($"TrackObject: {f.BaseStream.Position} id: {id}");
                 Mainobj.Properties.Add("ID", id.ToString());
                 Mainobj.Name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //track
 
@@ -481,8 +480,8 @@ namespace _1S2Obj
             //AA 47 D1 03 B6 14 ToItemCube
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xD1 && flag[3] == 0x03 && flag[4] == 0xB6 && flag[5] == 0x14)
             {
-                Console.WriteLine($"ToItemCube: {f.BaseStream.Position}");
                 id = f.ReadInt16();
+                Console.WriteLine($"ToItemCube: {f.BaseStream.Position} id: {id}");
                 Mainobj.Properties.Add("ID", id.ToString());
                 Mainobj.Name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //ic57
                 var obj = new PartObj();
@@ -523,8 +522,8 @@ namespace _1S2Obj
             //AA 47 E0 05 61 2E ToMovableObject
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xE0 && flag[3] == 0x05 && flag[4] == 0x61 && flag[5] == 0x2E)
             {
-                Console.WriteLine($"ToMovableObject: {f.BaseStream.Position}");
                 id = f.ReadInt16();
+                Console.WriteLine($"ToMovableObject: {f.BaseStream.Position} id: {id}");
                 Mainobj.Properties.Add("ID", id.ToString());
                 Mainobj.Name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //mo_enemy11
                 var obj = new PartObj();
@@ -565,8 +564,8 @@ namespace _1S2Obj
             //AA 47 90 04 F8 1C ToBlackPlane
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x90 && flag[3] == 0x04 && flag[4] == 0xF8 && flag[5] == 0x1C)
             {
-                Console.WriteLine($"ToBlackPlane: {f.BaseStream.Position}");
                 id = f.ReadInt16();
+                Console.WriteLine($"ToBlackPlane: {f.BaseStream.Position} id: {id}");
                 Mainobj.Properties.Add("ID", id.ToString());
                 Mainobj.Name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
 
@@ -609,8 +608,8 @@ namespace _1S2Obj
             //AA 47 B3 02 8E 0A ToLucci
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xB3 && flag[3] == 0x02 && flag[4] == 0x8E && flag[5] == 0x0A)
             {
-                Console.WriteLine($"ToLucci: {f.BaseStream.Position}");
                 id = f.ReadInt16();
+                Console.WriteLine($"ToLucci: {f.BaseStream.Position} id: {id}");
                 Mainobj.Properties.Add("ID", id.ToString());
                 Mainobj.Name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //lc1110
 
@@ -670,8 +669,8 @@ namespace _1S2Obj
             //AA 47 42 04 9F 18 ReBillboard
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x42 && flag[3] == 0x04 && flag[4] == 0x9F && flag[5] == 0x18)
             {
-                Console.WriteLine($"ReBillboard: {f.BaseStream.Position}");
                 id = f.ReadInt16();
+                Console.WriteLine($"ReBillboard: {f.BaseStream.Position} id: {id}");
                 Mainobj.Properties.Add("ID", id.ToString());
                 Mainobj = StructurePRS(f);
                 Mainobj = Modelattr(f, Mainobj);
@@ -682,8 +681,8 @@ namespace _1S2Obj
             //AA 47 44 04 6F 18 ReCharacter
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x44 && flag[3] == 0x04 && flag[4] == 0x6F && flag[5] == 0x18)
             {
-                Console.WriteLine($"ReCharacter: {f.BaseStream.Position}");
                 id = f.ReadInt16();
+                Console.WriteLine($"ReCharacter: {f.BaseStream.Position} id: {id}");
                 Mainobj.Properties.Add("ID", id.ToString());
                 Mainobj = StructurePRS(f);
                 Mainobj = Modelattr(f, Mainobj, false);
@@ -692,8 +691,8 @@ namespace _1S2Obj
             //AA 47 49 02 8C 07 ReKart
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x49 && flag[3] == 0x02 && flag[4] == 0x8C && flag[5] == 0x07)
             {
-                Console.WriteLine($"ReKart: {f.BaseStream.Position}");
                 id = f.ReadInt16();
+                Console.WriteLine($"ReKart: {f.BaseStream.Position} id: {id}");
                 Mainobj.Properties.Add("ID", id.ToString());
                 Mainobj = StructurePRS(f);
                 Mainobj = Modelattr(f, Mainobj, false);
@@ -702,8 +701,8 @@ namespace _1S2Obj
             //AA 47 12 02 6E 07 RePet2
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x12 && flag[3] == 0x02 && flag[4] == 0x6E && flag[5] == 0x07)
             {
-                Console.WriteLine($"RePet2: {f.BaseStream.Position}");
                 id = f.ReadInt16();
+                Console.WriteLine($"RePet2: {f.BaseStream.Position} id: {id}");
                 Mainobj.Properties.Add("ID", id.ToString());
                 Mainobj = StructurePRS(f);
                 Mainobj = Modelattr(f, Mainobj, false);
@@ -926,7 +925,7 @@ namespace _1S2Obj
                                     break;
                                 }
                             default:
-                                Console.WriteLine("!!!組參數?: case error!");
+                                Console.WriteLine($"!!!NEW CASE PRSTontrollerAngle??  {type} Pos: {f.BaseStream.Position}");
                                 break;
                         }
 
@@ -1984,9 +1983,9 @@ namespace _1S2Obj
                             Console.WriteLine($"_additionalProp: {obj.Name} Id: {id} Value: {null} Pos:{f.BaseStream.Position}");
                         }
                     }
-                    //00 00 00 00
-                    //00 00 7A 45
-                    var babo = f.ReadSingle(); //沒搞清楚
+                //00 00 00 00
+                //00 00 7A 45
+                //var babo = f.ReadSingle(); //沒搞清楚 移動到CheckDataEndCode處理
 
                 //-----------------------------------------解析結束 已經到達AA 27 模型
                 //檢查一下
@@ -1997,29 +1996,45 @@ namespace _1S2Obj
                         return obj;
                     }
 
-                    byte[] bytes = f.ReadBytes(0x5C);
-                    f.BaseStream.Seek(-0x5C, SeekOrigin.Current);
-                    if ((bytes[0] == 0xAA && bytes[1] == 0x27) || (bytes[0] == 0xBB && bytes[1] == 0x27))
+                    byte[] bytes = f.ReadBytes(0x60);
+                    f.BaseStream.Seek(-0x60, SeekOrigin.Current);
+                    if ((bytes[4] == 0xAA && bytes[5] == 0x27) || (bytes[4] == 0xBB && bytes[5] == 0x27))
                     {
-                        Console.WriteLine($"-----Mesh 屬性解析正確 Pos: {f.BaseStream.Position}");
+                        var babo = f.ReadSingle();
+                        Console.WriteLine($"-----Mesh 屬性解析正確----27 value: {babo} Pos: {f.BaseStream.Position}");
+                    }
+                    else if((bytes[0] == 0xAA && bytes[1] == 0x27) || (bytes[0] == 0xBB && bytes[1] == 0x27))
+                    {
+                        Console.WriteLine($"-----Mesh 屬性解析正確----27 Pos: {f.BaseStream.Position}");
+                    }
+                    else if((bytes[4] == 0xAA && bytes[5] == 0x47) || (bytes[4] == 0xBB && bytes[5] == 0x47))
+                    {
+                        var babo = f.ReadSingle();
+                        Console.WriteLine($"-----Mesh 屬性解析正確--47 value: {babo} Pos: {f.BaseStream.Position}");
+                    }
+                    else if ((bytes[0] == 0xAA && bytes[1] == 0x47) || (bytes[0] == 0xBB && bytes[1] == 0x47))
+                    {
+                        Console.WriteLine($"-----Mesh 屬性解析正確--47 Pos: {f.BaseStream.Position}");
                     }
                     else if (bytes[4] == 0xAA && bytes[5] == 0x27)
                     {
-                        Console.WriteLine($"-----Mesh 偏移 0x4 Pos: {f.BaseStream.Position}");
+                        var babo = f.ReadSingle();
+                        Console.WriteLine($"-----Mesh 偏移 0x4 value: {babo} Pos: {f.BaseStream.Position}");
                         f.ReadBytes(0x4);
                     }
-                    else if (bytes[8] == 0xAA && bytes[9] == 0x27)
+                    else if (bytes[12] == 0xAA && bytes[13] == 0x27)
                     {
-                        Console.WriteLine($"-----Mesh 偏移 X8 Pos: {f.BaseStream.Position}");
-                        f.ReadBytes(0x8);
+                        var babo = f.ReadSingle();
+                        var babo2 = f.ReadSingle();
+                        Console.WriteLine($"-----Mesh 偏移 X8 value: {babo}/{babo2} Pos: {f.BaseStream.Position}");
                     }
                     //檢查組結尾數據 00 00 80 3F
-                    else if (bytes[89] == 0xEE && bytes[90] == 0xE3 && bytes[91] == 0x6C)
+                    else if (bytes[93] == 0xEE && bytes[94] == 0xE3 && bytes[95] == 0x6C)
                     {
                         Console.WriteLine($"-----檢查組結尾數據 Pos: {f.BaseStream.Position}");
                     }
                     //檢查組結尾數據 00 00 80 3F + 0x4
-                    else if (bytes[85] == 0xEE && bytes[86] == 0xE3 && bytes[87] == 0x6C)
+                    else if (bytes[89] == 0xEE && bytes[90] == 0xE3 && bytes[91] == 0x6C)
                     {
                         Console.WriteLine($"-----檢查組結尾數據 -0x4 Pos: {f.BaseStream.Position}");
                         f.BaseStream.Seek(-0x4, SeekOrigin.Current);

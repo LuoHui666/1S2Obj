@@ -238,7 +238,7 @@ namespace Obj21S
                         bw.Write(false);
 
                         //Property
-                        if (true)
+                        if (!obj.Name.Contains("TREE"))
                         {
                             bw.Write(true);
                             bw.Write(Str2Hex("AA 27"));
@@ -257,8 +257,17 @@ namespace Obj21S
                                         Desc = "",
                                         Attributes = new Dictionary<string, string>
                                         {
-                                            //{ "surface", "DF2.5" },
-                                            //{ "sound", "챙태색" }, //踩到的音效
+                                            //{ "surface", "DF3.0" }, //阻力
+                                            //{ "surface", "slip" }, //滑行
+                                            //{ "surface", "DJ-20/-50/40" }, //跳的 方向/速度/高度
+                                            //{ "surface", "BS3.0" }, //綠色加速
+                                            //{ "surface", "retire" }, //穿透
+                                            //{ "surface", "JM2.0/0.2" }, //紅色彈簧 JM2.2/0.2
+                                            //{ "surface", "리셋" }, //復位
+                                            //{ "surface", "MRx+" }, //反重力
+                                            //{ "surface", "pit" }, //??
+                                            //{ "movable", "true" },
+                                            //{ "sound", "나무다리" }, //踩到的音效 DataRaw\sound\fx\
                                         },
                                         Children = new List<PropertyNode>
                                         {
@@ -687,7 +696,7 @@ namespace Obj21S
                                                         },
                                                         { "start", "start" },
                                                         { "end", "end" },
-                                                        //{ "final", "end" }, // 最後一圈可插入自定義終點
+                                                        { "final", "end" }, // 最後一圈可插入自定義終點
                                                         //{ "reverse", "1" }, // 復活車頭方向掉頭
                                                     },
                                                     Children = new List<PropertyNode>()

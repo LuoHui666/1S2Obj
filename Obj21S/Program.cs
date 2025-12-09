@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Obj21S
 {
@@ -34,9 +35,9 @@ namespace Obj21S
             var trackline = objs.FirstOrDefault(o => o.Name.IndexOf("CheckPoint_trackline", StringComparison.OrdinalIgnoreCase) >= 0);
             for (int i = 0; i < trackline.Vertices.Count; i++)
             {
-                if (trackline.Vertices[i][2] < 0)
+                if (trackline.Vertices[i][2] < 0 || trackline.Vertices[i][2] > 1998)
                 {
-                    Console.WriteLine($"trackline X/Y cant < 0 {trackline.Name}: {trackline.Vertices[i][0]}/{trackline.Vertices[i][1]}/{trackline.Vertices[i][2]}");
+                    Console.WriteLine($"trackline point X/Y must in 0~1998 {trackline.Name}: {trackline.Vertices[i][0]}/{trackline.Vertices[i][1]}/{trackline.Vertices[i][2]}");
                     return;
                 }
             }
@@ -52,12 +53,12 @@ namespace Obj21S
                 short id = 4, MeshId = 0;
                 string text;
 
+                //正常模型對象數量處理
                 var TrackModels = objs.Where(m =>
                     !string.IsNullOrEmpty(m.Name) &&
                     !m.Name.Contains("CheckPoint") &&
                     !m.Name.Contains("xt_minimap")
                 );
-                //模型對象數量
                 bw.Write((int)TrackModels.Count());
                 foreach (var obj in TrackModels)
                 {
@@ -109,6 +110,7 @@ namespace Obj21S
                     Hex = "00 00 00 00 00 EE E3 6C 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00";
                     bw.Write(Str2Hex(Hex));
 
+                    //模型功能
                     //VisTontroller
                     bw.Write(false);
                     //PRSTontroller
@@ -205,10 +207,6 @@ namespace Obj21S
                         text = Path.GetFileNameWithoutExtension(obj.TexturePath); //材質名字不需要格式
                         bw.Write((int)text.Length);
                         bw.Write(Encoding.Unicode.GetBytes(text));
-                        //03 00 00 00 03 00 00 00 02 00 00 00 02 00 00 00 02 00 00 00 01 00 00 00 材質普通模式
-                        //01 00 00 00 01 00 00 00 02 00 00 00 02 00 00 00 02 00 00 00 01 00 00 00 XYwrap模式
-                        //03 00 00 00 01 00 00 00 02 00 00 00 02 00 00 00 02 00 00 00 01 00 00 00 打豎wrap模式
-                        //01 00 00 00 03 00 00 00 02 00 00 00 02 00 00 00 02 00 00 00 01 00 00 00 打橫wrap模式
                         int uMode = 1; // 1=Wrap, 2=Mirror, 3=Clamp, 4=Border, 5=MirrorOnce
                         bw.Write(uMode);
                         int vMode = 1; // 1=Wrap, 2=Mirror, 3=Clamp, 4=Border, 5=MirrorOnce
@@ -238,7 +236,8 @@ namespace Obj21S
                         bw.Write(false);
 
                         //Property
-                        if (!obj.Name.Contains("TREE"))
+                        string[] NoColKeywords = { "TREE", "GRASS", "WATER","NOCOL" }; //沒碰撞體關鍵字
+                        if (!NoColKeywords.Any(keyword =>obj.Name.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0))
                         {
                             bw.Write(true);
                             bw.Write(Str2Hex("AA 27"));
@@ -257,22 +256,20 @@ namespace Obj21S
                                         Desc = "",
                                         Attributes = new Dictionary<string, string>
                                         {
-                                            //{ "surface", "DF3.0" }, //阻力
-                                            //{ "surface", "slip" }, //滑行
-                                            //{ "surface", "DJ-20/-50/40" }, //跳的 方向/速度/高度
+                                            //{ "surface", "DF3.0" }, //變速  3.0減速   0.5加速  1.0基準?
+                                            //{ "surface", "DJ-20/-50/40" }, //紅色彈簧 方向/速度/高度
                                             //{ "surface", "BS3.0" }, //綠色加速
-                                            //{ "surface", "retire" }, //穿透
                                             //{ "surface", "JM2.0/0.2" }, //紅色彈簧 JM2.2/0.2
+                                            //{ "surface", "slip" }, //滑行
                                             //{ "surface", "리셋" }, //復位
                                             //{ "surface", "MRx+" }, //反重力
+                                            //{ "surface", "bcharge" }, //自動集氣
+                                            //{ "surface", "retire" }, //穿透
                                             //{ "surface", "pit" }, //??
                                             //{ "movable", "true" },
                                             //{ "sound", "나무다리" }, //踩到的音效 DataRaw\sound\fx\
                                         },
-                                        Children = new List<PropertyNode>
-                                        {
-
-                                        }
+                                        Children = new List<PropertyNode>()
                                     },
                                     //new PropertyNode
                                     //{
@@ -392,6 +389,74 @@ namespace Obj21S
                     Console.WriteLine($"{obj.Name,-8}: Ver: {obj.Vertices.Count,-6} UV: {obj.UVs.Count,-6} Face: {obj.Faces.Count,-6} Texture: {obj.MaterialName}");
                 }
 
+                //逆向終點柱子模型添加動畫
+                //TrackModels = objs.Where(m =>
+                //    !string.IsNullOrEmpty(m.Name) &&
+                //    m.Name.IndexOf("rev", StringComparison.OrdinalIgnoreCase) >= 0 &&
+                //    m.Name.IndexOf("geom", StringComparison.OrdinalIgnoreCase) >= 0
+                //);
+                //foreach (var obj in TrackModels)
+                //{
+                //    //創建組
+                //    Hex = "AA 47 3C 03 07 0E";
+                //    bw.Write(Str2Hex(Hex));
+                //    bw.Write((short)id++);
+                //    text = Regex.Replace(obj.Name, "geom", "", RegexOptions.IgnoreCase);
+                //    bw.Write((int)text.Length);
+                //    bw.Write(Encoding.Unicode.GetBytes(text));
+                //    bw.Write((int)1);//子數量
+
+                //    if (isStrip)
+                //        bw.Write(Str2Hex("AA 47 F8 03 FC 14")); //ReTriStrip
+                //    else
+                //        bw.Write(Str2Hex("AA 47 82 03 D4 10")); //ReTriList
+                //    bw.Write((short)id++);
+                //    text = obj.Name;
+                //    bw.Write((int)text.Length);
+                //    bw.Write(Encoding.Unicode.GetBytes(text));
+                //    bw.Write((int)0);
+
+                //    //模型的旋轉和坐標
+                //    Hex = "00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 80 3F 00 00 80 3F";
+                //    bw.Write(Str2Hex(Hex));
+
+                //    //0x18 bbmin bbmax計算
+                //    var validVertices = obj.Vertices.Where(v => v.Length >= 3).ToArray();
+                //    var bbmin = new float[3]
+                //    {
+                //        validVertices.Min(v => v[0]),
+                //        validVertices.Min(v => v[1]),
+                //        validVertices.Min(v => v[2])
+                //    };
+
+                //    var bbmax = new float[3]
+                //    {
+                //        validVertices.Max(v => v[0]),
+                //        validVertices.Max(v => v[1]),
+                //        validVertices.Max(v => v[2])
+                //    };
+
+                //    // 設定邊界裕量（可根據模型大小調整，例如 10、50、100）
+                //    float margin = 0.0f;
+                //    bbmin[0] -= margin;
+                //    bbmin[1] -= margin;
+                //    bbmin[2] -= margin;
+
+                //    bbmax[0] += margin;
+                //    bbmax[1] += margin;
+                //    bbmax[2] += margin;
+
+                //    // 寫入
+                //    foreach (float f in bbmin) bw.Write(f);
+                //    foreach (float f in bbmax) bw.Write(f);
+
+                //    bw.Write(Str2Hex("00 00 00 00 00 EE E3 6C 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 01 AA 47 2A 05 4B 22"));
+                //    bw.Write((short)id++);
+                //    bw.Write(Str2Hex("00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 1C 0D 00 00 00 01 AA 27"));
+                //    bw.Write((short)id++);
+                //    bw.Write(Str2Hex("04 00 00 00 02 00 00 00 00 00 00 00 BC 56 0B 42 00 00 00 00 00 00 80 BF A2 D7 04 B6 00 00 00 00 03 00 00 00 00 00 00 00 4A 70 8A 26 00 00 00 80 00 00 00 00 82 06 00 00 4A 70 8A 26 00 00 00 80 00 00 00 00 1C 0D 00 00 4A 70 8A 26 00 00 00 80 00 00 00 00 00 00 00 00 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 00 00 00 00 82 06 00 00 00 00 00 00 00 00 00 80 00 00 00 00 05 0D 00 00 00 00 00 00 00 00 00 80 00 00 00 00 00 00 00 00 03 00 00 00 00 00 00 00 48 97 06 C0 00 00 00 80 1E F6 48 40 82 06 00 00 24 F1 84 3F 1E F6 48 40 BA 1C 49 40 05 0D 00 00 37 C4 85 40 BA 1C 49 40 00 00 00 80 00 00 00 00 00 00 00 00 00 00 00 00 00 1C 0D 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00"));
+                //}
+
                 //返回三層嵌套
                 Hex = "00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 80 3F 00 00 80 3F 99 76 96 7E 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 EE E3 6C 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 80 3F 00 00 80 3F 99 76 96 7E 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 EE E3 6C 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 80 3F 00 00 80 3F 99 76 96 7E 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 EE E3 6C 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00";
                 bw.Write(Str2Hex(Hex));
@@ -407,6 +472,9 @@ namespace Obj21S
                             //AA 47 49 02 DE 07 ToRoad
                             bw.Write(Str2Hex("AA 47 49 02 DE 07"));
                             bw.Write((short)id++);
+
+                            //warpnext 傳送檢查點名字
+                            //start -> lifein -> liftup ->end ToRoad設定
 
                             text = objs.FirstOrDefault(m => m.Name.IndexOf("trackline", StringComparison.OrdinalIgnoreCase) >= 0)
                                                                 ?.Name
@@ -924,6 +992,20 @@ namespace Obj21S
                     {
                         minDist = dist;
                         nearest = i;
+                    }
+                }
+                // ✅ 新增：用 tlPoints[nearest] 获取点，并检查 Z 范围
+                if (cp.Vertices.Count == 4)
+                {
+                    float minZ = cp.Vertices.Min(v => v[2]);
+                    float maxZ = cp.Vertices.Max(v => v[2]);
+                    float pointZ = tlPoints[nearest][2];
+                    const float tolerance = 0.1f;
+
+                    if (pointZ < minZ - tolerance || pointZ > maxZ + tolerance)
+                    {
+                        Console.WriteLine($"CheckPoint '{cp.Name}' 不在 TrackLineZ內 {minZ:F2}, {maxZ:F2}");
+                        return null;
                     }
                 }
 

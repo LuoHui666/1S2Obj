@@ -319,7 +319,7 @@ namespace Trv2Obj
                 }
 
                 // 写 MTL 文件
-                if (obj.Vertices.Count != 0 && !obj.Name.Contains("_TrackLine"))
+                if (obj.Vertices.Count != 0 && obj.Name.IndexOf("CheckPoint", StringComparison.OrdinalIgnoreCase) < 0)
                 {
                     using (StreamWriter mtlWriter = new StreamWriter(mtlFile, false, Encoding.UTF8))
                     {
@@ -432,7 +432,7 @@ namespace Trv2Obj
                                     foundPath = $"{savePath}/{FileName}";
                                 }
                                 //mtlWriter.WriteLine($"map_Ka {foundPath}");
-                                mtlWriter.WriteLine($"map_Kd {foundPath}");
+                                mtlWriter.WriteLine($"map_Kd \"{foundPath}\"");
                                 //mtlWriter.WriteLine($"map_d {foundPath}");
 
                             }

@@ -196,6 +196,27 @@ namespace Obj21S
                 }
             }
 
+            //重名檢查
+            var duplicates = models
+                .GroupBy(m => m.Name)
+                .Where(g => g.Count() > 1)
+                .ToList();
+
+            if (duplicates.Any())
+            {
+                Console.WriteLine("ObjName 出現重複:");
+                foreach (var group in duplicates)
+                {
+                    Console.WriteLine($"- ObjName: \"{group.Key}\"  重複數: {group.Count()}");
+                    // 可选：输出每个重复对象的详细信息（如 ID、ToString() 等）
+                    foreach (var obj in group)
+                    {
+                        Console.WriteLine($"    ObjName: {obj.Name}");
+                    }
+                }
+                throw new InvalidOperationException("存在重复的 Name，无法构建字典。");
+            }
+
             return models;
         }
 

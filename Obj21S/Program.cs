@@ -1,6 +1,7 @@
 ﻿using EditorCore.Common;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -38,6 +39,20 @@ namespace Obj21S
                 if (trackline.Vertices[i][2] < 0 || trackline.Vertices[i][2] > 1998)
                 {
                     Console.WriteLine($"trackline point X/Y must in 0~1998 {trackline.Name}: {trackline.Vertices[i][0]}/{trackline.Vertices[i][1]}/{trackline.Vertices[i][2]}");
+                    return;
+                }
+            }
+            //頂點數和面數檢查 UV: 27083  Face: 20294
+            foreach (var obj in objs)
+            {
+                if (obj.Vertices.Count > 27500)
+                {
+                    Console.WriteLine($"{obj.Name} 超出頂點數限制 {obj.Vertices.Count}");
+                    return;
+                }
+                if (obj.Faces.Count > 22000)
+                {
+                    Console.WriteLine($"{obj.Name} 超出面數限制 {obj.Vertices.Count}");
                     return;
                 }
             }
@@ -125,14 +140,19 @@ namespace Obj21S
                         //01 05 00 00 00 06 00 00 00 00 05 00 00 00 00 空氣墻全透明 橙色 / 海浪
                         //00 05 00 00 00 06 00 00 00 01 05 00 00 00 7F 濺起的水花 / 方向圓形路牌 / 柵欄
                         //00 01 00 00 00 03 00 00 00 01 05 00 00 00 7F 旗子背景透明 / 通用數量多
-                        //bool UseBlend = f.ReadBoolean(); //是否啟用混合（透明物體）
-                        //int SourceColorFactor = f.ReadInt32(); //源顏色因子
-                        //int DestinationColorFactor = f.ReadInt32(); //目標顏色因子
-                        //bool UseAlpha = f.ReadBoolean(); //啟用透明
-                        //int AlphaFunction = f.ReadInt32(); //透明度測試函數
-                        //byte AlphaRef = f.ReadByte(); //透明度
-                        bw.Write(Str2Hex("00 01 00 00 00 03 00 00 00 01 05 00 00 00 7F"));
-
+                        bool UseBlend = false; //是否啟用混合（透明物體）
+                        int SourceColorFactor = 1; //源顏色因子
+                        int DestinationColorFactor = 3; //目標顏色因子
+                        bool UseAlpha = true; //啟用透明
+                        int AlphaFunction = 5; //透明度測試函數
+                        byte AlphaRef = 127; //透明度
+                        //bw.Write(Str2Hex("00 01 00 00 00 03 00 00 00 01 05 00 00 00 7F"));
+                        bw.Write(UseBlend);
+                        bw.Write(SourceColorFactor);
+                        bw.Write(DestinationColorFactor);
+                        bw.Write(UseAlpha);
+                        bw.Write(AlphaFunction);
+                        bw.Write(AlphaRef);
                     }
                     else
                     {
@@ -236,12 +256,165 @@ namespace Obj21S
                         bw.Write(false);
 
                         //Property
-                        string[] NoColKeywords = { "TREE", "GRASS", "WATER","NOCOL" }; //沒碰撞體關鍵字
+                        string[] NoColKeywords = { "TREE", "GRASS","NOCOL" }; //沒碰撞體關鍵字
                         if (!NoColKeywords.Any(keyword =>obj.Name.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0))
                         {
                             bw.Write(true);
                             bw.Write(Str2Hex("AA 27"));
                             bw.Write((short)MeshId++);
+
+
+                            // === 根據 obj.Name 決定 road 的 Attributes ===
+                            var roadAttributes = new Dictionary<string, string>();
+                            string nameUpper = obj.Name.ToUpperInvariant(); // 統一轉大寫方便比對
+                            // 1. 表面類型 (surface)
+                            if (nameUpper.Contains("_DF"))
+                            {
+                                //變速  3.0減速   0.5加速  1.0基準?
+                                var match = Regex.Match(obj.Name, @"_DF([0-9_]+)", RegexOptions.IgnoreCase);
+                                if (match.Success)
+                                {
+                                    string paramPart = match.Groups[1].Value; // 例如 "3_0", "0_5", "1"
+                                                                              // 把底線換回小數點（只在數字間）
+                                    string restored = paramPart.Replace('_', '.');
+                                    if (float.TryParse(restored, NumberStyles.Float, CultureInfo.InvariantCulture, out _))
+                                    {
+                                        roadAttributes["surface"] = $"DF{restored}";
+                                    }
+                                    else
+                                    {
+                                        roadAttributes["surface"] = "DF1.0";
+                                    }
+                                }
+                            }
+                            else if (nameUpper.Contains("_DJ"))
+                            {
+                                //紅色彈簧 方向/速度/高度
+                                var match = Regex.Match(obj.Name, @"_DJ(-?[0-9_]+)_(-?[0-9_]+)_(-?[0-9_]+)", RegexOptions.IgnoreCase);
+                                if (match.Success)
+                                {
+                                    string p1 = match.Groups[1].Value.Replace('_', '.');
+                                    string p2 = match.Groups[2].Value.Replace('_', '.');
+                                    string p3 = match.Groups[3].Value.Replace('_', '.');
+
+                                    bool valid = float.TryParse(p1, NumberStyles.Float, CultureInfo.InvariantCulture, out _) &&
+                                                 float.TryParse(p2, NumberStyles.Float, CultureInfo.InvariantCulture, out _) &&
+                                                 float.TryParse(p3, NumberStyles.Float, CultureInfo.InvariantCulture, out _);
+
+                                    if (valid)
+                                    {
+                                        roadAttributes["surface"] = $"DJ{p1}/{p2}/{p3}";
+                                    }
+                                    else
+                                    {
+                                        roadAttributes["surface"] = "DJ-20/-50/40";
+                                    }
+                                }
+                            }
+                            else if (nameUpper.Contains("_BS"))
+                            {
+                                //綠色加速
+                                var match = Regex.Match(obj.Name, @"_BS([0-9_]+)", RegexOptions.IgnoreCase);
+                                if (match.Success)
+                                {
+                                    string restored = match.Groups[1].Value.Replace('_', '.');
+                                    if (float.TryParse(restored, NumberStyles.Float, CultureInfo.InvariantCulture, out _))
+                                    {
+                                        roadAttributes["surface"] = $"BS{restored}";
+                                    }
+                                    else
+                                    {
+                                        roadAttributes["surface"] = "BS1.0";
+                                    }
+                                }
+                            }
+                            else if (nameUpper.Contains("_JM"))
+                            {
+                                //紅色彈簧 JM2.2/0.2
+                                var match = Regex.Match(obj.Name, @"_JM([0-9_]+)_([0-9_]+)", RegexOptions.IgnoreCase);
+                                if (match.Success)
+                                {
+                                    string p1 = match.Groups[1].Value.Replace('_', '.');
+                                    string p2 = match.Groups[2].Value.Replace('_', '.');
+
+                                    bool valid = float.TryParse(p1, NumberStyles.Float, CultureInfo.InvariantCulture, out _) &&
+                                                 float.TryParse(p2, NumberStyles.Float, CultureInfo.InvariantCulture, out _);
+
+                                    if (valid)
+                                    {
+                                        roadAttributes["surface"] = $"JM{p1}/{p2}";
+                                    }
+                                    else
+                                    {
+                                        roadAttributes["surface"] = "JM2.0/0.2";
+                                    }
+                                }
+                            }
+                            else if (nameUpper.Contains("_SLIP"))
+                            {
+                                //滑行
+                                roadAttributes["surface"] = "slip";
+                            }
+                            else if (nameUpper.Contains("_RESET") || nameUpper.Contains("_리셋") || nameUpper.Contains("_WATER"))
+                            {
+                                //復位
+                                roadAttributes["surface"] = "리셋";
+                            }
+                            else if (nameUpper.Contains("_MRX"))
+                            {
+                                //反重力
+                                roadAttributes["surface"] = "MRx+";
+                            }
+                            else if (nameUpper.Contains("_BCHARGE"))
+                            {
+                                //自動集氣
+                                roadAttributes["surface"] = "bcharge";
+                            }
+                            else if (nameUpper.Contains("_RETIRE"))
+                            {
+                                //穿透
+                                roadAttributes["surface"] = "retire";
+                            }
+                            else if (nameUpper.Contains("_PIT"))
+                            {
+                                roadAttributes["surface"] = "pit";
+                            }
+
+                            //踩到的音效 DataRaw\sound\fx\
+                            if (nameUpper.Contains("나무") || nameUpper.Contains("WOOD"))
+                                roadAttributes["sound"] = "나무다리";
+                            else if (nameUpper.Contains("돌") || nameUpper.Contains("STONE"))
+                                roadAttributes["sound"] = nameUpper.Contains("다리") ? "돌다리" : "돌바닥";
+                            else if (nameUpper.Contains("눈") || nameUpper.Contains("SNOW"))
+                                roadAttributes["sound"] = "눈바닥";
+                            else if (nameUpper.Contains("모래") || nameUpper.Contains("SAND"))
+                                roadAttributes["sound"] = "모래바닥";
+                            else if (nameUpper.Contains("물") || nameUpper.Contains("WATER"))
+                                roadAttributes["sound"] = "물밟기";
+                            else if (nameUpper.Contains("SLIDE"))
+                                roadAttributes["sound"] = "미끄러운바닥";
+                            else if (nameUpper.Contains("얼음") || nameUpper.Contains("ICE"))
+                                roadAttributes["sound"] = "얼음다리";
+                            else if (nameUpper.Contains("부스터") || nameUpper.Contains("BOOST"))
+                                roadAttributes["sound"] = "부스터존";
+                            else if (nameUpper.Contains("수풀") || nameUpper.Contains("GRASS"))
+                                roadAttributes["sound"] = "수풀바닥";
+                            else if (nameUpper.Contains("강철") || nameUpper.Contains("철") || nameUpper.Contains("METAL"))
+                            {
+                                // 金屬類：優先用更精確的
+                                if (nameUpper.Contains("철길"))
+                                    roadAttributes["sound"] = nameUpper.Contains("다리") ? "철길다리" : "철길바닥";
+                                else if (nameUpper.Contains("다리"))
+                                    roadAttributes["sound"] = "강철다리";
+                                else
+                                    roadAttributes["sound"] = "철바닥";
+                            }
+
+                            // 3. 可移動物件？
+                            //if (nameUpper.Contains("MOVABLE") || nameUpper.Contains("MOVE"))
+                            //{
+                            //    roadAttributes["movable"] = "true";
+                            //}
 
                             var Property = new PropertyNode
                             {
@@ -254,21 +427,7 @@ namespace Obj21S
                                     {
                                         Name = "road", //碰撞體
                                         Desc = "",
-                                        Attributes = new Dictionary<string, string>
-                                        {
-                                            //{ "surface", "DF3.0" }, //變速  3.0減速   0.5加速  1.0基準?
-                                            //{ "surface", "DJ-20/-50/40" }, //紅色彈簧 方向/速度/高度
-                                            //{ "surface", "BS3.0" }, //綠色加速
-                                            //{ "surface", "JM2.0/0.2" }, //紅色彈簧 JM2.2/0.2
-                                            //{ "surface", "slip" }, //滑行
-                                            //{ "surface", "리셋" }, //復位
-                                            //{ "surface", "MRx+" }, //反重力
-                                            //{ "surface", "bcharge" }, //自動集氣
-                                            //{ "surface", "retire" }, //穿透
-                                            //{ "surface", "pit" }, //??
-                                            //{ "movable", "true" },
-                                            //{ "sound", "나무다리" }, //踩到的音效 DataRaw\sound\fx\
-                                        },
+                                        Attributes = roadAttributes,
                                         Children = new List<PropertyNode>()
                                     },
                                     //new PropertyNode
@@ -473,8 +632,8 @@ namespace Obj21S
                             bw.Write(Str2Hex("AA 47 49 02 DE 07"));
                             bw.Write((short)id++);
 
-                            //warpnext 傳送檢查點名字
-                            //start -> lifein -> liftup ->end ToRoad設定
+                            //傳送檢查點名字 lifein/lifeup  liftin01/liftup01  liftin02/liftup02
+                            //機關名字 warpnext 傳送 rail滑軌
 
                             text = objs.FirstOrDefault(m => m.Name.IndexOf("trackline", StringComparison.OrdinalIgnoreCase) >= 0)
                                                                 ?.Name

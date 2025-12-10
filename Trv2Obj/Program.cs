@@ -23,13 +23,13 @@ namespace _1S2Obj
             Console.Title = "1S to Obj By LuoHui v1.3.7";
             Console.OutputEncoding = Encoding.UTF8;
 
-            //string[] other = { "Relement", "ReBillboard", "ReTriList", "ReTriStrip", "ReCamera", "ReParticleEmitter", "ReToonRigid", "ReToonSkinned" , "ReAura", "ReEnchant" };
+            //string[] other = { "Relement", "ReBillboard", "ReTriList", "ReTriStrip", "ReCamera", "ReParticleEmitter", "ReToonRigid", "ReToonSkinned", "ReAura", "ReEnchant" };
             //PrintAdler32Results(other);
             //string[] Tontrolle = { "FloatTontroller", "ColorTontroller", "PRSTontroller", "VisTontroller", "MorphTontroller", "IntTontroller", "ParticleTontrolle", "TontrollerGroup" };
             //PrintAdler32Results(Tontrolle);
             //string[] Property = { "AlphaProperty", "BackFaceProperty", "FogProperty", "MtlProperty", "TexProperty", "ToonProperty", "ZBufProperty", "WireProperty" };
             //PrintAdler32Results(Property);
-            //string[] TrackObject = { "TrackObject", "ToDummy", "ToBlackPlane", "ToMesh", "ToEventMesh", "ToRoad", "ToMinimap", "ToItemCube" , "ToLucci", "ToMovableObject", "TrackContainer" };
+            //string[] TrackObject = { "TrackObject", "ToDummy", "ToBlackPlane", "ToMesh", "ToEventMesh", "ToRoad", "ToMinimap", "ToItemCube", "ToLucci", "ToMovableObject", "TrackContainer" };
             //PrintAdler32Results(TrackObject);
             //string[] test = { "GaugeContainer", "Container", "ReBoss", "ReLampFlare", "ReBalloon", "RePet2", "ReKart", "ReCharacter", "ToLucci", "ToMovableObject", "TrackContainer" };
             //PrintAdler32Results(test);
@@ -75,6 +75,7 @@ namespace _1S2Obj
             //Application.Run(firstForm); // 启动 Windows Forms 应用程序
 
             //打印樹
+            //Console.WriteLine($"--------PrintTree--------");
             //ObjPrinter.PrintObjTree(partObj.Child);
             foreach (var obj in partObj.Child)
             {
@@ -695,10 +696,11 @@ namespace _1S2Obj
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x49 && flag[3] == 0x02 && flag[4] == 0x8C && flag[5] == 0x07)
             {
                 id = f.ReadInt16();
+                Mainobj.Name = "ReKart";
                 Mainobj.Properties.Add("ID", id.ToString());
                 Mainobj = StructurePRS(f);
-                Mainobj = Modelattr(f, Mainobj, false);
-                Mainobj.Name = "ReKart";
+                //Mainobj = Modelattr(f, Mainobj, false); //attr 不同需要適配
+                f.BaseStream.Seek(f.BaseStream.Length,SeekOrigin.Begin);
                 Console.WriteLine($"ReKart: id: {id} Pos: {f.BaseStream.Position}");
             }
             //AA 47 12 02 6E 07 RePet2
@@ -1182,6 +1184,7 @@ namespace _1S2Obj
 
                     if (f.ReadBoolean()) // 3 AlphaProperty
                     {
+                        //AA 47 4B 05 59 23
                         //01 05 00 00 00 06 00 00 00 00 05 00 00 00 00 空氣墻全透明 橙色 / 海浪
                         //00 05 00 00 00 06 00 00 00 01 05 00 00 00 7F 濺起的水花 / 方向圓形路牌 / 柵欄
                         //00 01 00 00 00 03 00 00 00 01 05 00 00 00 7F 旗子背景透明 / 通用數量多
@@ -3030,7 +3033,6 @@ namespace _1S2Obj
     {
         public static void PrintObjTree(List<PartObj> objs, int depth = 0)
         {
-            Console.WriteLine($"--------PrintTree--------");
             foreach (var obj in objs)
             {
                 PrintObj(obj, depth);

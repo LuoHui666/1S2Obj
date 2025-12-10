@@ -1004,7 +1004,7 @@ namespace Obj21S
 
                     if (pointZ < minZ - tolerance || pointZ > maxZ + tolerance)
                     {
-                        Console.WriteLine($"CheckPoint '{cp.Name}' 不在 TrackLineZ內 {minZ:F2}, {maxZ:F2}");
+                        Console.WriteLine($"CheckPoint:{cp.Name} {minZ:F2} {maxZ:F2} 沒有檢查點 TrackLineZ {pointZ} ");
                         return null;
                     }
                 }

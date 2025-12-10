@@ -93,6 +93,13 @@ namespace Trv2Obj
                     }
                 }
 
+                // 如果路径太长，尝试缩短
+                if (objFile.Length > 259)
+                {
+                    string shortName = "short_" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".obj";
+                    objFile = Path.Combine(savePath, shortName);
+                    mtlFile = objFile.Replace(".obj", ".mtl");
+                }
                 //導出基礎模型
                 using (StreamWriter writer = new StreamWriter(objFile, false, Encoding.UTF8))
                 {
@@ -128,8 +135,11 @@ namespace Trv2Obj
                     else
                     {
                         //是模型
-                        writer.WriteLine($"usemtl material_{objName}");
-                        writer.WriteLine($"mtllib {Path.GetFileName(mtlFile)}");
+                        if (obj.Name.IndexOf("CheckPoint", StringComparison.OrdinalIgnoreCase) == -1)
+                        {
+                            writer.WriteLine($"usemtl material_{objName}");
+                            writer.WriteLine($"mtllib {Path.GetFileName(mtlFile)}");
+                        }
                         // 写顶点
                         for (int i = 0; i < transformed.Length; i++)
                         {

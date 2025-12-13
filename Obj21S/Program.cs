@@ -36,7 +36,7 @@ namespace Obj21S
             var trackline = objs.FirstOrDefault(o => o.Name.IndexOf("CheckPoint_trackline", StringComparison.OrdinalIgnoreCase) >= 0);
             for (int i = 0; i < trackline.Vertices.Count; i++)
             {
-                if (trackline.Vertices[i][2] < 0 || trackline.Vertices[i][2] > 1998)
+                if (trackline.Vertices[i][0] < 0 || trackline.Vertices[i][0] > 1998 || trackline.Vertices[i][1] < 0 || trackline.Vertices[i][2] > 1998)
                 {
                     Console.WriteLine($"trackline point X/Y must in 0~1998 {trackline.Name}: {trackline.Vertices[i][0]}/{trackline.Vertices[i][1]}/{trackline.Vertices[i][2]}");
                     return;
@@ -50,13 +50,34 @@ namespace Obj21S
                     Console.WriteLine($"{obj.Name} 超出頂點數限制 {obj.Vertices.Count}");
                     return;
                 }
-                if (obj.Faces.Count > 22000)
+                if (obj.Faces.Count > 21981)
                 {
                     Console.WriteLine($"{obj.Name} 超出面數限制 {obj.Vertices.Count}");
                     return;
                 }
             }
+            //小地圖正方形檢測
+            var minimap = objs.FirstOrDefault(o => o.Name.IndexOf("xt_minimap", StringComparison.OrdinalIgnoreCase) >= 0);
+            if (minimap != null && minimap.Vertices.Count == 4)
+            {
+                var v = minimap.Vertices;
 
+                var xs = new[] { v[0][0], v[1][0], v[2][0], v[3][0] };
+                var ys = new[] { v[0][1], v[1][1], v[2][1], v[3][1] };
+
+                float xMin = xs.Min(), xMax = xs.Max();
+                float yMin = ys.Min(), yMax = ys.Max();
+
+                float width = xMax - xMin;
+                float height = yMax - yMin;
+
+                if (Math.Abs(width - height) > 1e-3f)
+                    return; // 不是正方形
+            }
+            //多通道檢測
+
+
+            //----------------------------------------------------------------
 
             //開始生成
             using (var ms = new MemoryStream())
@@ -147,6 +168,15 @@ namespace Obj21S
                         int AlphaFunction = 5; //透明度測試函數
                         byte AlphaRef = 127; //透明度
                         //bw.Write(Str2Hex("00 01 00 00 00 03 00 00 00 01 05 00 00 00 7F"));
+                        if (obj.Name.ToLower().Contains("_alpha"))
+                        {
+                            UseBlend = true;
+                            SourceColorFactor = 5;
+                            DestinationColorFactor = 6;
+                            UseAlpha = false;
+                            AlphaFunction = 5;
+                            AlphaRef = 0;
+                        }
                         bw.Write(UseBlend);
                         bw.Write(SourceColorFactor);
                         bw.Write(DestinationColorFactor);
@@ -330,7 +360,7 @@ namespace Obj21S
                             }
                             else if (nameUpper.Contains("_JM"))
                             {
-                                //紅色彈簧 JM2.2/0.2
+                                //紅色彈簧 JM 速度/高度
                                 var match = Regex.Match(obj.Name, @"_JM([0-9_]+)_([0-9_]+)", RegexOptions.IgnoreCase);
                                 if (match.Success)
                                 {
@@ -678,10 +708,15 @@ namespace Obj21S
                                 {
                                     // 按 1,2,4,3 順序寫入（對應 0,1,3,2）
                                     var v = checkpoint.Vertices;
-                                    bw.Write(v[0][0]); bw.Write(v[0][1]); bw.Write(v[0][2]); // 1
-                                    bw.Write(v[1][0]); bw.Write(v[1][1]); bw.Write(v[1][2]); // 2
-                                    bw.Write(v[3][0]); bw.Write(v[3][1]); bw.Write(v[3][2]); // 4
-                                    bw.Write(v[2][0]); bw.Write(v[2][1]); bw.Write(v[2][2]); // 3
+                                    //bw.Write(v[0][0]); bw.Write(v[0][1]); bw.Write(v[0][2]); // 1
+                                    //bw.Write(v[1][0]); bw.Write(v[1][1]); bw.Write(v[1][2]); // 2
+                                    //bw.Write(v[3][0]); bw.Write(v[3][1]); bw.Write(v[3][2]); // 4
+                                    //bw.Write(v[2][0]); bw.Write(v[2][1]); bw.Write(v[2][2]); // 3
+                                    
+                                    bw.Write(v[0][0]); bw.Write(v[0][1]); bw.Write(v[0][2]); // 1 → v[0]
+                                    bw.Write(v[1][0]); bw.Write(v[1][1]); bw.Write(v[1][2]); // 2 → v[1]
+                                    bw.Write(v[2][0]); bw.Write(v[2][1]); bw.Write(v[2][2]); // 3 → v[2]
+                                    bw.Write(v[3][0]); bw.Write(v[3][1]); bw.Write(v[3][2]); // 4 → v[3]
                                 }
                                 else
                                 {
@@ -1041,7 +1076,6 @@ namespace Obj21S
                     trackInfos.First(t => t.Name == name).Writer(bw);
                 }
 
-
                 //最終寫入文件
                 File.WriteAllBytes(outputPath, ms.ToArray());
             }
@@ -1120,7 +1154,7 @@ namespace Obj21S
                 return null;
             }
 
-            var cpInfo = new List<(ObjModel cp, float[] pos, int nearestIndex)>();
+            var cpInfo = new List<(ObjModel cp, float[] pos, int nearestIndex, string ObjName)>();
 
             // 计算每个CP中心 + TrackLine最近点
             foreach (var cp in cps)
@@ -1163,12 +1197,12 @@ namespace Obj21S
 
                     if (pointZ < minZ - tolerance || pointZ > maxZ + tolerance)
                     {
-                        Console.WriteLine($"CheckPoint:{cp.Name} {minZ:F2} {maxZ:F2} 沒有檢查點 TrackLineZ {pointZ} ");
+                        Console.WriteLine($"CheckPoint:{cp.Name} {minZ:F2} {maxZ:F2} TrackLineZ上沒有頂點 {pointZ} ");
                         return null;
                     }
                 }
 
-                cpInfo.Add((cp, center, nearest));
+                cpInfo.Add((cp, center, nearest , cp.Name));
             }
 
             // 按所在 trackline index 排序
@@ -1193,13 +1227,19 @@ namespace Obj21S
                 }
 
                 // 命名：第一個是 "start"，最後一個是 "end"，中間是 1,2,3...
-                string checkName;
-                if (validCount == 0)
-                    checkName = "start";
-                else if (i == cpInfo.Count - 1)
-                    checkName = "end";
-                else
-                    checkName = validCount.ToString();
+                string checkName = cpInfo[i].ObjName.ToLower();
+                //if (validCount == 0)
+                //    checkName = "start";
+                //else if (i == cpInfo.Count - 1)
+                //    checkName = "end";
+                //else
+                //    checkName = validCount.ToString();
+                // 以 "_CheckPoint_" 為分隔符拆分
+                // 以 "_CheckPoint_" 為分隔符拆分，最多拆成 2 段
+                string[] parts = checkName.Split(new string[] { "_CheckPoint_" }, 2, StringSplitOptions.None);
+
+                string prefix = parts[0]; // "RoadObj001"
+                string suffix = parts.Length > 1 ? parts[1] : ""; // "4"（或 "lifein_warpnext"）
 
                 List<float[]> segmentPoints = new List<float[]>();
 

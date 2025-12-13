@@ -42,11 +42,11 @@ namespace _1S2Obj
             }
             else
             {
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\draft\slipstream_EF.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\draft\slipstream_EF.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_L01_02\skydome.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\ice_R01\track.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\ice_R01\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\draft\slipstream_EF.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\beatX\model.1s";
@@ -350,7 +350,9 @@ namespace _1S2Obj
                     {
                         //Console.WriteLine(PointZoneCountV);
                         //faces.Add(new int[] { 1, 2, 3, 4 });
-                        faces.Add(new int[] { 1, 2, 4, 3 });
+                        //faces.Add(new int[] { 1, 2, 4, 3 });
+                        faces.Add(new int[] { 1, 2, 3 });
+                        faces.Add(new int[] { 2, 4, 3 });
                     }
 
                     Console.WriteLine($"檢查點: {obj.Name} => \"{TypeName}\" 機關: \"{EventName}\" id: {id} Value: {count1} Pos: {f.BaseStream.Position}");

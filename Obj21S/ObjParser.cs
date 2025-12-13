@@ -18,6 +18,10 @@ namespace Obj21S
         public List<int[]> Lines { get; set; } = new List<int[]>();
         internal Dictionary<(int vIndex, int vtIndex, int vnIndex), int> IndexMap { get; } = new Dictionary<(int, int, int), int>();
         public List<uint> Indices { get; set; } = new List<uint>();
+        // ✅ 新增：用來檢測多材質
+        public HashSet<string> UsedMaterials { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        public bool HasMultiMaterial => UsedMaterials.Count > 1;
+
     }
 
     public static class ObjParser
@@ -89,7 +93,11 @@ namespace Obj21S
                     }
 
                     var mtlName = line.Substring(7).Trim();
-                    current.MaterialName = mtlName;
+                    current.UsedMaterials.Add(mtlName);
+
+                    // 第一個材質仍然記住（方便後續）
+                    if (string.IsNullOrEmpty(current.MaterialName))
+                        current.MaterialName = mtlName;
 
                     // ✅ 若在 mtl 表裡找到 map_Kd，存入材質貼圖路徑
                     if (materialMap.TryGetValue(mtlName, out string mapKd))
@@ -217,44 +225,23 @@ namespace Obj21S
                 throw new InvalidOperationException("存在重复的 Name，无法构建字典。");
             }
 
-            return models;
-        }
+            //多材質問題則暫停
+            var multiMaterialModels = models
+                .Where(m => m.HasMultiMaterial)
+                .ToList();
 
-        public static void SaveObj(string filePath, List<ObjModel> models)
-        {
-            foreach (var model in models)
+            if (multiMaterialModels.Any())
             {
-                using (var sw = new StreamWriter($@"{filePath}/{model.Name}.obj"))
+                foreach (var m in multiMaterialModels)
                 {
-                    sw.WriteLine("# Exported OBJ");
-                    sw.WriteLine($"g {model.Name}");
-
-                    // 寫入頂點
-                    foreach (var v in model.Vertices)
-                        sw.WriteLine($"v {v[0].ToString(CultureInfo.InvariantCulture)} {v[1].ToString(CultureInfo.InvariantCulture)} {v[2].ToString(CultureInfo.InvariantCulture)}");
-
-                    // 寫入UV
-                    foreach (var uv in model.UVs)
-                        sw.WriteLine($"vt {uv[0].ToString(CultureInfo.InvariantCulture)} {uv[1].ToString(CultureInfo.InvariantCulture)}");
-
-                    // 寫入面
-                    foreach (var f in model.Faces)
-                    {
-                        // OBJ 索引從1開始
-                        int v1 = f.Item1 + 1;
-                        int v2 = f.Item2 + 1;
-                        int v3 = f.Item3 + 1;
-
-                        int vt1 = f.Item1 + 1;
-                        int vt2 = f.Item2 + 1;
-                        int vt3 = f.Item3 + 1;
-
-                        sw.WriteLine($"f {v1}/{vt1} {v2}/{vt2} {v3}/{vt3}");
-                    }
-
+                    Console.WriteLine($"\"{m.Name}\" 不能用多材質:");
+                    foreach (var mat in m.UsedMaterials)
+                        Console.WriteLine($"  {mat}");
                 }
-                    
+                Console.ReadLine();
             }
+
+            return models;
         }
     }
 }

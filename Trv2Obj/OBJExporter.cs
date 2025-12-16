@@ -7,7 +7,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Trv2Obj
+namespace _1S2Obj
 {
     internal class OBJExporter
     {

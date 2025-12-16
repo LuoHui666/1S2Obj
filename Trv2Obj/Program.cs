@@ -8,11 +8,10 @@ using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Windows.Forms;
-using Trv2Obj;
 
 namespace _1S2Obj
 {
-    public class ImportKart
+    public class Import1S
     {
         public static Dictionary<int, string> TextureList = new Dictionary<int, string>();
         public static Dictionary<int, (List<float[]> Vertices, List<float[]> Normals, List<float[]> Uvs, List<int[]> Indices)> ModelList = new Dictionary<int, (List<float[]>, List<float[]>, List<float[]>, List<int[]>)>();
@@ -49,10 +48,10 @@ namespace _1S2Obj
                 //filepath = @"C:\Users\Administrator\Desktop\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_L01_02\skydome.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\draft\slipstream_EF.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cannon1\model.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cannon1\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\puffet3\model.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\pet\pig1\model.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\pet\pig1\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\booster\8main\booster.1s";
                 SavePath = @"C:\Users\Administrator\Desktop\1\";
             }
@@ -693,20 +692,47 @@ namespace _1S2Obj
             {
                 id = f.ReadInt16();
                 Mainobj.Properties.Add("ID", id.ToString());
-                Mainobj = StructurePRS(f);
+
+                var obj = StructurePRS(f);
+                Mainobj.Name = obj.Name;
+                Mainobj.Child = obj.Child;
+                Mainobj.ScaleBase = obj.ScaleBase;
+                Mainobj.Coord = obj.Coord;
+                Mainobj.Scale = obj.Scale;
+                Mainobj.Bbmin = obj.Bbmin;
+                Mainobj.Bbmax = obj.Bbmax;
+
                 Mainobj = Modelattr(f, Mainobj, false);
                 Mainobj.Name = "ReCharacter";
+                var u1 = f.ReadInt32(); //0
+
                 Console.WriteLine($"ReCharacter: id: {id} Pos: {f.BaseStream.Position}");
             }
             //AA 47 49 02 8C 07 ReKart
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x49 && flag[3] == 0x02 && flag[4] == 0x8C && flag[5] == 0x07)
             {
                 id = f.ReadInt16();
-                Mainobj.Name = "ReKart";
                 Mainobj.Properties.Add("ID", id.ToString());
-                Mainobj = StructurePRS(f);
-                //Mainobj = Modelattr(f, Mainobj, false); //attr 不同需要適配
-                f.BaseStream.Seek(f.BaseStream.Length,SeekOrigin.Begin);
+
+                var obj = StructurePRS(f);
+                Mainobj.Name = obj.Name;
+                Mainobj.Child = obj.Child;
+                Mainobj.ScaleBase = obj.ScaleBase;
+                Mainobj.Coord = obj.Coord;
+                Mainobj.Scale = obj.Scale;
+                Mainobj.Bbmin = obj.Bbmin;
+                Mainobj.Bbmax = obj.Bbmax;
+
+                Mainobj = Modelattr(f, Mainobj, false);
+                Mainobj.Name = "ReKart";
+
+                var u1 = f.ReadInt32(); //0
+                Vector3 scaleX = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
+                Vector3 scaleY = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
+                Vector3 scaleZ = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
+                Mainobj.ScaleBase = new Vector3[] { scaleX, scaleY, scaleZ };
+                var scale = f.ReadSingle(); //maybe?
+
                 Console.WriteLine($"ReKart: id: {id} Pos: {f.BaseStream.Position}");
             }
             //AA 47 12 02 6E 07 RePet2
@@ -714,9 +740,20 @@ namespace _1S2Obj
             {
                 id = f.ReadInt16();
                 Mainobj.Properties.Add("ID", id.ToString());
-                Mainobj = StructurePRS(f);
+
+                var obj = StructurePRS(f);
+                Mainobj.Name = obj.Name;
+                Mainobj.Child = obj.Child;
+                Mainobj.ScaleBase = obj.ScaleBase;
+                Mainobj.Coord = obj.Coord;
+                Mainobj.Scale = obj.Scale;
+                Mainobj.Bbmin = obj.Bbmin;
+                Mainobj.Bbmax = obj.Bbmax;
+
                 Mainobj = Modelattr(f, Mainobj, false);
                 Mainobj.Name = "RePet2";
+                var u1 = f.ReadInt32(); //0
+
                 Console.WriteLine($"RePet2: id: {id} Pos: {f.BaseStream.Position}");
             }
             //Property
@@ -2007,13 +2044,12 @@ namespace _1S2Obj
                 //檢查一下
                 CheckDataEndCode:
                     //檢查是否文件結尾
-                    if (f.BaseStream.Position >= f.BaseStream.Length)
-                    {
-                        return obj;
-                    }
+                    if (f.BaseStream.Position >= f.BaseStream.Length) return obj;
+                    if (f.BaseStream.Length - f.BaseStream.Position < 60) return obj;
 
                     byte[] bytes = f.ReadBytes(0x60);
                     f.BaseStream.Seek(-0x60, SeekOrigin.Current);
+
                     if ((bytes[4] == 0xAA && bytes[5] == 0x27) || (bytes[4] == 0xBB && bytes[5] == 0x27))
                     {
                         var babo = f.ReadSingle();

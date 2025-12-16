@@ -39,7 +39,7 @@ namespace Obj21S
                 if (trackline.Vertices[i][0] < 0 || trackline.Vertices[i][0] > 1998 || trackline.Vertices[i][1] < 0 || trackline.Vertices[i][2] > 1998)
                 {
                     Console.WriteLine($"trackline point X/Y must in 0~1998 {trackline.Name}: {trackline.Vertices[i][0]}/{trackline.Vertices[i][1]}/{trackline.Vertices[i][2]}");
-                    return;
+                    Console.ReadLine();
                 }
             }
             //頂點數和面數檢查 UV: 27083  Face: 20294
@@ -48,12 +48,12 @@ namespace Obj21S
                 if (obj.Vertices.Count > 27500)
                 {
                     Console.WriteLine($"{obj.Name} 超出頂點數限制 {obj.Vertices.Count}");
-                    return;
+                    Console.ReadLine();
                 }
                 if (obj.Faces.Count > 21981)
                 {
                     Console.WriteLine($"{obj.Name} 超出面數限制 {obj.Vertices.Count}");
-                    return;
+                    Console.ReadLine();
                 }
             }
             //小地圖正方形檢測
@@ -72,11 +72,11 @@ namespace Obj21S
                 float height = yMax - yMin;
 
                 if (Math.Abs(width - height) > 1e-3f)
-                    return; // 不是正方形
+                {
+                    Console.WriteLine($"xt_minimap 不是正方形,不修正可能會偏差");
+                    Console.ReadLine();
+                }
             }
-            //多通道檢測
-
-
             //----------------------------------------------------------------
 
             //開始生成
@@ -706,13 +706,7 @@ namespace Obj21S
 
                                 if (checkpoint.Vertices.Count == 4)
                                 {
-                                    // 按 1,2,4,3 順序寫入（對應 0,1,3,2）
                                     var v = checkpoint.Vertices;
-                                    //bw.Write(v[0][0]); bw.Write(v[0][1]); bw.Write(v[0][2]); // 1
-                                    //bw.Write(v[1][0]); bw.Write(v[1][1]); bw.Write(v[1][2]); // 2
-                                    //bw.Write(v[3][0]); bw.Write(v[3][1]); bw.Write(v[3][2]); // 4
-                                    //bw.Write(v[2][0]); bw.Write(v[2][1]); bw.Write(v[2][2]); // 3
-                                    
                                     bw.Write(v[0][0]); bw.Write(v[0][1]); bw.Write(v[0][2]); // 1 → v[0]
                                     bw.Write(v[1][0]); bw.Write(v[1][1]); bw.Write(v[1][2]); // 2 → v[1]
                                     bw.Write(v[2][0]); bw.Write(v[2][1]); bw.Write(v[2][2]); // 3 → v[2]
@@ -815,7 +809,7 @@ namespace Obj21S
                                     bw.Write(actualUp.X); bw.Write(actualUp.Y); bw.Write(actualUp.Z);
 
                                     //---------------------------------------------------
-                                    // 計算 yaw（Pitch/Roll 你未寫入，不動）
+                                    // 計算 yaw（Pitch/Roll）
                                     //---------------------------------------------------
                                     double yaw = Math.Atan2(rotatedForward.Y, rotatedForward.X) * 180.0 / Math.PI;
 
@@ -1170,6 +1164,7 @@ namespace Obj21S
                 center[1] /= cp.Vertices.Count;
                 center[2] /= cp.Vertices.Count;
 
+                // --- 找 TrackLine 最近點 ---
                 int nearest = 0;
                 float minDist = float.MaxValue;
 
@@ -1187,22 +1182,76 @@ namespace Obj21S
                         nearest = i;
                     }
                 }
-                // ✅ 新增：用 tlPoints[nearest] 获取点，并检查 Z 范围
+                // --- ✅ 嚴格幾何檢查：最近點是否落在 CheckPoint 四邊形面內---
                 if (cp.Vertices.Count == 4)
                 {
-                    float minZ = cp.Vertices.Min(v => v[2]);
-                    float maxZ = cp.Vertices.Max(v => v[2]);
-                    float pointZ = tlPoints[nearest][2];
-                    const float tolerance = 0.1f;
+                    float[] p = tlPoints[nearest];
+                    var v0 = cp.Vertices[0];
+                    var v1 = cp.Vertices[1];
+                    var v2 = cp.Vertices[2];
+                    var v3 = cp.Vertices[3];
 
-                    if (pointZ < minZ - tolerance || pointZ > maxZ + tolerance)
+                    float minX = Math.Min(Math.Min(v0[0], v1[0]), Math.Min(v2[0], v3[0]));
+                    float maxX = Math.Max(Math.Max(v0[0], v1[0]), Math.Max(v2[0], v3[0]));
+                    float minY = Math.Min(Math.Min(v0[1], v1[1]), Math.Min(v2[1], v3[1]));
+                    float maxY = Math.Max(Math.Max(v0[1], v1[1]), Math.Max(v2[1], v3[1]));
+                    float minZ = Math.Min(Math.Min(v0[2], v1[2]), Math.Min(v2[2], v3[2]));
+                    float maxZ = Math.Max(Math.Max(v0[2], v1[2]), Math.Max(v2[2], v3[2]));
+
+                    // ✅ 關鍵：放寬容差到 （0.01 米）
+                    const float axisTol = 0.01f;
+
+                    bool isXFixed = (maxX - minX) <= axisTol;
+                    bool isYFixed = (maxY - minY) <= axisTol;
+                    bool isZFixed = (maxZ - minZ) <= axisTol;
+
+                    bool valid = false;
+
+                    if (isYFixed)
                     {
-                        Console.WriteLine($"CheckPoint:{cp.Name} {minZ:F2} {maxZ:F2} TrackLineZ上沒有頂點 {pointZ} ");
-                        return null;
+                        // Y 固定 → CheckPoint 在 XZ 平面（最常見的賽道拱門）
+                        if (p[0] >= minX && p[0] <= maxX &&
+                            p[2] >= minZ && p[2] <= maxZ)
+                        {
+                            valid = true;
+                        }
+                    }
+                    else if (isXFixed)
+                    {
+                        if (p[1] >= minY && p[1] <= maxY &&
+                            p[2] >= minZ && p[2] <= maxZ)
+                        {
+                            valid = true;
+                        }
+                    }
+                    else if (isZFixed)
+                    {
+                        if (p[0] >= minX && p[0] <= maxX &&
+                            p[1] >= minY && p[1] <= maxY)
+                        {
+                            valid = true;
+                        }
+                    }
+                    else
+                    {
+                        // 🛑 真正非軸對齊（極少見）：可選擇放寬為 3D AABB 或報錯
+                        // 這裡保守起見，用 3D 包圍盒（最寬鬆）
+                        if (p[0] >= minX && p[0] <= maxX &&
+                            p[1] >= minY && p[1] <= maxY &&
+                            p[2] >= minZ && p[2] <= maxZ)
+                        {
+                            valid = true;
+                        }
+                    }
+
+                    if (!valid)
+                    {
+                        Console.WriteLine($"'{cp.Name}' 不在TrackLine點上 ({p[0]:F3},{p[1]:F3},{p[2]:F3})");
+                        Console.ReadLine();
                     }
                 }
 
-                cpInfo.Add((cp, center, nearest , cp.Name));
+                cpInfo.Add((cp, center, nearest, cp.Name));
             }
 
             // 按所在 trackline index 排序
@@ -1226,16 +1275,7 @@ namespace Obj21S
                     endIndex = cpInfo[i + 1].nearestIndex;
                 }
 
-                // 命名：第一個是 "start"，最後一個是 "end"，中間是 1,2,3...
                 string checkName = cpInfo[i].ObjName.ToLower();
-                //if (validCount == 0)
-                //    checkName = "start";
-                //else if (i == cpInfo.Count - 1)
-                //    checkName = "end";
-                //else
-                //    checkName = validCount.ToString();
-                // 以 "_CheckPoint_" 為分隔符拆分
-                // 以 "_CheckPoint_" 為分隔符拆分，最多拆成 2 段
                 string[] parts = checkName.Split(new string[] { "_CheckPoint_" }, 2, StringSplitOptions.None);
 
                 string prefix = parts[0]; // "RoadObj001"

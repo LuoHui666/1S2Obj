@@ -222,7 +222,7 @@ namespace Obj21S
                         Console.WriteLine($"    ObjName: {obj.Name}");
                     }
                 }
-                throw new InvalidOperationException("存在重复的 Name，无法构建字典。");
+                Console.ReadLine();
             }
 
             //多材質問題則暫停

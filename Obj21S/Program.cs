@@ -42,7 +42,7 @@ namespace Obj21S
                     Console.ReadLine();
                 }
             }
-            //頂點數和面數檢查 UV: 27083  Face: 20294
+            //頂點數和面數檢查
             foreach (var obj in objs)
             {
                 if (obj.Vertices.Count > 27500)

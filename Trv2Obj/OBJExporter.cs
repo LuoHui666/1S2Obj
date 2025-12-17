@@ -350,7 +350,7 @@ namespace _1S2Obj
                         //mtlWriter.WriteLine("Kd 0.5500 0.5500 0.5500");
                         //mtlWriter.WriteLine("Ks 0.0000 0.0000 0.0000");
                         //mtlWriter.WriteLine("Ke 0.0000 0.0000 0.0000");
-                        if (obj.Name == "xt_minimap")
+                        if (obj.Name == "xt_minimap" || obj.Name == "CollisionBody")
                         {
                             //小地圖使用透明度
                             mtlWriter.WriteLine("d 0.3000");

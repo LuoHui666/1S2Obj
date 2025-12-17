@@ -43,15 +43,15 @@ namespace _1S2Obj
             {
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\draft\slipstream_EF.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_R01 - orange\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_R01-cocomall\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_L01_02\skydome.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\draft\slipstream_EF.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cannon1\model.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cotton1\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\puffet3\model.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\pet\pig1\model.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\pet\pig1\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\booster\8main\booster.1s";
                 SavePath = @"C:\Users\Administrator\Desktop\1\";
             }
@@ -727,11 +727,77 @@ namespace _1S2Obj
                 Mainobj.Name = "ReKart";
 
                 var u1 = f.ReadInt32(); //0
-                Vector3 scaleX = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
-                Vector3 scaleY = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
-                Vector3 scaleZ = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
-                Mainobj.ScaleBase = new Vector3[] { scaleX, scaleY, scaleZ };
-                var scale = f.ReadSingle(); //maybe?
+
+                //提取碰撞體
+                var CollisionBody = new PartObj();
+                CollisionBody.Name = "CollisionBody";
+                float[] CollisionBody1 = { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+                float[] CollisionBody2 = { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+                float minX = Math.Min(CollisionBody1[0], CollisionBody2[0]);
+                float maxX = Math.Max(CollisionBody1[0], CollisionBody2[0]);
+                float minY = Math.Min(CollisionBody1[1], CollisionBody2[1]);
+                float maxY = Math.Max(CollisionBody1[1], CollisionBody2[1]);
+                float minZ = Math.Min(CollisionBody1[2], CollisionBody2[2]);
+                float maxZ = Math.Max(CollisionBody1[2], CollisionBody2[2]);
+
+                CollisionBody.Vertices = new List<float[]>
+                {
+                    new float[] { minX, minY, minZ }, // 0
+                    new float[] { maxX, minY, minZ }, // 1
+                    new float[] { maxX, maxY, minZ }, // 2
+                    new float[] { minX, maxY, minZ }, // 3
+                    new float[] { minX, minY, maxZ }, // 4
+                    new float[] { maxX, minY, maxZ }, // 5
+                    new float[] { maxX, maxY, maxZ }, // 6
+                    new float[] { minX, maxY, maxZ }  // 7
+                };
+
+                CollisionBody.Indices = new List<int[]>
+                {
+                    new int[] { 1, 2, 3 }, new int[] { 1, 3, 4 },
+                    new int[] { 5, 7, 6 }, new int[] { 5, 8, 7 },
+                    new int[] { 1, 4, 8 }, new int[] { 1, 8, 5 },
+                    new int[] { 2, 6, 7 }, new int[] { 2, 7, 3 },
+                    new int[] { 1, 5, 6 }, new int[] { 1, 6, 2 },
+                    new int[] { 4, 3, 7 }, new int[] { 4, 7, 8 }
+                };
+                Mainobj.Child.Add(CollisionBody);
+
+                //提取陰影平面
+                var shadowPlane = new PartObj();
+                float xMax = f.ReadSingle(); // F7 = 1.035...
+                float yMin = f.ReadSingle(); // F8 = -1.317...
+                float xMin = f.ReadSingle(); // F9 = -1.034...
+                float yMax = f.ReadSingle(); // F10 = 1.306...
+                shadowPlane.Vertices.Add(new float[] { xMin, yMax, 0f });
+                shadowPlane.Vertices.Add(new float[] { xMin, yMin, 0f });
+                shadowPlane.Vertices.Add(new float[] { xMax, yMax, 0f });
+                shadowPlane.Vertices.Add(new float[] { xMax, yMin, 0f });
+                shadowPlane.Uvs = new List<float[]>
+                {
+                    new float[] { 1, 0 }, // 右下
+                    new float[] { 1, 1 }, // 右上
+                    new float[] { 0, 0 }, // 左下
+                    new float[] { 0, 1 }  // 左上
+                };
+
+                shadowPlane.Indices = new List<int[]>
+                {
+                    new int[] { 1, 2, 3 }, // 第一個三角形（對應 v1, v2, v3）
+                    new int[] { 4, 3, 2 }  // 第二個三角形（對應 v1, v3, v4）
+                };
+
+                shadowPlane.Uvindices = new List<int[]>
+                {
+                    new int[] { 0, 1, 2 },
+                    new int[] { 3, 2, 1 }
+                };
+
+                shadowPlane.Normals.Add(new float[] { 0, 0, 1 });
+                shadowPlane.Normalindice = new List<int>{1, 1, 1, 1, 1, 1};
+                shadowPlane.Name = "ShadowPlane";
+                shadowPlane.Properties.Add("TextureName", "shadow");
+                Mainobj.Child.Add(shadowPlane);
 
                 Console.WriteLine($"ReKart: id: {id} Pos: {f.BaseStream.Position}");
             }
@@ -2661,7 +2727,8 @@ namespace _1S2Obj
                         }
                         else
                         {
-                            Console.WriteLine("WTF");
+                            Console.WriteLine($"obj頂點數據異常: {line}");
+                            Console.ReadLine();
                         }
                     }
                     else if (line.StartsWith("vt "))

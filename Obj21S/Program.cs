@@ -1,5 +1,4 @@
-﻿using EditorCore.Common;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -23,13 +22,138 @@ namespace Obj21S
 
             string objFile = @"C:\Users\Administrator\Desktop\test.obj";
             //objFile = @"C:\Users\Administrator\Desktop\1\1merge.obj";
-            string hexOut = @"C:\Users\Administrator\Desktop\1\test.1s";
+            string outputPath = @"C:\Users\Administrator\Desktop\1\test.1s";
 
             var objs = ObjParser.LoadObjModels(objFile);
-            ConvertObjTo1S(objs, hexOut);
+            ConvertObjToTrack1S(objs, outputPath);
+            //ConvertObjToKart1S(objs, outputPath);
         }
 
-        public static void ConvertObjTo1S(List<ObjModel> objs, string outputPath, bool isStrip = false)
+        private static void ConvertObjToKart1S(List<ObjModel> objs, string outputPath, bool isStrip = false)
+        {
+            using (var ms = new MemoryStream())
+            using (var bw = new BinaryWriter(ms))
+            {
+                string Hex = "AA 47 49 02 8C 07 00 00 00 00 00 00";
+                bw.Write(Str2Hex(Hex)); //ReKart
+                short id = 0, MeshId = 0;
+                string text;
+
+                //正常模型對象數量處理
+                var KartModels = objs.Where(m =>
+                    !string.IsNullOrEmpty(m.Name) &&
+                    !m.Name.Contains("CollisionBody") &&
+                    !m.Name.Contains("ShadowPlane")
+                );
+                bw.Write((int)KartModels.Count());
+                foreach (var obj in KartModels)
+                {
+                    bw.Write(Str2Hex("AA 47 46 04 2A 19")); //ReToonRigid
+                    bw.Write((short)id++);
+                    text = obj.Name;
+                    bw.Write((int)text.Length);
+                    bw.Write(Encoding.Unicode.GetBytes(text));
+                    bw.Write((int)0);
+
+                    //模型的旋轉和坐標
+                    Hex = "00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 80 3F 00 00 80 3F";
+                    bw.Write(Str2Hex(Hex));
+
+                    //0x18 bbmin bbmax計算
+                    var validVertices = obj.Vertices.Where(v => v.Length >= 3).ToArray();
+                    var bbmin = new float[3]
+                    {
+                        validVertices.Min(v => v[0]),
+                        validVertices.Min(v => v[1]),
+                        validVertices.Min(v => v[2])
+                    };
+
+                    var bbmax = new float[3]
+                    {
+                        validVertices.Max(v => v[0]),
+                        validVertices.Max(v => v[1]),
+                        validVertices.Max(v => v[2])
+                    };
+
+                    // 設定邊界裕量（可根據模型大小調整，例如 10、50、100）
+                    float margin = 0.0f;
+                    bbmin[0] -= margin;
+                    bbmin[1] -= margin;
+                    bbmin[2] -= margin;
+
+                    bbmax[0] += margin;
+                    bbmax[1] += margin;
+                    bbmax[2] += margin;
+
+                    // 寫入
+                    foreach (float f in bbmin) bw.Write(f);
+                    foreach (float f in bbmax) bw.Write(f);
+
+
+                    Hex = "00 00 00 00 00 EE E3 6C 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00";
+                    bw.Write(Str2Hex(Hex));
+                    //先不加功能
+                    bw.Write(Str2Hex("00 00 00 00 00 00 00 00 00 00 00 00 00 00 00"));
+
+                    //模型數據
+                    bw.Write(Str2Hex("AA 27"));
+                    bw.Write((short)MeshId++); // Mesh ID
+
+                    // ---- Vertices ----
+                    bw.Write((int)obj.Vertices.Count);
+                    foreach (var v in obj.Vertices)
+                    {
+                        bw.Write(v[0]);
+                        bw.Write(v[1]);
+                        bw.Write(v[2]);
+                    }
+
+                    // ---- Normals ----
+                    bw.Write((int)obj.Normals.Count);
+                    foreach (var n in obj.Normals)
+                    {
+                        bw.Write(n[0]);
+                        bw.Write(n[1]);
+                        bw.Write(n[2]);
+                    }
+
+                    // ---- UV ----
+                    bw.Write((int)obj.UVs.Count);
+                    bw.Write((int)0); //unknow
+                    foreach (var uv in obj.UVs)
+                    {
+                        bw.Write(uv[0]);
+                        bw.Write(1 - uv[1]);
+                        bw.Write((short)0); //unknow
+                        bw.Write((short)0); //unknow    
+                    }
+
+                    bw.Write(false); // 結尾標記
+
+                    // ---- Faces ----
+                    if (isStrip)
+                    {
+                        //沒有合適的功能
+                    }
+                    else
+                    {
+                        bw.Write((short)(obj.Faces.Count * 3));
+                        foreach (var face in obj.Faces)
+                        {
+                            // 每個面都是三個頂點索引
+                            bw.Write((short)(face.Item1)); // 已經是0基
+                            bw.Write((short)(face.Item2));
+                            bw.Write((short)(face.Item3));
+                        }
+                    }
+
+                    Console.WriteLine($"{obj.Name,-8}: Ver: {obj.Vertices.Count,-6} UV: {obj.UVs.Count,-6} Face: {obj.Faces.Count,-6} Texture: {obj.MaterialName}");
+
+                }
+            }
+        }
+
+        public static void ConvertObjToTrack1S(List<ObjModel> objs, string outputPath, bool isStrip = false)
         {
             //初始化檢查
             //trackline的xy不能是小於0  不然玩家會穿透模型
@@ -1312,6 +1436,78 @@ namespace Obj21S
             }
 
             return results;
+        }
+    }
+    public class Vector3
+    {
+        public float X { get; set; }
+        public float Y { get; set; }
+        public float Z { get; set; }
+
+        public Vector3(float x, float y, float z)
+        {
+            X = x;
+            Y = y;
+            Z = z;
+        }
+        public static Vector3 Cross(Vector3 a, Vector3 b)
+        {
+            return new Vector3(
+                a.Y * b.Z - a.Z * b.Y,
+                a.Z * b.X - a.X * b.Z,
+                a.X * b.Y - a.Y * b.X
+            );
+        }
+    }
+    public class PropertyNode
+    {
+        public string Name { get; set; }
+        public string Desc { get; set; }
+        public List<PropertyNode> Children { get; set; } = new List<PropertyNode>();
+        public Dictionary<string, string> Attributes { get; set; }
+    }
+    public class PartObj
+    {
+        public string Name { get; set; }
+        public List<float[]> Vertices { get; set; }
+        public List<float[]> Uvs { get; set; }
+        public List<int[]> Indices { get; set; }
+        public List<int[]> Uvindices { get; set; }
+        public List<float[]> Normals { get; set; }
+        public List<int> Normalindice { get; set; }
+        public List<PartObj> Child { get; set; }
+        public float[] Coord { get; set; }
+
+        // Kart格式使用的属性
+        public Vector3[] ScaleBase { get; set; }
+
+        // Character格式使用的属性
+        public float[] Scale { get; set; }      // Character格式的简单缩放
+
+        // 通用属性
+        public float[] Bbmax { get; set; }
+        public float[] Bbmin { get; set; }
+        //鍵值
+        public Dictionary<string, string> Properties { get; set; }
+
+        public PartObj()
+        {
+            Name = "";
+            Vertices = new List<float[]>(); //v
+            Uvs = new List<float[]>(); //vt
+            Indices = new List<int[]>(); //f
+            Uvindices = new List<int[]>(); //f vt
+            Normals = new List<float[]>(); //vn
+            Normalindice = new List<int>();
+            Child = new List<PartObj>();
+            Coord = new float[3];
+            ScaleBase = new Vector3[] { new Vector3(1, 0, 0), new Vector3(0, 1, 0), new Vector3(0, 0, 1) };
+            Scale = new float[3] { 1, 1, 1 };
+
+            Bbmax = new float[3];
+            Bbmin = new float[3];
+
+            Properties = new Dictionary<string, string>();
         }
     }
 }

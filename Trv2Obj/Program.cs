@@ -1,7 +1,4 @@
-﻿using EditorCore;
-using EditorCore.Common;
-using HelixToolkit.Wpf;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -43,12 +40,12 @@ namespace _1S2Obj
             {
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\draft\slipstream_EF.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_R01-cocomall\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\fairy_R03\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_L01_02\skydome.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\draft\slipstream_EF.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cotton1\model.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cotton1\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\puffet3\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\pet\pig1\model.1s";
@@ -59,7 +56,7 @@ namespace _1S2Obj
             if (string.IsNullOrEmpty(filepath) || !File.Exists(filepath))
             {
                 Console.WriteLine("请提供有效的文件路径作为参数");
-                return;
+                Console.ReadLine();
             }
 
             var partObj = Read1S(filepath);
@@ -823,6 +820,25 @@ namespace _1S2Obj
                 Console.WriteLine($"RePet2: id: {id} Pos: {f.BaseStream.Position}");
             }
             //Property
+            //AA 47 81 04 AA 19 FogProperty
+            else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x81 && flag[3] == 0x04 && flag[4] == 0xAA && flag[5] == 0x19)
+            {
+                id = f.ReadInt16();
+                //00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 80 3F
+                var FogPropertyMode = f.ReadInt32() == 1 ? "enable" : "disable"; //D3DRS_FOGENABLE
+                var FogMode = f.ReadInt32(); // Default: 1 FogVertexMode or FogTableMode
+                string GetFogMode(int mode) =>
+                    mode == 0 ? "D3DFOG_NONE" :
+                    mode == 1 ? "D3DFOG_EXP" :
+                    mode == 2 ? "D3DFOG_EXP2" :
+                    mode == 3 ? "D3DFOG_LINEAR" :
+                    $"Unknown({mode})";
+                var FogColor = f.ReadInt32(); // 霧的顏色（32-bit ARGB）
+                var FogStart = f.ReadSingle(); // 線性霧起始距離（僅 LINEAR 有效）
+                var FogEnd = f.ReadSingle(); // 線性霧結束距離（僅 LINEAR 有效）
+                var FogDensity = f.ReadSingle(); // 霧密度（僅 EXP / EXP2 有效）
+                Console.WriteLine($"FogProperty: id: {id} Pos: {f.BaseStream.Position} value: {FogPropertyMode}/{GetFogMode(FogMode)}/{FogColor}/{FogStart}/{FogEnd}/{FogDensity}");
+            }
             //AA 47 92 04 56 1A MtlProperty
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x92 && flag[3] == 0x04 && flag[4] == 0x56 && flag[5] == 0x1A)
             {
@@ -860,21 +876,20 @@ namespace _1S2Obj
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x05 && flag[3] == 0x05 && flag[4] == 0x9C && flag[5] == 0x1F)
             {
                 id = f.ReadInt16();
+                //01 01 01 00 00 00 04 00 00 00 FF FF FF FF 00 00 80 3F 00 00 00 00 02 00 00 00 00 00 00 00 00 00 00 FF 00 00 00 7F
 
-                var u1 = f.ReadByte(); //1
-                var u2 = f.ReadByte(); //0
-                int u3 = f.ReadInt32(); //1
-                int u4 = f.ReadInt32(); //4
-                int u5 = f.ReadInt32(); //-1
-                var u6 = f.ReadSingle(); //1
-                var u7 = f.ReadSingle(); //0.015625
-                int u8 = f.ReadInt32(); //2
-                                        //00 00 00 00 00 00 00
-                f.ReadBytes(0x7);
-                var r = f.ReadInt32();
-                var g = f.ReadInt32();
-                var u9 = f.ReadBoolean();
-                Console.WriteLine($"ToonProperty: value: {u1}/{u2}/{u3}/{u4}/{u5}/{u6}/{u7}/{u8} color?: {r}/{g}/{u9} id: {id} Pos: {f.BaseStream.Position}");
+                var u1 = f.ReadByte() == 1 ? "enable":"disable"; //1
+                var u2 = f.ReadByte(); //0 啟用輪廓描邊?
+                int u3 = f.ReadInt32(); //1 1~3 階光照（1=只有亮/暗兩級）
+                int u4 = f.ReadInt32(); //4 描邊粗細（像素單位，4 很常見）
+                int u5 = f.ReadInt32(); //-1 可能是舊版顏色，現已被覆蓋
+                var u6 = f.ReadSingle(); //1 整體亮度增益（1.0 = 正常）
+                var u7 = f.ReadSingle(); //0.015625 輪廓檢測閾值（0.0 = 最敏感）
+                var u8 = f.ReadInt32(); //2 先畫背面（描邊），再畫正面
+                var u9 = f.ReadInt32(); //flags?
+                var ARGB = f.ReadInt32(); //ARGB 0xFF000000 = 黑色描邊
+                var u10 = f.ReadSingle(); //透明度?
+                Console.WriteLine($"ToonProperty: value: {u1}/{u2}/{u3}/{u4}/{u5}/{u6}/{u7}/{u8}/{u9}/{ARGB}/{u10} id: {id} Pos: {f.BaseStream.Position}");
             }
             //AA 47 FC 04 4B 1F WireProperty
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xFC && flag[3] == 0x04 && flag[4] == 0x4B && flag[5] == 0x1F)
@@ -913,7 +928,7 @@ namespace _1S2Obj
             else if (flag[0] == 0xBB && flag[1] == 0x47)
             {
                 f.BaseStream.Seek(-0x4,SeekOrigin.Current);
-                //複用資源 暫不處理
+                Console.WriteLine($"複用資源 暫不處理 {f.BaseStream.Position}");
                 id = f.ReadInt16();
             }
             // 未知对象类型，输出警告信息
@@ -1360,14 +1375,8 @@ namespace _1S2Obj
                     }
                     if (f.ReadBoolean()) // 5
                     {
-                        //FogProperty
-                        Console.WriteLine("DEBUG_3_FogProperty");
-                        //FogPropertyMode = (FogPropertyMode)reader.ReadInt32(); // Default: 0, fogMode, if == 1, enable, disable else.
-                        //FogMode = (D3DFogMode)reader.ReadInt32(); // Default: 1 mode, FogVertexMode or FogTableMode
-                        //FogColor = Color.FromArgb(reader.ReadInt32()); // Default: 0 (*) r,g,b, FogColor
-                        //FogStart = reader.ReadSingle(); // Default: 0, FogStart
-                        //FogEnd = reader.ReadSingle(); // Default: 1.0f, FogEnd
-                        //FogDensity = reader.ReadSingle(); // Default: 1.0f, FogDensity
+                        //AA 47 81 04 AA 19 FogProperty
+                        AA47Select(f);
                     }
                     if (f.ReadBoolean()) // 6
                     {
@@ -1388,8 +1397,9 @@ namespace _1S2Obj
                             {
                                 obj.Properties.Add("TextureName", textureName);
                             }
-                            Console.WriteLine($"Copy Texture Id: {id} Value: {BitConverter.ToString(f.ReadBytes(0x8))}");
-                            goto CheckDataEndCode; //直接解析結束
+                            //Console.WriteLine($"Copy Texture Id: {id} Value: {BitConverter.ToString(f.ReadBytes(0x8))}");
+                            //goto CheckDataEndCode; //直接解析結束
+                            Console.WriteLine($"Copy Texture Id: {id}");
                         }
                         //AA 47 96 04 79 1A TexProperty
                         else if (type[0] == 0xAA && type[1] == 0x47 && type[2] == 0x96 && type[3] == 0x04 && type[4] == 0x79 && type[5] == 0x1A)
@@ -1966,6 +1976,27 @@ namespace _1S2Obj
                                     }
                                 }
                             }
+
+                            //Property
+                            if (f.ReadBoolean()) //9
+                            {
+                                //AA 27 / BB 27
+                                var check = f.ReadBytes(0x2);
+                                if (check[0] == 0xBB && check[1] == 0x27)
+                                {
+                                    id = f.ReadInt16();
+                                }
+                                else if (check[0] == 0xAA && check[1] == 0x27)
+                                {
+                                    id = f.ReadInt16();
+                                    var PropertyList = ParseProperty(f);
+                                    Console.WriteLine($"Tree: {f.BaseStream.Position}\r\n{PrintPropertyTree(PropertyList)}");
+                                }
+                                else
+                                {
+                                    Console.WriteLine($"wtf3Name: {obj.Name} Id: {id} Value: {null} Pos:{f.BaseStream.Position}");
+                                }
+                            }
                         }
                         // AA 47 34 06 67 30 ColorTontroller
                         else if (type[0] == 0xAA && type[1] == 0x47 && type[2] == 0x34 && type[3] == 0x06 && type[4] == 0x67 && type[5] == 0x30)
@@ -2044,25 +2075,26 @@ namespace _1S2Obj
                                 }
 
                             }
-                        }
-                        //Property
-                        if (f.ReadBoolean()) //9
-                        {
-                            //AA 27 / BB 27
-                            var check = f.ReadBytes(0x2);
-                            if (check[0] == 0xBB && check[1] == 0x27)
+
+                            //Property
+                            if (f.ReadBoolean()) //9
                             {
-                                id = f.ReadInt16();
-                            }
-                            else if (check[0] == 0xAA && check[1] == 0x27)
-                            {
-                                id = f.ReadInt16();
-                                var PropertyList = ParseProperty(f);
-                                Console.WriteLine($"Tree: {f.BaseStream.Position}\r\n{PrintPropertyTree(PropertyList)}");
-                            }
-                            else
-                            {
-                                Console.WriteLine($"wtf3Name: {obj.Name} Id: {id} Value: {null} Pos:{f.BaseStream.Position}");
+                                //AA 27 / BB 27
+                                check = f.ReadBytes(0x2);
+                                if (check[0] == 0xBB && check[1] == 0x27)
+                                {
+                                    id = f.ReadInt16();
+                                }
+                                else if (check[0] == 0xAA && check[1] == 0x27)
+                                {
+                                    id = f.ReadInt16();
+                                    var PropertyList = ParseProperty(f);
+                                    Console.WriteLine($"Tree: {f.BaseStream.Position}\r\n{PrintPropertyTree(PropertyList)}");
+                                }
+                                else
+                                {
+                                    Console.WriteLine($"wtf3Name: {obj.Name} Id: {id} Value: {null} Pos:{f.BaseStream.Position}");
+                                }
                             }
                         }
                     }
@@ -2237,12 +2269,12 @@ namespace _1S2Obj
 
                 //Console.WriteLine($"uvs: {f.BaseStream.Position}");
                 int uvcount = f.ReadInt32();
-                f.ReadBytes(4); // 跳过4字节
+                f.ReadInt32(); // unknow 0
 
                 for (int i = 0; i < uvcount; i++)
                 {
-                    float x = (float)Math.Round(f.ReadSingle(), 4);
-                    float y = (float)Math.Round(1 - f.ReadSingle(), 4);
+                    float x = f.ReadSingle();
+                    float y = 1 - f.ReadSingle();
                     uvs.Add(new float[] { x, y });
                     var index1 = f.ReadInt16();
                     var index2 = f.ReadInt16();
@@ -3205,6 +3237,78 @@ namespace _1S2Obj
             string indent = new string(' ', depth * 2);
             var values = string.Join(" / ", Array.ConvertAll(array, v => $"{v.X},{v.Y},{v.Z}"));
             Console.WriteLine($"{indent}{name}: {values}");
+        }
+    }
+    public class Vector3
+    {
+        public float X { get; set; }
+        public float Y { get; set; }
+        public float Z { get; set; }
+
+        public Vector3(float x, float y, float z)
+        {
+            X = x;
+            Y = y;
+            Z = z;
+        }
+        public static Vector3 Cross(Vector3 a, Vector3 b)
+        {
+            return new Vector3(
+                a.Y * b.Z - a.Z * b.Y,
+                a.Z * b.X - a.X * b.Z,
+                a.X * b.Y - a.Y * b.X
+            );
+        }
+    }
+    public class PropertyNode
+    {
+        public string Name { get; set; }
+        public string Desc { get; set; }
+        public List<PropertyNode> Children { get; set; } = new List<PropertyNode>();
+        public Dictionary<string, string> Attributes { get; set; }
+    }
+    public class PartObj
+    {
+        public string Name { get; set; }
+        public List<float[]> Vertices { get; set; }
+        public List<float[]> Uvs { get; set; }
+        public List<int[]> Indices { get; set; }
+        public List<int[]> Uvindices { get; set; }
+        public List<float[]> Normals { get; set; }
+        public List<int> Normalindice { get; set; }
+        public List<PartObj> Child { get; set; }
+        public float[] Coord { get; set; }
+
+        // Kart格式使用的属性
+        public Vector3[] ScaleBase { get; set; }
+
+        // Character格式使用的属性
+        public float[] Scale { get; set; }      // Character格式的简单缩放
+
+        // 通用属性
+        public float[] Bbmax { get; set; }
+        public float[] Bbmin { get; set; }
+        //鍵值
+        public Dictionary<string, string> Properties { get; set; }
+
+        public PartObj()
+        {
+            Name = "";
+            Vertices = new List<float[]>(); //v
+            Uvs = new List<float[]>(); //vt
+            Indices = new List<int[]>(); //f
+            Uvindices = new List<int[]>(); //f vt
+            Normals = new List<float[]>(); //vn
+            Normalindice = new List<int>();
+            Child = new List<PartObj>();
+            Coord = new float[3];
+            ScaleBase = new Vector3[] { new Vector3(1, 0, 0), new Vector3(0, 1, 0), new Vector3(0, 0, 1) };
+            Scale = new float[3] { 1, 1, 1 };
+
+            Bbmax = new float[3];
+            Bbmin = new float[3];
+
+            Properties = new Dictionary<string, string>();
         }
     }
 }

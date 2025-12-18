@@ -21,12 +21,12 @@ namespace Obj21S
             Console.OutputEncoding = Encoding.UTF8;
 
             string objFile = @"C:\Users\Administrator\Desktop\test.obj";
-            //objFile = @"C:\Users\Administrator\Desktop\1\1merge.obj";
+            //objFile = @"C:\Users\Administrator\Desktop\ae86.obj";
             string outputPath = @"C:\Users\Administrator\Desktop\1\test.1s";
 
             var objs = ObjParser.LoadObjModels(objFile);
-            ConvertObjToTrack1S(objs, outputPath);
             //ConvertObjToKart1S(objs, outputPath);
+            ConvertObjToTrack1S(objs, outputPath);
         }
 
         private static void ConvertObjToKart1S(List<ObjModel> objs, string outputPath, bool isStrip = false)
@@ -48,112 +48,108 @@ namespace Obj21S
                 bw.Write((int)KartModels.Count());
                 foreach (var obj in KartModels)
                 {
-                    bw.Write(Str2Hex("AA 47 46 04 2A 19")); //ReToonRigid
-                    bw.Write((short)id++);
-                    text = obj.Name;
-                    bw.Write((int)text.Length);
-                    bw.Write(Encoding.Unicode.GetBytes(text));
-                    bw.Write((int)0);
-
-                    //模型的旋轉和坐標
-                    Hex = "00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 80 3F 00 00 80 3F";
-                    bw.Write(Str2Hex(Hex));
-
-                    //0x18 bbmin bbmax計算
-                    var validVertices = obj.Vertices.Where(v => v.Length >= 3).ToArray();
-                    var bbmin = new float[3]
+                    if (obj.Name == "seat")
                     {
+                        bw.Write(Str2Hex("AA 47 46 04 2A 19")); //ReToonRigid
+                        bw.Write((short)id++);
+                        text = obj.Name;
+                        bw.Write((int)text.Length);
+                        bw.Write(Encoding.Unicode.GetBytes(text));
+                        bw.Write((int)0); //no child
+
+                        StructurePRS(obj, bw);
+
+                        //功能區域
+                        bw.Write(Str2Hex("00 00 00 00 00 00 00 00 00 00 00 00 00 00 00"));
+
+                        //模型數據
+                        WriteMesh(obj, bw,true, MeshId++);
+                        
+                    }
+                    else if (obj.Name == "handle" || obj.Name == "wheel0" || obj.Name == "wheel1" || obj.Name == "wheel2" || obj.Name == "wheel3")
+                    {
+                        bw.Write(Str2Hex("AA 47 3C 03 07 0E")); //Relement
+                        bw.Write((short)id++);
+                        text = obj.Name;
+                        bw.Write((int)text.Length);
+                        bw.Write(Encoding.Unicode.GetBytes(text));
+                        bw.Write((int)1);
+                        //child
+                        bw.Write(Str2Hex("ReToonRigid")); //Relement
+                        bw.Write((short)id++);
+                        text = "";
+                        bw.Write((int)text.Length);
+                        bw.Write(Encoding.Unicode.GetBytes(text));
+                        bw.Write((int)0); //no child
+
+
+                        //child end
+
+                        //模型的旋轉和坐標
+                        Hex = "00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 80 3F 00 00 80 3F";
+                        bw.Write(Str2Hex(Hex));
+
+                        //0x18 bbmin bbmax計算
+                        var validVertices = obj.Vertices.Where(v => v.Length >= 3).ToArray();
+                        var bbmin = new float[3]
+                        {
                         validVertices.Min(v => v[0]),
                         validVertices.Min(v => v[1]),
                         validVertices.Min(v => v[2])
-                    };
+                        };
 
-                    var bbmax = new float[3]
-                    {
+                        var bbmax = new float[3]
+                        {
                         validVertices.Max(v => v[0]),
                         validVertices.Max(v => v[1]),
                         validVertices.Max(v => v[2])
-                    };
+                        };
 
-                    // 設定邊界裕量（可根據模型大小調整，例如 10、50、100）
-                    float margin = 0.0f;
-                    bbmin[0] -= margin;
-                    bbmin[1] -= margin;
-                    bbmin[2] -= margin;
+                        // 設定邊界裕量（可根據模型大小調整，例如 10、50、100）
+                        float margin = 0.0f;
+                        bbmin[0] -= margin;
+                        bbmin[1] -= margin;
+                        bbmin[2] -= margin;
 
-                    bbmax[0] += margin;
-                    bbmax[1] += margin;
-                    bbmax[2] += margin;
+                        bbmax[0] += margin;
+                        bbmax[1] += margin;
+                        bbmax[2] += margin;
 
-                    // 寫入
-                    foreach (float f in bbmin) bw.Write(f);
-                    foreach (float f in bbmax) bw.Write(f);
+                        // 寫入
+                        foreach (float f in bbmin) bw.Write(f);
+                        foreach (float f in bbmax) bw.Write(f);
 
-
-                    Hex = "00 00 00 00 00 EE E3 6C 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00";
-                    bw.Write(Str2Hex(Hex));
-                    //先不加功能
-                    bw.Write(Str2Hex("00 00 00 00 00 00 00 00 00 00 00 00 00 00 00"));
-
-                    //模型數據
-                    bw.Write(Str2Hex("AA 27"));
-                    bw.Write((short)MeshId++); // Mesh ID
-
-                    // ---- Vertices ----
-                    bw.Write((int)obj.Vertices.Count);
-                    foreach (var v in obj.Vertices)
-                    {
-                        bw.Write(v[0]);
-                        bw.Write(v[1]);
-                        bw.Write(v[2]);
-                    }
-
-                    // ---- Normals ----
-                    bw.Write((int)obj.Normals.Count);
-                    foreach (var n in obj.Normals)
-                    {
-                        bw.Write(n[0]);
-                        bw.Write(n[1]);
-                        bw.Write(n[2]);
-                    }
-
-                    // ---- UV ----
-                    bw.Write((int)obj.UVs.Count);
-                    bw.Write((int)0); //unknow
-                    foreach (var uv in obj.UVs)
-                    {
-                        bw.Write(uv[0]);
-                        bw.Write(1 - uv[1]);
-                        bw.Write((short)0); //unknow
-                        bw.Write((short)0); //unknow    
-                    }
-
-                    bw.Write(false); // 結尾標記
-
-                    // ---- Faces ----
-                    if (isStrip)
-                    {
-                        //沒有合適的功能
+                        Hex = "00 00 00 00 00 EE E3 6C 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00";
+                        bw.Write(Str2Hex(Hex));
+                        //先不加功能
+                        bw.Write(Str2Hex("00 00 00 00 00 00 00 00 00 00 00 00 00 00 00"));
                     }
                     else
                     {
-                        bw.Write((short)(obj.Faces.Count * 3));
-                        foreach (var face in obj.Faces)
-                        {
-                            // 每個面都是三個頂點索引
-                            bw.Write((short)(face.Item1)); // 已經是0基
-                            bw.Write((short)(face.Item2));
-                            bw.Write((short)(face.Item3));
-                        }
+                            
                     }
 
-                    Console.WriteLine($"{obj.Name,-8}: Ver: {obj.Vertices.Count,-6} UV: {obj.UVs.Count,-6} Face: {obj.Faces.Count,-6} Texture: {obj.MaterialName}");
+
+                    
 
                 }
+                //group三維
+                Hex = "00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 80 3F 00 00 80 3F 40 BC 4E BF 64 AD 68 BF 01 CA EF 39 41 BC 4E 3F F9 C7 4C 3F 87 16 50 3F 00 03 00 00 00 EE E3 6C 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00";
+                bw.Write(Str2Hex(Hex));
+                //先硬編碼渲染模式
+                Hex = "00 00 01 AA 47 4B 05 59 23 0E 00 00 02 00 00 00 01 00 00 00 01 05 00 00 00 7F 00 00 00 00 00 00 00 00";
+                bw.Write(Str2Hex(Hex));
+
+                //ReKart結尾 碰撞體+shadow
+                bw.Write((int)0);
+                Hex = "40 BC 4E BF 64 AD 68 BF 01 CA EF 39 41 BC 4E 3F F9 C7 4C 3F 87 16 50 3F 2A 8B 67 3F 60 76 81 BF 29 8B 67 BF 56 07 67 3F";
+                bw.Write(Str2Hex(Hex));
+
+                //最終寫入文件
+                File.WriteAllBytes(outputPath, ms.ToArray());
             }
         }
-
-        public static void ConvertObjToTrack1S(List<ObjModel> objs, string outputPath, bool isStrip = false)
+        private static void ConvertObjToTrack1S(List<ObjModel> objs, string outputPath, bool isStrip = false)
         {
             //初始化檢查
             //trackline的xy不能是小於0  不然玩家會穿透模型
@@ -230,45 +226,9 @@ namespace Obj21S
                     text = obj.Name;
                     bw.Write((int)text.Length);
                     bw.Write(Encoding.Unicode.GetBytes(text));
-                    bw.Write((int)0);
+                    bw.Write((int)0);//no child
 
-                    //模型的旋轉和坐標
-                    Hex = "00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 80 3F 00 00 80 3F";
-                    bw.Write(Str2Hex(Hex));
-
-                    //0x18 bbmin bbmax計算
-                    var validVertices = obj.Vertices.Where(v => v.Length >= 3).ToArray();
-                    var bbmin = new float[3]
-                    {
-                        validVertices.Min(v => v[0]),
-                        validVertices.Min(v => v[1]),
-                        validVertices.Min(v => v[2])
-                    };
-
-                    var bbmax = new float[3]
-                    {
-                        validVertices.Max(v => v[0]),
-                        validVertices.Max(v => v[1]),
-                        validVertices.Max(v => v[2])
-                    };
-
-                    // 設定邊界裕量（可根據模型大小調整，例如 10、50、100）
-                    float margin = 0.0f;
-                    bbmin[0] -= margin;
-                    bbmin[1] -= margin;
-                    bbmin[2] -= margin;
-
-                    bbmax[0] += margin;
-                    bbmax[1] += margin;
-                    bbmax[2] += margin;
-
-                    // 寫入
-                    foreach (float f in bbmin) bw.Write(f);
-                    foreach (float f in bbmax) bw.Write(f);
-
-
-                    Hex = "00 00 00 00 00 EE E3 6C 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00";
-                    bw.Write(Str2Hex(Hex));
+                    StructurePRS(obj, bw);
 
                     //模型功能
                     //VisTontroller
@@ -1198,7 +1158,7 @@ namespace Obj21S
                 File.WriteAllBytes(outputPath, ms.ToArray());
             }
         }
-        public static void WriteProperty(PropertyNode node, BinaryWriter writer)
+        private static void WriteProperty(PropertyNode node, BinaryWriter writer)
         {
             // 写 Name：先写字符数（不是字节数！），再写 UTF-16 字节
             byte[] nameBytes = Encoding.Unicode.GetBytes(node.Name);
@@ -1238,12 +1198,134 @@ namespace Obj21S
                 }
             }
         }
-        public static byte[] Str2Hex(string hexString)
+        private static byte[] Str2Hex(string hexString)
         {
             return hexString
             .Split(' ', (char)StringSplitOptions.RemoveEmptyEntries)   // 按空格分割
             .Select(b => Convert.ToByte(b, 16))                 // 每個轉成byte
             .ToArray();
+        }
+        private static void WriteMesh(ObjModel obj, BinaryWriter bw, bool isToonSkinned = false, short MeshId = 0)
+        {
+            bw.Write(Str2Hex("AA 27"));
+            bw.Write((short)MeshId); // Mesh ID
+
+            if (isToonSkinned)
+            {
+                bw.Write((int)obj.Vertices.Count);
+                for (int i = 0; i < obj.Vertices.Count; i++)
+                {
+                    bw.Write(obj.Vertices[i][0]);
+                    bw.Write(obj.Vertices[i][1]);
+                    bw.Write(obj.Vertices[i][2]);
+
+                    bw.Write(obj.Normals[i][0]);
+                    bw.Write(obj.Normals[i][1]);
+                    bw.Write(obj.Normals[i][2]);
+
+                    //01 00 02 00 00 00 00 3F 00 00 00 3F
+                    //02 00 03 00 5A E8 FF 3E D3 0B 00 3F
+                    //03 00 FF 00 00 00 80 3F 00 00 00 00
+                    bw.Write(Str2Hex("00 00 00 00 00 00 00 00 00 00 00 00"));
+                }
+            }
+            else
+            {
+                // ---- Vertices ----
+                bw.Write((int)obj.Vertices.Count);
+                foreach (var v in obj.Vertices)
+                {
+                    bw.Write(v[0]);
+                    bw.Write(v[1]);
+                    bw.Write(v[2]);
+                }
+
+                // ---- Normals ----
+                bw.Write((int)obj.Normals.Count);
+                foreach (var n in obj.Normals)
+                {
+                    bw.Write(n[0]);
+                    bw.Write(n[1]);
+                    bw.Write(n[2]);
+                }
+            }
+            // ---- UV ----
+            bw.Write((int)obj.UVs.Count);
+            foreach (var uv in obj.UVs)
+            {
+                bw.Write((short)0); //UvVertexIndex
+                bw.Write((short)0); //LogicalIndex    
+                bw.Write(uv[0]);
+                bw.Write(1 - uv[1]);
+            }
+
+            // ---- Faces ----
+            bw.Write((int)(obj.Faces.Count / 3));
+            foreach (var face in obj.Faces)
+            {
+                int v1 = face.Item1;
+                int v2 = face.Item2;
+                int v3 = face.Item3;
+
+                // ===== vt（规则化 or 真正映射）=====
+                bw.Write((ushort)v1);
+                bw.Write((ushort)v2);
+                bw.Write((ushort)v3);
+
+                // ---- topology / edge / strip?? ----
+                bw.Write((ushort)0);
+                bw.Write((ushort)0);
+                bw.Write((ushort)0);
+
+                // ===== v =====
+                bw.Write((ushort)v1);
+                bw.Write((ushort)v2);
+                bw.Write((ushort)v3);
+
+                // ===== unknown =====
+                bw.Write((ushort)0);
+            }
+
+            Console.WriteLine($"{obj.Name,-8}: Ver: {obj.Vertices.Count,-6} UV: {obj.UVs.Count,-6} Face: {obj.Faces.Count,-6} Texture: {obj.MaterialName}");
+        }
+        private static void StructurePRS(ObjModel obj, BinaryWriter bw)
+        {
+            //模型的旋轉和坐標
+            var Hex = "00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 80 3F 00 00 80 3F";
+            bw.Write(Str2Hex(Hex));
+
+            //0x18 bbmin bbmax計算
+            var validVertices = obj.Vertices.Where(v => v.Length >= 3).ToArray();
+            var bbmin = new float[3]
+            {
+                validVertices.Min(v => v[0]),
+                validVertices.Min(v => v[1]),
+                validVertices.Min(v => v[2])
+            };
+
+            var bbmax = new float[3]
+            {
+                validVertices.Max(v => v[0]),
+                validVertices.Max(v => v[1]),
+                validVertices.Max(v => v[2])
+            };
+
+            // 設定邊界裕量（可根據模型大小調整，例如 10、50、100）
+            float margin = 0.0f;
+            bbmin[0] -= margin;
+            bbmin[1] -= margin;
+            bbmin[2] -= margin;
+
+            bbmax[0] += margin;
+            bbmax[1] += margin;
+            bbmax[2] += margin;
+
+            // 寫入
+            foreach (float f in bbmin) bw.Write(f);
+            foreach (float f in bbmax) bw.Write(f);
+
+            Hex = "00 00 00 00 00 EE E3 6C 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00";
+            bw.Write(Str2Hex(Hex));
         }
         public class TrackSegment
         {
@@ -1253,7 +1335,6 @@ namespace Obj21S
             public int TrackEndIndex;       // TrackLine 切割终点
             public List<float[]> Points;    // TrackLine 点列表
         }
-
         public static List<TrackSegment> AutoSplitTrackLineByCheckpoints(List<ObjModel> objs)
         {
             var track = objs.FirstOrDefault(o => o.Name.IndexOf("CheckPoint_trackline", StringComparison.OrdinalIgnoreCase) >= 0);

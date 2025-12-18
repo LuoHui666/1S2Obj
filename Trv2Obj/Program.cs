@@ -45,7 +45,7 @@ namespace _1S2Obj
                 //filepath = @"C:\Users\Administrator\Desktop\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_L01_02\skydome.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\draft\slipstream_EF.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cotton1\model.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cotton1\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\puffet3\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\pet\pig1\model.1s";
@@ -928,13 +928,13 @@ namespace _1S2Obj
             else if (flag[0] == 0xBB && flag[1] == 0x47)
             {
                 f.BaseStream.Seek(-0x4,SeekOrigin.Current);
-                Console.WriteLine($"複用資源 暫不處理 {f.BaseStream.Position}");
+                Console.WriteLine($"複用資源 暫不處理 {flag[2]:X2} {flag[3]:X2} {flag[4]:X2} {flag[5]:X2} Pos: {f.BaseStream.Position}");
                 id = f.ReadInt16();
             }
             // 未知对象类型，输出警告信息
             else
             {
-                Console.WriteLine($"Track未知对象类型: {flag[0]:X2} {flag[1]:X2} {flag[2]:X2} {flag[3]:X2} {flag[4]:X2} {flag[5]:X2} at position {f.BaseStream.Position - 6}");
+                Console.WriteLine($"Track未知对象类型: {flag[0]:X2} {flag[1]:X2} {flag[2]:X2} {flag[3]:X2} {flag[4]:X2} {flag[5]:X2} Pos: {f.BaseStream.Position - 6}");
                 Console.WriteLine();
             }
             return Mainobj;
@@ -2220,94 +2220,68 @@ namespace _1S2Obj
                 List<float[]> normals = new List<float[]>();
                 List<int> normalindices = new List<int>();
 
-                //Console.WriteLine($"vertices: {f.BaseStream.Position}");
                 int verticescount = f.ReadInt32();
-
-                if (isToonSkinned) // Character body format
+                if (isToonSkinned)
                 {
-                    // Character body has different vertex structure - matches Python isbody=True
-                    long vertexOffset = f.BaseStream.Position;
-                    f.BaseStream.Seek(vertexOffset, SeekOrigin.Begin);
-
+                    // ToonSkinned format
                     for (int i = 0; i < verticescount; i++)
                     {
-                        float x = f.ReadSingle();
-                        float y = f.ReadSingle();
-                        float z = f.ReadSingle();
-                        vertices.Add(new float[] { x, y, z });
-                        f.ReadBytes(0x18); // Skip 24 bytes after each vertex
-                    }
+                        vertices.Add(new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() });
+                        normals.Add(new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() });
 
-                    // Normals
-                    f.BaseStream.Seek(vertexOffset + 12, SeekOrigin.Begin);
-                    for (int i = 0; i < verticescount; i++)
-                    {
-                        float x = f.ReadSingle();
-                        float y = f.ReadSingle();
-                        float z = f.ReadSingle();
-                        normals.Add(new float[] { x, y, z });
-                        f.ReadBytes(0x18); // Skip 24 bytes after each normal
+                        //01 00 02 00 00 00 00 3F 00 00 00 3F
+                        //02 00 03 00 5A E8 FF 3E D3 0B 00 3F
+                        //03 00 FF 00 00 00 80 3F 00 00 00 00
+                        f.ReadBytes(0xC);
                     }
-
-                    f.BaseStream.Seek(-12, SeekOrigin.Current); // Go back 12 bytes
                 }
-                else // Kart format
+                else
                 {
                     for (int i = 0; i < verticescount; i++)
                     {
                         vertices.Add(new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() });
                     }
 
-                    //Console.WriteLine($"normals: {f.BaseStream.Position}");
                     int normalcount = f.ReadInt32();
                     for (int i = 0; i < normalcount; i++)
                     {
                         normals.Add(new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() });
                     }
                 }
-
-
-                //Console.WriteLine($"uvs: {f.BaseStream.Position}");
                 int uvcount = f.ReadInt32();
-                f.ReadInt32(); // unknow 0
-
                 for (int i = 0; i < uvcount; i++)
                 {
+                    short UvVertexIndex = f.ReadInt16();   // index1
+                    short LogicalIndex = f.ReadInt16(); // index2
                     float x = f.ReadSingle();
                     float y = 1 - f.ReadSingle();
                     uvs.Add(new float[] { x, y });
-                    var index1 = f.ReadInt16();
-                    var index2 = f.ReadInt16();
                 }
-
-                f.BaseStream.Seek(-4, SeekOrigin.Current);
 
                 int structsLength = f.ReadInt32();
-                long structsOffset = f.BaseStream.Position;
-
-                f.BaseStream.Seek(structsOffset, SeekOrigin.Begin);
                 for (int i = 0; i < structsLength; i++)
                 {
-                    int one = f.ReadInt16();
-                    int two = f.ReadInt16();
-                    int three = f.ReadInt16();
-                    uvindices.Add(new int[] { one, two, three });
-                    f.ReadBytes(14); // 跳过14字节
+                    // ---- vt ----
+                    int vt1 = f.ReadUInt16();
+                    int vt2 = f.ReadUInt16();
+                    int vt3 = f.ReadUInt16();
+                    uvindices.Add(new[] { vt1, vt2, vt3 });
+
+                    // ---- topology / edge / strip?? ----
+                    int t1 = f.ReadUInt16();
+                    int t2 = f.ReadUInt16();
+                    int t3 = f.ReadUInt16();
+                    //topology.Add(new[] { t1, t2, t3 });
+
+                    // ---- v ----
+                    int v1 = f.ReadUInt16() + 1;
+                    int v2 = f.ReadUInt16() + 1;
+                    int v3 = f.ReadUInt16() + 1;
+                    indices.Add(new[] { v1, v2, v3 });
+
+                    // ---- unknown ----
+                    f.ReadUInt16();
                 }
-
-                f.BaseStream.Seek(structsOffset + 12, SeekOrigin.Begin);
-                for (int i = 0; i < structsLength; i++)
-                {
-                    int one = f.ReadInt16() + 1;
-                    int two = f.ReadInt16() + 1;
-                    int three = f.ReadInt16() + 1;
-                    indices.Add(new int[] { one, two, three });
-                    f.ReadBytes(14); // 跳过14字节
-                }
-
-                f.BaseStream.Seek(-12, SeekOrigin.Current);
-
-                //Console.WriteLine($"end: {f.BaseStream.Position}");
 
                 obj.Vertices = vertices;
                 obj.Uvs = uvs;
@@ -2315,6 +2289,10 @@ namespace _1S2Obj
                 obj.Uvindices = uvindices;
                 obj.Normals = normals;
                 obj.Normalindice = normalindices;
+            }
+            else
+            {
+                Console.WriteLine($"MESH ERROR:{flag[0]:X2} {flag[1]:X2}");
             }
             return obj;
         }
@@ -3272,20 +3250,14 @@ namespace _1S2Obj
         public string Name { get; set; }
         public List<float[]> Vertices { get; set; }
         public List<float[]> Uvs { get; set; }
-        public List<int[]> Indices { get; set; }
         public List<int[]> Uvindices { get; set; }
+        public List<int[]> Indices { get; set; }
         public List<float[]> Normals { get; set; }
         public List<int> Normalindice { get; set; }
         public List<PartObj> Child { get; set; }
         public float[] Coord { get; set; }
-
-        // Kart格式使用的属性
         public Vector3[] ScaleBase { get; set; }
-
-        // Character格式使用的属性
-        public float[] Scale { get; set; }      // Character格式的简单缩放
-
-        // 通用属性
+        public float[] Scale { get; set; }
         public float[] Bbmax { get; set; }
         public float[] Bbmin { get; set; }
         //鍵值
@@ -3296,8 +3268,8 @@ namespace _1S2Obj
             Name = "";
             Vertices = new List<float[]>(); //v
             Uvs = new List<float[]>(); //vt
-            Indices = new List<int[]>(); //f
             Uvindices = new List<int[]>(); //f vt
+            Indices = new List<int[]>(); //f
             Normals = new List<float[]>(); //vn
             Normalindice = new List<int>();
             Child = new List<PartObj>();

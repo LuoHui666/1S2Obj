@@ -407,29 +407,6 @@ namespace _1S2Obj
                                 if (foundPath != null) break;
                             }
 
-                            if (foundPath == null)
-                            {
-                                // 通用貼圖: 遍歷所有主題資料夾尋找
-                                string themeRoot = Path.GetFullPath(Path.Combine(objDir, "..", "..", "theme"));
-                                if (Directory.Exists(themeRoot))
-                                {
-                                    foreach (var themeSubDir in Directory.GetDirectories(themeRoot))
-                                    {
-                                        string textureDir = Path.Combine(themeSubDir, "texture");
-                                        foreach (var ext in new[] { ".png", ".dds" })
-                                        {
-                                            string testPath = Path.Combine(textureDir, texName + ext);
-                                            if (File.Exists(testPath))
-                                            {
-                                                foundPath = testPath;
-                                                break;
-                                            }
-                                        }
-                                        if (foundPath != null) break;
-                                    }
-                                }
-                            }
-
                             if (foundPath != null)
                             {
                                 //如果貼圖路徑有韓文

@@ -63,7 +63,7 @@ namespace _1S2Obj
             }
 
             var partObj = Read1S(filepath);
-            _1S2Fbx._1S2Fbx.test();
+            _1S2Fbx.FbxExporter.ExportToFbx(partObj, @"C:\Users\Administrator\Desktop\1\test.fbx", filepath);
 
             // 自己寫的wpf預覽
             //var app = new System.Windows.Application();
@@ -264,6 +264,7 @@ namespace _1S2Obj
 
                 var normals = new List<float[]>
                 {
+                    new float[] { 0, 0, 1 },
                     new float[] { 0, 0, 1 }
                 };
 
@@ -813,6 +814,7 @@ namespace _1S2Obj
                     new int[] { 3, 2, 1 }
                 };
 
+                shadowPlane.Normals.Add(new float[] { 0, 0, 1 });
                 shadowPlane.Normals.Add(new float[] { 0, 0, 1 });
                 shadowPlane.Normalindice = new List<int>{1, 1, 1, 1, 1, 1};
                 shadowPlane.Name = "ShadowPlane";

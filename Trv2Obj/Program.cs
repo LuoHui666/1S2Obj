@@ -29,6 +29,9 @@ namespace _1S2Obj
             //PrintAdler32Results(TrackObject);
             //string[] test = { "GaugeContainer", "Container", "ReBoss", "ReLampFlare", "ReBalloon", "RePet2", "ReKart", "ReCharacter", "ToLucci", "ToMovableObject", "TrackContainer" };
             //PrintAdler32Results(test);
+            //3dmax腳本命令
+            //newPoint = point pos:[613.6188,643.3481,266.5069]
+
 
             string filepath = "", SavePath = "";
             if (args.Length > 0)
@@ -40,7 +43,7 @@ namespace _1S2Obj
             {
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\draft\slipstream_EF.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\fairy_R03\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_R01-original\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_L01_02\skydome.1s";
@@ -60,6 +63,7 @@ namespace _1S2Obj
             }
 
             var partObj = Read1S(filepath);
+            _1S2Fbx._1S2Fbx.test();
 
             // 自己寫的wpf預覽
             //var app = new System.Windows.Application();
@@ -701,6 +705,16 @@ namespace _1S2Obj
 
                 Mainobj = Modelattr(f, Mainobj, false);
                 Mainobj.Name = "ReCharacter";
+
+                //給所有面添加默認材質1.png
+                Action<PartObj> traverse = null;
+                traverse = p =>
+                {
+                    if (p.Vertices?.Count > 0) p.Properties["TextureName"] = "1";
+                    p.Child?.ForEach(traverse);
+                };
+                traverse(Mainobj);
+
                 var u1 = f.ReadInt32(); //0
 
                 Console.WriteLine($"ReCharacter: id: {id} Pos: {f.BaseStream.Position}");
@@ -722,6 +736,15 @@ namespace _1S2Obj
 
                 Mainobj = Modelattr(f, Mainobj, false);
                 Mainobj.Name = "ReKart";
+
+                //給所有面添加默認材質1.png
+                Action<PartObj> traverse = null;
+                traverse = p =>
+                {
+                    if (p.Vertices?.Count > 0) p.Properties["TextureName"] = "1";
+                    p.Child?.ForEach(traverse);
+                };
+                traverse(Mainobj);
 
                 var u1 = f.ReadInt32(); //0
 
@@ -983,6 +1006,8 @@ namespace _1S2Obj
                     }
 
                     bool is1 = f.ReadBoolean();
+                    var objAnimation = new StringBuilder();
+                    //objAnimation.AppendLine($"obj = ${obj.Child[0].Name.Replace("@", "_")};obj.pivot = obj.center;obj.rotation.controller = Euler_XYZ();");
                     //AA 47 2A 05 4B 22 PRSTontroller 控制物件位置、旋轉、縮放（動畫）
                     if (is1) //1
                     {
@@ -1020,6 +1045,7 @@ namespace _1S2Obj
                                     var y = f.ReadSingle();
                                     var z = f.ReadSingle();
                                     Console.WriteLine($"PRSTontrollerPosition: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} Pos: {f.BaseStream.Position}");
+                                    objAnimation.AppendLine($"animate on (at time {frame}f obj.pos = [{x},{y},{z}]);");
                                 }
                                 break;
                             case 1:
@@ -1030,6 +1056,7 @@ namespace _1S2Obj
                                     var y = f.ReadSingle();
                                     var z = f.ReadSingle();
                                     Console.WriteLine($"PRSTontrollerPosition: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} Pos: {f.BaseStream.Position}");
+                                    objAnimation.AppendLine($"animate on (at time {frame}f obj.pos = [{x},{y},{z}]);");
                                 }
                                 break;
                             case 0:
@@ -1050,7 +1077,6 @@ namespace _1S2Obj
                         //Console.WriteLine($"PRSTontroller2.1: {obj.Name} Id: {id} Value: {count} Switch: {type} Pos: {f.BaseStream.Position}");
                     }
 
-                    // 7個bool?
                     bool is3 = f.ReadBoolean();
                     //PRSTontroller
                     if (is3) //3
@@ -1083,13 +1109,16 @@ namespace _1S2Obj
                                         var degY = y * (180f / Math.PI);
                                         var degZ = z * (180f / Math.PI);
 
+                                        //局部轴旋转动画?
                                         Console.WriteLine(
-                                            $"PRSTontrollerRotation: {obj.Name,-10} Id: {id,-3} " +
+                                            $"PRSTontrollerAngleAxis: {obj.Name,-10} Id: {id,-3} " +
                                             $"Frame: {frame,-6} " +
                                             $"X:{x,10:F6}({degX,6:F2}°) " +
                                             $"Y:{y,10:F6}({degY,6:F2}°) " +
                                             $"Z:{z,10:F6}({degZ,6:F2}°) " +
                                             $"Pos:{f.BaseStream.Position}");
+
+                                        objAnimation.AppendLine($"animate on (at time {frame}f obj.pos = [{x},{y},{z}]);");
                                     }
                                     f.ReadBytes(0x4);// 00 00 00 00
                                     count = f.ReadInt32();
@@ -1099,7 +1128,7 @@ namespace _1S2Obj
                                         var x = f.ReadSingle();
                                         var y = f.ReadSingle();
                                         var z = f.ReadSingle();
-                                        Console.WriteLine($"PRSTontrollerUnknow:   {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} Pos: {f.BaseStream.Position}");
+                                        Console.WriteLine($"PRSTontrollerUnknow2:   {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} Pos: {f.BaseStream.Position}");
                                     }
                                     type = f.ReadInt32();// 0 / 3
                                     switch (type)
@@ -1112,8 +1141,15 @@ namespace _1S2Obj
                                                 var x = f.ReadSingle();
                                                 var y = f.ReadSingle();
                                                 var z = f.ReadSingle();
+
+                                                // 弧度轉角度（可能部分軸不動，所以單軸顯示）
+                                                var degX = x * (180f / Math.PI);
+                                                var degY = y * (180f / Math.PI);
+                                                var degZ = z * (180f / Math.PI);
+
                                                 //控制局部自旋角度（螺旋槳、輪子）
-                                                Console.WriteLine($"PRSTontrollerAngle4.0: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} Pos: {f.BaseStream.Position}");
+                                                Console.WriteLine($"PRSTontrollerRotation: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} Pos: {f.BaseStream.Position}");
+                                                objAnimation.AppendLine($"animate on (at time {frame}f obj.rotation = eulerAngles {0} {0} {degX});");
                                             }
                                             break;
                                         case 3:
@@ -1153,7 +1189,11 @@ namespace _1S2Obj
                         }
 
                     }
-
+                    //動畫腳本測試
+                    if (is1)
+                    {
+                        Console.WriteLine(objAnimation.ToString());
+                    }
                     if (f.ReadBoolean()) //4
                     {
                         f.ReadBytes(0x2);//AA 27
@@ -2199,6 +2239,7 @@ namespace _1S2Obj
             catch (Exception e)
             {
                 Console.WriteLine(e);
+                Console.ReadLine();
             }
             return obj;
         }
@@ -3283,4 +3324,5 @@ namespace _1S2Obj
             Properties = new Dictionary<string, string>();
         }
     }
+
 }

@@ -21,6 +21,7 @@ namespace Obj21S
             Console.OutputEncoding = Encoding.UTF8;
 
             string objFile = @"C:\Users\Administrator\Desktop\test.obj";
+            objFile = @"C:\Users\Administrator\Desktop\1121\111.obj";
             //objFile = @"C:\Users\Administrator\Desktop\ae86.obj";
             string outputPath = @"C:\Users\Administrator\Desktop\1\test.1s";
 

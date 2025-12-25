@@ -17,14 +17,12 @@ namespace _1S2Fbx
             // 創建父節點（Dummy/Point）
             // =========================
             Node parentNode = scene.RootNode.CreateChildNode("handle_dummy");
-            parentNode.Entity = new Mesh(); // 關鍵在這行
-            //P: "root", "KString", "", "U", "66666666666"
-            parentNode.SetProperty("UDP3DSMAX", "66666666666");
-            // Dummy/Point 不附加 Mesh，僅作為空節點
+            parentNode.Entity = new Mesh();
+            parentNode.SetProperty("UDP3DSMAX", "test333331");
             // 可以設置位置、旋轉、縮放
             parentNode.Transform.Translation = new Vector3(0, 0, 0);
             parentNode.Transform.Rotation = Quaternion.Identity;
-            parentNode.Transform.Scale = new Vector3(1, 1, 1);
+            parentNode.Transform.Scaling = new Vector3(1, 1, 1);
 
             // =========================
             // 創建子節點 handle 並附上 Mesh
@@ -51,8 +49,7 @@ namespace _1S2Fbx
             // =========================
             // 保存 FBX
             // =========================
-            //scene.Save(output, FileFormat.FBX7400Binary);
-            scene.Save(output, FileFormat.FBX7700ASCII);
+            scene.Save(output, FileFormat.FBX7700Binary);
             Console.WriteLine("FBX export success with parent dummy: " + output);
             Console.ReadKey();
         }
@@ -77,9 +74,9 @@ namespace _1S2Fbx
             foreach (var v in originalVerts)
             {
                 // Z-Up → Y-Up + X 軸旋轉 -90°
-                double x = v.x;
-                double y = v.z;
-                double z = -v.y;
+                double x = v.X;
+                double y = v.Z;
+                double z = -v.Y;
                 mesh.ControlPoints.Add(new Vector4(x, z, -y, 1));
             }
 

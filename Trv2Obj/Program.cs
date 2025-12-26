@@ -190,7 +190,10 @@ namespace _1S2Obj
 
                 Mainobj = obj;
                 Mainobj.Properties.Add("ID", id.ToString());
-                Mainobj.Properties.Add("TextureName", "skydome");
+                if (!Mainobj.Properties.TryGetValue("TextureName", out string textureName))
+                {
+                    Mainobj.Properties.Add("TextureName", "skydome");
+                }
             }
             //AA 47 F8 03 FC 14 ReTriStrip
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xF8 && flag[3] == 0x03 && flag[4] == 0xFC && flag[5] == 0x14)
@@ -272,8 +275,7 @@ namespace _1S2Obj
                 // 法線索引也用 1-based（只有一個法線，所以全是 1）
                 var normalIndices = new List<int>
                 {
-                    1, 1, 1,
-                    1, 1, 1
+                    1, 1
                 };
 
                 // 建立 PartObj

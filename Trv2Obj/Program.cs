@@ -42,13 +42,13 @@ namespace _1S2Obj
             else
             {
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\draft\slipstream_EF.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_R01-original\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\track.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\village_R91\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_L01_02\skydome.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\draft\slipstream_EF.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cotton1\model.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cotton1\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\puffet3\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\pet\pig1\model.1s";
@@ -190,6 +190,7 @@ namespace _1S2Obj
 
                 Mainobj = obj;
                 Mainobj.Properties.Add("ID", id.ToString());
+                Mainobj.Properties.Add("TextureName", "skydome");
             }
             //AA 47 F8 03 FC 14 ReTriStrip
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xF8 && flag[3] == 0x03 && flag[4] == 0xFC && flag[5] == 0x14)

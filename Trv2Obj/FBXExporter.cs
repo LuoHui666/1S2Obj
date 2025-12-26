@@ -16,49 +16,18 @@ namespace _1S2Fbx
     {
         public static string SavePath = @"C:\Users\Administrator\Desktop\1\";
         public static List<string> FileNotFoundList = new List<string>();
-        public static double GetElement(Matrix4 m, int row, int col)
-        {
-            double[] arr = m.ToArray();
-            return arr[row * 4 + col];
-        }
-        public static Matrix4 SetElement(Matrix4 m, int row, int col, double value)
-        {
-            double[] arr = m.ToArray();
-            arr[row * 4 + col] = value;
-            return new Matrix4(arr);
-        }
         static void ExportPartObjToNode(Scene scene, Node parentNode, _1S2Obj.PartObj partObj, string filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cotton1\model.1s")
         {
             Node node = parentNode.CreateChildNode(partObj.Name);
-
-            if (partObj.ScaleBase != null && partObj.ScaleBase.Length == 3)
-            {
-                Matrix4 baseMatrix = Matrix4.Identity;
-                for (int i = 0; i < 3; i++)
-                {
-                    baseMatrix = SetElement(baseMatrix, i, 0, partObj.ScaleBase[i].X);
-                    baseMatrix = SetElement(baseMatrix, i, 1, partObj.ScaleBase[i].Y);
-                    baseMatrix = SetElement(baseMatrix, i, 2, partObj.ScaleBase[i].Z);
-                }
-
-                baseMatrix.Decompose(
-                    out Vector3 _,
-                    out Vector3 _,
-                    out Quaternion rotation);
-
-                if (partObj.Name == "handle")
-                {
-                    //Console.WriteLine(  );
-                    //rotation = new Quaternion(rotation.X, rotation.Y, rotation.Z, rotation.W);
-                }
-                node.Transform.Rotation = rotation;
-            }
-
-            if (partObj.Scale != null && partObj.Scale.Length == 3)
-                node.Transform.SetScale(partObj.Scale[0], partObj.Scale[1], partObj.Scale[2]);
-
-            if (partObj.Coord != null && partObj.Coord.Length == 3)
-                node.Transform.SetTranslation(partObj.Coord[0], partObj.Coord[1], partObj.Coord[2]);
+            node.Transform.TransformMatrix = new Matrix4
+                (
+                    partObj.ScaleBase[0].X, partObj.ScaleBase[1].X, partObj.ScaleBase[2].X, 0,
+                    partObj.ScaleBase[0].Y, partObj.ScaleBase[1].Y, partObj.ScaleBase[2].Y, 0,
+                    partObj.ScaleBase[0].Z, partObj.ScaleBase[1].Z, partObj.ScaleBase[2].Z, 0,
+                    0, 0, 0, 1
+                );
+            node.Transform.SetScale(partObj.Scale[0], partObj.Scale[1], partObj.Scale[2]);
+            node.Transform.SetTranslation(partObj.Coord[0], partObj.Coord[1], partObj.Coord[2]);
 
             if (partObj.Vertices != null && partObj.Vertices.Count > 0)
             {
@@ -68,57 +37,8 @@ namespace _1S2Fbx
                 foreach (var v in partObj.Vertices)
                     mesh.ControlPoints.Add(new Vector4(v[0], v[1], v[2], 1));
 
-                // ---- UV ----
-                VertexElementUV uvElem = null;
-                bool hasUv =
-                    partObj.Uvs != null &&
-                    partObj.Uvindices != null &&
-                    partObj.Uvs.Count > 0 &&
-                    partObj.Uvindices.Count > 0;
-
-                if (hasUv)
-                {
-                    uvElem = mesh.CreateElementUV(
-                        TextureMapping.Diffuse,
-                        MappingMode.PolygonVertex,
-                        ReferenceMode.IndexToDirect);
-                }
-
-                // ---- Normal ----
-                bool hasNormal =
-                    partObj.Normals != null &&
-                    partObj.Normals.Count > 0;
-
-                bool hasNormalIndex =
-                    hasNormal &&
-                    partObj.Normalindice != null &&
-                    partObj.Normalindice.Count > 0;
-
-                VertexElementNormal normalElem = null;
-
-                if (hasNormal)
-                {
-                    if (hasNormalIndex)
-                    {
-                        normalElem = mesh.CreateElement(
-                            VertexElementType.Normal,
-                            MappingMode.PolygonVertex,
-                            ReferenceMode.IndexToDirect) as VertexElementNormal;
-                    }
-                    else
-                    {
-                        normalElem = mesh.CreateElement(
-                            VertexElementType.Normal,
-                            MappingMode.ControlPoint,
-                            ReferenceMode.Direct) as VertexElementNormal;
-
-                        foreach (var n in partObj.Normals)
-                            normalElem.Data.Add(new Vector4(n[0], n[1], n[2], 0));
-                    }
-                }
-
-                // ---- Faces ----
-                int normalCursor = 0;
+                // ---- Faces and Collect Fixed Faces for UVs (if needed) ----
+                List<int[]> fixedFacesForUVs = new List<int[]>(); // 用於存儲修正後的面索引
 
                 for (int i = 0; i < partObj.Indices.Count; i++)
                 {
@@ -126,27 +46,59 @@ namespace _1S2Fbx
                     int[] fixedFace = new int[face.Length];
                     for (int j = 0; j < face.Length; j++)
                     {
-                        // OBJ 是 1-based，这里必须转成 0-based
-                        fixedFace[j] = face[j] - 1;
+                        fixedFace[j] = face[j] - 1; // OBJ 是 1-based，这里必须转成 0-based
                     }
                     mesh.CreatePolygon(fixedFace);
+                    fixedFacesForUVs.Add(fixedFace); // 保存修正後的面索引
+                }
 
-                    for (int j = 0; j < face.Length; j++)
+                if (partObj.Uvs != null)
+                {
+                    Vector4[] uvs = new Vector4[partObj.Uvs.Count];
+                    for (int i = 0; i < partObj.Uvs.Count; i++)
                     {
-                        if (hasUv)
+                        var uvCoord = partObj.Uvs[i];
+                        uvs[i] = new Vector4(uvCoord[0], uvCoord[1], 0.0, 1.0);
+                    }
+                    int[] uvsId = null;
+                    if (partObj.Uvindices != null && partObj.Uvindices.Count > 0 && partObj.Uvindices.Count == partObj.Indices.Count)
+                    {
+                        uvsId = partObj.Uvindices.SelectMany(face => face).ToArray();
+                    }
+                    else
+                    {
+                        // 備用情況：沒有顯式的 UVindices，但頂點和 UV 一一對應
+                        if (partObj.Vertices != null && partObj.Vertices.Count == partObj.Uvs.Count)
                         {
-                            int uvIdx = partObj.Uvindices[i][j];
-                            var uv = partObj.Uvs[uvIdx];
-                            uvElem.Data.Add(new Vector4(uv[0], uv[1], 0, 1));
-                            uvElem.Indices.Add(uvElem.Data.Count - 1);
+                            uvsId = fixedFacesForUVs.SelectMany(face => face).ToArray(); // 使用修正後的索引
+                        }
+                        else
+                        {
+                            uvsId = new int[0]; // 跳過 UV 設置
+                        }
+                    }
+
+                    // 只有在 uvsId 有效且非空時才創建 UV 元素
+                    if (uvsId != null && uvsId.Length > 0)
+                    {
+                        // 驗證索引是否有效 (可選，但建議)
+                        bool indicesValid = true;
+                        foreach (int idx in uvsId)
+                        {
+                            if (idx < 0 || idx >= uvs.Length) // uvs.Length 等於 partObj.Uvs.Count
+                            {
+                                indicesValid = false;
+                                Console.WriteLine($"Warning: Invalid UV index {idx} found (>= {uvs.Length}), skipping UV element.");
+                                break;
+                            }
                         }
 
-                        if (hasNormalIndex)
+                        if (indicesValid)
                         {
-                            int nIdx = partObj.Normalindice[normalCursor++];
-                            var n = partObj.Normals[nIdx];
-                            normalElem.Data.Add(new Vector4(n[0], n[1], n[2], 0));
-                            normalElem.Indices.Add(normalElem.Data.Count - 1);
+                            VertexElementUV elementUV = mesh.CreateElementUV(TextureMapping.Diffuse, MappingMode.PolygonVertex, ReferenceMode.IndexToDirect);
+
+                            elementUV.Data.AddRange(uvs);
+                            elementUV.Indices.AddRange(uvsId);
                         }
                     }
                 }
@@ -154,12 +106,6 @@ namespace _1S2Fbx
                 node.Entity = mesh;
 
                 // ---- 材质 ----
-                //if (partObj.Properties != null &&partObj.Properties.TryGetValue("TextureName", out var texName))
-                //{
-                //    PhongMaterial mat = new PhongMaterial($"{partObj.Name}_mat");
-                //    mat.SetTexture("DiffuseColor", new Texture { FileName = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cotton1\1.png" });
-                //    node.Material = mat;
-                //}
                 if (partObj.Properties != null && partObj.Properties.TryGetValue("TextureName", out var texName))
                 {
                     string objDir = Path.GetDirectoryName(filepath); //先從根目錄尋找貼圖
@@ -259,7 +205,7 @@ namespace _1S2Fbx
             // =========================
             foreach (var child in partObj.Child)
             {
-                ExportPartObjToNode(scene, node, child);
+                ExportPartObjToNode(scene, node, child, filepath);
             }
         }
 
@@ -272,6 +218,7 @@ namespace _1S2Fbx
             float angleRad = -90.0f * (float)(Math.PI / 180.0); // 转为弧度
             Quaternion rotX = Quaternion.FromAngleAxis(angleRad, Vector3.UnitX);
             scaledRoot.Transform.Rotation = rotX;
+            scaledRoot.SetProperty("UDP3DSMAX", "666666");
 
             //ExportPartObjToNode(scene, scene.RootNode, rootPartObj);
             ExportPartObjToNode(scene, scaledRoot, rootPartObj, filepath);

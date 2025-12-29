@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text;
 
 namespace Obj21S
 {
@@ -28,7 +29,7 @@ namespace Obj21S
     {
         public static List<ObjModel> LoadObjModels(string objPath)
         {
-            var lines = File.ReadAllLines(objPath);
+            var lines = File.ReadAllLines(objPath,Encoding.Default);
             var models = new List<ObjModel>();
             var globalVertices = new List<float[]>();
             var globalUVs = new List<float[]>();

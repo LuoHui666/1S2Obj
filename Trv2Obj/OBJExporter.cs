@@ -102,6 +102,17 @@ namespace _1S2Obj
                 //導出基礎模型
                 using (StreamWriter writer = new StreamWriter(objFile, false, Encoding.UTF8))
                 {
+                    writer.WriteLine("# OBJ for {0} By LuoHui", obj.Name);
+                    writer.WriteLine("# Original Vertex Count: {0}", obj.Vertices.Count);
+                    writer.WriteLine("# Original Face Count (Indices): {0}", obj.Indices.Count);
+                    writer.WriteLine("# Transformation Matrix (M):");
+                    writer.WriteLine("#  [{0:R}, {1:R}, {2:R}]", currentTransform.M[0, 0], currentTransform.M[0, 1], currentTransform.M[0, 2]);
+                    writer.WriteLine("#  [{0:R}, {1:R}, {2:R}]", currentTransform.M[1, 0], currentTransform.M[1, 1], currentTransform.M[1, 2]);
+                    writer.WriteLine("#  [{0:R}, {1:R}, {2:R}]", currentTransform.M[2, 0], currentTransform.M[2, 1], currentTransform.M[2, 2]);
+                    writer.WriteLine("# Translation Vector (T): [{0:R}, {1:R}, {2:R}]", currentTransform.T[0], currentTransform.T[1], currentTransform.T[2]);
+                    writer.WriteLine("# Determinant of Transform Matrix M: {0:R}", TransformStack.Determinant(currentTransform.M));
+                    writer.WriteLine("# Is Transform Matrix Flipped (Det < 0)? {0}", TransformStack.Determinant(currentTransform.M) < 0);
+
                     writer.WriteLine($"# OBJ for {obj.Name} By LuoHui");
                     writer.WriteLine($"g {obj.Name}");
 

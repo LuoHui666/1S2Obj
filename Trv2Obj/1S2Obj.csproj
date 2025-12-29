@@ -80,11 +80,12 @@
     <None Include="packages.config" />
   </ItemGroup>
   <ItemGroup>
-    <Content Include="Importer.py" />
-    <Content Include="Import_Charater.py" />
-    <Content Include="Import_Kart.py" />
-    <Content Include="Operator.py" />
-    <Content Include="ReToonRigid.java" />
+    <Content Include="KartRider_1s_Importer\Importer.py" />
+    <Content Include="KartRider_1s_Importer\Import_Animation.py" />
+    <Content Include="KartRider_1s_Importer\Import_Charater.py" />
+    <Content Include="KartRider_1s_Importer\Import_Kart.py" />
+    <Content Include="KartRider_1s_Importer\Operator.py" />
+    <Content Include="KartRider_1s_Importer\ReToonRigid.java" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

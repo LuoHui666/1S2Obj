@@ -41,8 +41,8 @@ namespace _1S2Obj
             }
             else
             {
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\draft\slipstream_EF.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_I04\track.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\village_R91\track.1s";
@@ -75,7 +75,7 @@ namespace _1S2Obj
             //Application.Run(firstForm); // 启动 Windows Forms 应用程序
 
             //打印樹
-            if (!true)
+            if (true)
             {
                 Console.WriteLine($"--------PrintTree--------");
                 ObjPrinter.PrintObjTree(partObj.Child);
@@ -98,7 +98,6 @@ namespace _1S2Obj
             var partObj = Read1S(filepath);
             return partObj;
         }
-
         public static PartObj Read1S(string filepath)
         {
             Console.WriteLine($"------------ {filepath} ------------");
@@ -301,7 +300,7 @@ namespace _1S2Obj
             {
                 //輸出起點復活點 obj
                 id = f.ReadInt16();
-                Mainobj.Name = (Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "")) + "_CheckPoint"; //RoadObj01
+                Mainobj.Name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "") + "_CheckPoint"; //RoadObj01
                 string TypeName = "";
                 PartObj lineObj = new PartObj();
                 lineObj.Name = $"{Mainobj.Name}_TrackLine";
@@ -406,7 +405,7 @@ namespace _1S2Obj
             {
                 id = f.ReadInt16();
                 Mainobj.Properties.Add("ID", id.ToString());
-                Mainobj.Name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //start
+                Mainobj.Name = "ToDummy_" + Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //start
                 Console.WriteLine($"ToDummy: \"{Mainobj.Name}\" id: {id} Pos: {f.BaseStream.Position}");
 
                 if (f.ReadBoolean())
@@ -450,6 +449,7 @@ namespace _1S2Obj
                 id = f.ReadInt16();
                 Console.WriteLine($"ReCamera: id: {id} Pos: {f.BaseStream.Position} ");
                 Mainobj = StructurePRS(f);
+                Mainobj.Name = "ReCamera_" + Mainobj.Name;
                 //00 00 00 00 00 EE E3 6C 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
                 f.ReadBytes(0x21);
                 f.ReadBytes(0x4); //01 00 00 00
@@ -473,7 +473,7 @@ namespace _1S2Obj
             {
                 id = f.ReadInt16();
                 Mainobj.Properties.Add("ID", id.ToString());
-                Mainobj.Name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //track
+                Mainobj.Name = "TrackObject_" + Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //track
                 Console.WriteLine($"TrackObject: \"{Mainobj.Name}\" id: {id} Pos: {f.BaseStream.Position}");
 
                 if (f.ReadBoolean())
@@ -497,7 +497,7 @@ namespace _1S2Obj
             {
                 id = f.ReadInt16();
                 Mainobj.Properties.Add("ID", id.ToString());
-                Mainobj.Name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //ic57
+                Mainobj.Name = "ToItemCube_" + Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //ic57
                 Console.WriteLine($"ToItemCube: \"{Mainobj.Name}\" id: {id} Pos: {f.BaseStream.Position}");
                 var obj = new PartObj();
 
@@ -539,7 +539,7 @@ namespace _1S2Obj
             {
                 id = f.ReadInt16();
                 Mainobj.Properties.Add("ID", id.ToString());
-                Mainobj.Name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //mo_enemy11
+                Mainobj.Name = "ToMovableObject_" + Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //mo_enemy11
                 Console.WriteLine($"ToMovableObject: \"{Mainobj.Name}\" id: {id} Pos: {f.BaseStream.Position}");
                 var obj = new PartObj();
 
@@ -581,7 +581,7 @@ namespace _1S2Obj
             {
                 id = f.ReadInt16();
                 Mainobj.Properties.Add("ID", id.ToString());
-                Mainobj.Name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
+                Mainobj.Name = "ToBlackPlane_" + Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
                 Console.WriteLine($"ToBlackPlane: \"{Mainobj.Name}\" id: {id} Pos: {f.BaseStream.Position}");
 
                 if (f.ReadBoolean())
@@ -624,7 +624,7 @@ namespace _1S2Obj
             {
                 id = f.ReadInt16();
                 Mainobj.Properties.Add("ID", id.ToString());
-                Mainobj.Name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //lc1110
+                Mainobj.Name = "ToLucci_" + Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //lc1110
                 Console.WriteLine($"ToLucci: \"{Mainobj.Name}\" id: {id} Pos: {f.BaseStream.Position}");
 
                 if (f.ReadBoolean())
@@ -689,6 +689,7 @@ namespace _1S2Obj
                 Mainobj = Modelattr(f, Mainobj);
                 int index = f.ReadInt32();
                 Mainobj.Properties.Add("ReBillboardIndex", index.ToString());
+                Mainobj.Name = "ReBillboard_" + Mainobj.Name;
                 Console.WriteLine($"ReBillboard: id: {id} Pos: {f.BaseStream.Position}");
 
             }

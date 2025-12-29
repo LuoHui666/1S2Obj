@@ -234,13 +234,13 @@ namespace _1S2Fbx
                     if (foundPath != null)
                     {
                         //如果貼圖路徑有韓文
-                        if (Regex.IsMatch(foundPath, @"[\uAC00-\uD7A3]"))
-                        {
-                            string NewName = BitConverter.ToString(MD5.Create().ComputeHash(Encoding.UTF8.GetBytes(foundPath))).Replace("-", "");
-                            string FileName = Path.GetFileName(foundPath).Replace(Path.GetFileNameWithoutExtension(foundPath), NewName);
-                            File.Copy(foundPath, $"{SavePath}/{FileName}", true);
-                            foundPath = $"{SavePath}/{FileName}";
-                        }
+                        //if (Regex.IsMatch(foundPath, @"[\uAC00-\uD7A3]"))
+                        //{
+                        //    string NewName = BitConverter.ToString(MD5.Create().ComputeHash(Encoding.UTF8.GetBytes(foundPath))).Replace("-", "");
+                        //    string FileName = Path.GetFileName(foundPath).Replace(Path.GetFileNameWithoutExtension(foundPath), NewName);
+                        //    File.Copy(foundPath, $"{SavePath}/{FileName}", true);
+                        //    foundPath = $"{SavePath}/{FileName}";
+                        //}
 
                         var matName = "";
                         if (partObj.Properties.TryGetValue("ModelID", out string id))
@@ -248,7 +248,9 @@ namespace _1S2Fbx
                         else
                             matName = $"{partObj.Name}_mat";
                         PhongMaterial mat = new PhongMaterial(matName);
-                        mat.SetTexture("DiffuseColor", new Texture { FileName = foundPath });
+                        var diffuse = new Texture { FileName = foundPath };
+                        //diffuse.Content = File.ReadAllBytes(foundPath); // 直接嵌入貼圖數據
+                        mat.SetTexture("DiffuseColor", diffuse);
                         node.Material = mat;
 
                     }
@@ -306,9 +308,7 @@ namespace _1S2Fbx
             scene.Save(outputFile, FileFormat.FBX7700Binary);
 
             foreach (var texName in FileNotFoundList)
-            {
                 Console.WriteLine($"[警告] 貼圖 {texName} 不存在");
-            }
 
             Console.WriteLine("FBX export success: " + outputFile);
         }

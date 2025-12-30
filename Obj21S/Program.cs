@@ -22,7 +22,7 @@ namespace Obj21S
 
             string objFile = @"C:\Users\Administrator\Desktop\test.obj";
             objFile = @"C:\Users\Administrator\Desktop\1121\完成版.obj";
-            //objFile = @"C:\Users\Administrator\Desktop\122\1.obj";
+            objFile = @"C:\Users\Administrator\Desktop\122\8.obj";
             //objFile = @"C:\Users\Administrator\Desktop\ae86.obj";
             string outputPath = @"C:\Users\Administrator\Desktop\1\test.1s";
 

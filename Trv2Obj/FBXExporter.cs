@@ -6,9 +6,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Security.Cryptography;
-using System.Text;
-using System.Text.RegularExpressions;
 
 namespace _1S2Fbx
 {
@@ -16,7 +13,7 @@ namespace _1S2Fbx
     {
         public static string SavePath = @"C:\Users\Administrator\Desktop\1\";
         public static List<string> FileNotFoundList = new List<string>();
-        static void ExportPartObjToNode(Scene scene, Node parentNode, _1S2Obj.PartObj partObj, string filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cotton1\model.1s")
+        static void ExportPartObjToNode(Scene scene, Node parentNode, _1S2Obj.PartObj partObj, string filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cotton1\model.1s", bool EmbedMaterial = false)
         {
             Node node = parentNode.CreateChildNode(partObj.Name);
             node.Transform.TransformMatrix = new Matrix4
@@ -29,7 +26,38 @@ namespace _1S2Fbx
             node.Transform.SetScale(partObj.Scale[0], partObj.Scale[1], partObj.Scale[2]);
             node.Transform.SetTranslation(partObj.Coord[0], partObj.Coord[1], partObj.Coord[2]);
 
-            if (partObj.Vertices != null && partObj.Vertices.Count > 0)
+            if (partObj.Vertices.Count != 0 && partObj.Indices.Count == 0)
+            {
+                //是樣條線
+                Line line = new Line();
+                //foreach (var v in partObj.Vertices)
+                //    line.ControlPoints.Add(new Vector4(v[0], v[1], v[2], 1));
+
+                HashSet<string> uniquePoints = new HashSet<string>();
+                foreach (var v in partObj.Vertices)
+                {
+                    string pointKey = $"{v[0]},{v[1]},{v[2]}";
+                    if (!uniquePoints.Contains(pointKey))
+                    {
+                        line.ControlPoints.Add(new Vector4(v[0], v[1], v[2], 1));
+                        uniquePoints.Add(pointKey);
+                    }
+                    else
+                    {
+                        Console.WriteLine($"Duplicate point found and skipped: [{v[0]}, {v[1]}, {v[2]}]");
+                    }
+                }
+                line.MakeDefaultIndices();
+                //for (int i = 0; i < line.ControlPoints.Count; i++)
+                //    line.Segments.Add(new int[] { i + 1, i + 2 });
+                //for (int i = 0; i < line.ControlPoints.Count - 1; i++)
+                //{
+                //    line.Segments.Add(new int[] { i, i + 1 });
+                //}
+
+                node.Entity = line;
+            }
+            else if (partObj.Vertices != null && partObj.Vertices.Count > 0)
             {
                 Mesh mesh = new Mesh();
 
@@ -39,7 +67,6 @@ namespace _1S2Fbx
 
                 // ---- Faces and Collect Fixed Faces for UVs (if needed) ----
                 List<int[]> fixedFacesForUVs = new List<int[]>(); // 用於存儲修正後的面索引
-
                 for (int i = 0; i < partObj.Indices.Count; i++)
                 {
                     int[] face = partObj.Indices[i];
@@ -177,106 +204,108 @@ namespace _1S2Fbx
                 }
 
                 node.Entity = mesh;
+            }
+            // ---- 材质 ----
+            if (partObj.Properties != null && partObj.Properties.TryGetValue("TextureName", out var texName))
+            {
+                string objDir = Path.GetDirectoryName(filepath); //先從根目錄尋找貼圖
+                string themeName = Path.GetFileName(objDir).Split('_')[0]; //根據目錄獲得主題名字
+                string themeDir = Path.Combine(objDir, "..", "..", "theme", themeName, "texture"); //去自己主題尋找貼圖
+                string themeCommonDir = Path.Combine(objDir, "..", "..", "theme", "common", "texture"); //最後去theme\common\texture
+                string themeDir2 = Path.Combine(objDir, "..", "..", "theme_", themeName, "texture"); //去自己主題尋找貼圖
+                string themeCommonDir2 = Path.Combine(objDir, "..", "..", "theme_", "common", "texture"); //最後去theme\common\texture
+                string ad = Path.Combine(objDir, "..", "..", "zeta_"); //最終廣告牌貼圖
+                string stuff = Path.Combine(objDir, "..", "..", "stuff");//動畫模型的貼圖
+                string foundPath = null;
 
-                // ---- 材质 ----
-                if (partObj.Properties != null && partObj.Properties.TryGetValue("TextureName", out var texName))
+                foreach (var dir in new[] { objDir, themeDir2, themeCommonDir2, themeDir, themeCommonDir, ad, stuff })
                 {
-                    string objDir = Path.GetDirectoryName(filepath); //先從根目錄尋找貼圖
-                    string themeName = Path.GetFileName(objDir).Split('_')[0]; //根據目錄獲得主題名字
-                    string themeDir = Path.Combine(objDir, "..", "..", "theme", themeName, "texture"); //去自己主題尋找貼圖
-                    string themeCommonDir = Path.Combine(objDir, "..", "..", "theme", "common", "texture"); //最後去theme\common\texture
-                    string themeDir2 = Path.Combine(objDir, "..", "..", "theme_", themeName, "texture"); //去自己主題尋找貼圖
-                    string themeCommonDir2 = Path.Combine(objDir, "..", "..", "theme_", "common", "texture"); //最後去theme\common\texture
-                    string ad = Path.Combine(objDir, "..", "..", "zeta_"); //最終廣告牌貼圖
-                    string stuff = Path.Combine(objDir, "..", "..", "stuff");//動畫模型的貼圖
-                    string foundPath = null;
+                    if (!Directory.Exists(dir)) continue;
 
-                    foreach (var dir in new[] { objDir, themeDir2, themeCommonDir2, themeDir, themeCommonDir, ad, stuff })
+                    bool isRecursive = (dir == stuff || dir == ad); // 只有 stuff、ad 遞迴搜尋
+                    foreach (var ext in new[] { ".png", ".dds", ".tga" })
                     {
-                        if (!Directory.Exists(dir)) continue;
-
-                        bool isRecursive = (dir == stuff || dir == ad); // 只有 stuff、ad 遞迴搜尋
-                        foreach (var ext in new[] { ".png", ".dds", ".tga" })
+                        if (isRecursive)
                         {
-                            if (isRecursive)
+                            try
                             {
-                                try
+                                // 🔁 遞迴搜尋所有子資料夾
+                                var matches = Directory.EnumerateFiles(dir, texName + ext, SearchOption.AllDirectories);
+                                string match = matches.FirstOrDefault();
+                                if (match != null)
                                 {
-                                    // 🔁 遞迴搜尋所有子資料夾
-                                    var matches = Directory.EnumerateFiles(dir, texName + ext, SearchOption.AllDirectories);
-                                    string match = matches.FirstOrDefault();
-                                    if (match != null)
-                                    {
-                                        foundPath = match;
-                                        break;
-                                    }
-                                }
-                                catch (Exception e)
-                                {
-                                    Console.WriteLine($"ERROR(Texture): {e.Message}");
-                                }
-                            }
-                            else
-                            {
-                                // 🔹 僅搜尋當前資料夾
-                                string testPath = Path.Combine(dir, texName + ext);
-                                if (File.Exists(testPath))
-                                {
-                                    foundPath = testPath;
+                                    foundPath = match;
                                     break;
                                 }
                             }
+                            catch (Exception e)
+                            {
+                                Console.WriteLine($"ERROR(Texture): {e.Message}");
+                            }
                         }
-
-                        if (foundPath != null) break;
-                    }
-
-                    if (foundPath != null)
-                    {
-                        //如果貼圖路徑有韓文
-                        //if (Regex.IsMatch(foundPath, @"[\uAC00-\uD7A3]"))
-                        //{
-                        //    string NewName = BitConverter.ToString(MD5.Create().ComputeHash(Encoding.UTF8.GetBytes(foundPath))).Replace("-", "");
-                        //    string FileName = Path.GetFileName(foundPath).Replace(Path.GetFileNameWithoutExtension(foundPath), NewName);
-                        //    File.Copy(foundPath, $"{SavePath}/{FileName}", true);
-                        //    foundPath = $"{SavePath}/{FileName}";
-                        //}
-
-                        var matName = "";
-                        if (partObj.Properties.TryGetValue("ModelID", out string id))
-                            matName = $"{partObj.Name}_{id}_mat";
                         else
-                            matName = $"{partObj.Name}_mat";
-                        PhongMaterial mat = new PhongMaterial(matName);
-                        var diffuse = new Texture { FileName = foundPath };
-                        //diffuse.Content = File.ReadAllBytes(foundPath); // 直接嵌入貼圖數據
-                        mat.SetTexture("DiffuseColor", diffuse);
-                        node.Material = mat;
+                        {
+                            // 🔹 僅搜尋當前資料夾
+                            string testPath = Path.Combine(dir, texName + ext);
+                            if (File.Exists(testPath))
+                            {
+                                foundPath = testPath;
+                                break;
+                            }
+                        }
+                    }
 
-                    }
+                    if (foundPath != null) break;
+                }
+
+                if (foundPath != null)
+                {
+                    //如果貼圖路徑有韓文
+                    //if (Regex.IsMatch(foundPath, @"[\uAC00-\uD7A3]"))
+                    //{
+                    //    string NewName = BitConverter.ToString(MD5.Create().ComputeHash(Encoding.UTF8.GetBytes(foundPath))).Replace("-", "");
+                    //    string FileName = Path.GetFileName(foundPath).Replace(Path.GetFileNameWithoutExtension(foundPath), NewName);
+                    //    File.Copy(foundPath, $"{SavePath}/{FileName}", true);
+                    //    foundPath = $"{SavePath}/{FileName}";
+                    //}
+
+                    var matName = "";
+                    if (partObj.Properties.TryGetValue("ModelID", out string id))
+                        matName = $"{partObj.Name}_{id}_mat";
                     else
+                        matName = $"{partObj.Name}_mat";
+                    PhongMaterial mat = new PhongMaterial(matName);
+                    var diffuse = new Texture { FileName = foundPath };
+                    if (EmbedMaterial)
                     {
-                        //Console.WriteLine($"[警告] 貼圖 {texName} 不存在");
-                        //Console.WriteLine();
-                        if (!FileNotFoundList.Contains(texName)) FileNotFoundList.Add($"{partObj.Name}:{texName}");
+                        diffuse.Content = File.ReadAllBytes(foundPath); // 直接嵌入貼圖數據
                     }
+                    mat.SetTexture("DiffuseColor", diffuse);
+                    node.Material = mat;
+
                 }
                 else
                 {
-                    //如果沒有TextureName
-                    if (Path.GetFileNameWithoutExtension(filepath) == "model")
+                    //Console.WriteLine($"[警告] 貼圖 {texName} 不存在");
+                    //Console.WriteLine();
+                    if (!FileNotFoundList.Contains(texName)) FileNotFoundList.Add($"{partObj.Name}:{texName}");
+                }
+            }
+            else
+            {
+                //如果沒有TextureName
+                if (Path.GetFileNameWithoutExtension(filepath) == "model")
+                {
+                    PhongMaterial mat = new PhongMaterial($"{partObj.Name}_mat");
+                    if (partObj.Name == "face")
                     {
-                        PhongMaterial mat = new PhongMaterial($"{partObj.Name}_mat");
-                        if (partObj.Name == "face")
-                        {
-                            mat.SetTexture("DiffuseColor", new Texture { FileName = $"{Path.GetDirectoryName(filepath)}\\f00_1.png" });
-                        }
-                        else
-                        {
-                            mat.SetTexture("DiffuseColor", new Texture { FileName = $"{Path.GetDirectoryName(filepath)}\\1.png" });
-                        }
-                        node.Material = mat;
+                        mat.SetTexture("DiffuseColor", new Texture { FileName = $"{Path.GetDirectoryName(filepath)}\\f00_1.png" });
                     }
+                    else
+                    {
+                        mat.SetTexture("DiffuseColor", new Texture { FileName = $"{Path.GetDirectoryName(filepath)}\\1.png" });
+                    }
+                    node.Material = mat;
                 }
             }
 
@@ -289,7 +318,7 @@ namespace _1S2Fbx
                 {
                     child.Properties = partObj.Properties;
                 }
-                ExportPartObjToNode(scene, node, child, filepath);
+                ExportPartObjToNode(scene, node, child, filepath, EmbedMaterial);
             }
         }
         public static void ExportToFbx(_1S2Obj.PartObj rootPartObj, string outputFile, string filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cotton1\model.1s")
@@ -304,14 +333,14 @@ namespace _1S2Fbx
             scaledRoot.SetProperty("UDP3DSMAX", "666666");
 
             //ExportPartObjToNode(scene, scene.RootNode, rootPartObj);
-            ExportPartObjToNode(scene, scaledRoot, rootPartObj, filepath);
-            scene.Save(outputFile, FileFormat.FBX7700Binary);
+            ExportPartObjToNode(scene, scaledRoot, rootPartObj, filepath, false);
+            //scene.Save(outputFile, FileFormat.FBX7700Binary);
+            scene.Save(outputFile, FileFormat.FBX7700ASCII);
 
             foreach (var texName in FileNotFoundList)
                 Console.WriteLine($"[警告] 貼圖 {texName} 不存在");
 
             Console.WriteLine("FBX export success: " + outputFile);
         }
-
     }
 }

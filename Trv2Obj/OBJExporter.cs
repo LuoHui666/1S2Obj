@@ -66,32 +66,6 @@ namespace _1S2Obj
                     transformed[i] = tv;
                 }
 
-                //角色的face手動修正位置
-                if (obj.Name == "face")
-                {
-                    currentTransform.M = new float[3, 3]
-                    {
-                        { 0f, 0f, -1f },   // X' = -Z
-                        { 0f, -1f, 0f },   // Y' = -Y
-                        { 1f, 0f, 0f }     // Z' = X
-                    };
-                    for (int i = 0; i < vCount; i++)
-                    {
-                        float[] tv = currentTransform.ApplyToVertex(obj.Vertices[i]);
-                        transformed[i] = tv;
-                    }
-                    for (int i = 0; i < transformed.Length; i++)
-                    {
-                        // 取出原始頂點
-                        float[] tv = transformed[i];
-
-                        // ⭐ 直接在 transformed 中加上偏移
-                        tv[0] += 0.74f;  // 修改 transformed[i] 的 x 坐標
-                        tv[1] += 0.0618f;  // 修改 transformed[i] 的 y 坐標
-                        tv[2] += 0f;  // 修改 transformed[i] 的 z 坐標
-                    }
-                }
-
                 // 如果路径太长，尝试缩短
                 if (objFile.Length > 259)
                 {
@@ -135,10 +109,9 @@ namespace _1S2Obj
 
                         // 写Line
                         writer.Write("l");
-                        var L = 1;
                         for (int i = 0; i < transformed.Length; i++)
                         {
-                            writer.Write($" {L++}");
+                            writer.Write($" {i + 1}");
                         }
 
                     }

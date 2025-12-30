@@ -43,7 +43,7 @@ namespace _1S2Obj
             {
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_I04\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\village_R91\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_L01_02\skydome.1s";
@@ -75,7 +75,7 @@ namespace _1S2Obj
             //Application.Run(firstForm); // 启动 Windows Forms 应用程序
 
             //打印樹
-            if (true)
+            if (!true)
             {
                 Console.WriteLine($"--------PrintTree--------");
                 ObjPrinter.PrintObjTree(partObj.Child);
@@ -306,8 +306,10 @@ namespace _1S2Obj
                 lineObj.Name = $"{Mainobj.Name}_TrackLine";
                 Console.WriteLine($"ToRoad: {Mainobj.Name} id: {id} Pos: {f.BaseStream.Position} ");
 
-                f.ReadBoolean();
-                f.ReadBoolean();
+                //f.ReadBoolean();
+                //f.ReadBoolean();
+                Console.WriteLine($"ToRoad: {f.ReadBoolean()} {f.ReadBoolean()}");
+
                 var count1 = f.ReadInt32();
                 for (int j = 0; j < count1; j++)
                 {
@@ -340,7 +342,6 @@ namespace _1S2Obj
                         for (int m = 0; m < PointZoneCountF * 3; m++)
                         {
                             indices[m] = (ushort)(f.ReadUInt16() + 1);
-                            //Console.WriteLine(indices[m]);
                         }
                         // Triangle List 模式
                         for (int m = 0; m < indices.Length; m += 3)
@@ -355,9 +356,6 @@ namespace _1S2Obj
                     }
                     else
                     {
-                        //Console.WriteLine(PointZoneCountV);
-                        //faces.Add(new int[] { 1, 2, 3, 4 });
-                        //faces.Add(new int[] { 1, 2, 4, 3 });
                         faces.Add(new int[] { 1, 2, 3 });
                         faces.Add(new int[] { 2, 4, 3 });
                     }

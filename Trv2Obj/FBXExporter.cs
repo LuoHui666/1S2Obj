@@ -15,23 +15,86 @@ namespace _1S2Fbx
         public static List<string> FileNotFoundList = new List<string>();
         static void ExportPartObjToNode(Scene scene, Node parentNode, _1S2Obj.PartObj partObj, string filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cotton1\model.1s", bool EmbedMaterial = false)
         {
+
             Node node = parentNode.CreateChildNode(partObj.Name);
-            node.Transform.TransformMatrix = new Matrix4
-                (
-                    partObj.ScaleBase[0].X, partObj.ScaleBase[1].X, partObj.ScaleBase[2].X, 0,
-                    partObj.ScaleBase[0].Y, partObj.ScaleBase[1].Y, partObj.ScaleBase[2].Y, 0,
-                    partObj.ScaleBase[0].Z, partObj.ScaleBase[1].Z, partObj.ScaleBase[2].Z, 0,
-                    0, 0, 0, 1
+
+            Matrix4 rotationMatrix = new Matrix4
+            (
+                partObj.ScaleBase[0].X, partObj.ScaleBase[1].X, partObj.ScaleBase[2].X, 0,
+                partObj.ScaleBase[0].Y, partObj.ScaleBase[1].Y, partObj.ScaleBase[2].Y, 0,
+                partObj.ScaleBase[0].Z, partObj.ScaleBase[1].Z, partObj.ScaleBase[2].Z, 0,
+                0, 0, 0, 1
+            );
+
+            if (!true)
+            {
+                node.Transform.TransformMatrix = rotationMatrix;
+                node.Transform.SetScale(partObj.Scale[0], partObj.Scale[1], partObj.Scale[2]); //這個方案scale負數會自動變正 已反餽
+                node.Transform.SetTranslation(partObj.Coord[0], partObj.Coord[1], partObj.Coord[2]);
+            }
+            else
+            {
+                rotationMatrix.Decompose(out Vector3 translation, out Vector3 scaling, out Quaternion rotation);
+                Vector3 eulerAnglesInRadians = rotation.EulerAngles(); // Returns (pitch, yaw, roll) in radians
+                double rx_deg = eulerAnglesInRadians.X * 180.0 / Math.PI; // Convert to degrees if necessary
+                double ry_deg = eulerAnglesInRadians.Y * 180.0 / Math.PI;
+                double rz_deg = eulerAnglesInRadians.Z * 180.0 / Math.PI;
+                //Console.WriteLine(partObj.Name);
+                //Console.WriteLine($"{rotation.X} / {rotation.Y} / {rotation.Z}");
+                //Console.WriteLine($"{rx_deg} / {ry_deg} / {rz_deg}");
+                //if (rx_deg == 180 && rz_deg < -170) //歐拉角計算不一定準確 要處理一下
+                //    rx_deg = 0;
+                //node.Transform.SetEulerAngles(rx_deg, ry_deg, rz_deg);
+                QuaternionToEulerZYX(rotation, out double rz_deg_custom, out double ry_deg_custom, out double rx_deg_custom); // 注意顺序: Yaw -> Z, Pitch -> Y, Roll -> X
+                node.Transform.SetEulerAngles(rx_deg_custom, ry_deg_custom, rz_deg_custom); 
+                void QuaternionToEulerZYX(Quaternion q, out double yaw_deg, out double pitch_deg, out double roll_deg)
+                {
+                    double w = q.W;
+                    double x = q.X;
+                    double y = q.Y;
+                    double z = q.Z;
+
+                    // Pre-compute common terms for efficiency
+                    double sinr_cosp = 2 * (w * x + y * z);
+                    double cosr_cosp = 1 - 2 * (x * x + y * y);
+                    roll_deg = Math.Atan2(sinr_cosp, cosr_cosp);
+
+                    double sinp = 2 * (w * y - z * x);
+                    // Check for gimbal lock (pitch near ±90 degrees)
+                    if (Math.Abs(sinp) >= 1)
+                    {
+                        // Use 90 degrees if out of range, avoid asin domain error
+                        pitch_deg = Math.Sign(sinp) * Math.PI / 2;
+                    }
+                    else
+                    {
+                        pitch_deg = Math.Asin(sinp);
+                    }
+
+                    double siny_cosp = 2 * (w * z + x * y);
+                    double cosy_cosp = 1 - 2 * (y * y + z * z);
+                    yaw_deg = Math.Atan2(siny_cosp, cosy_cosp);
+
+                    // Convert from radians to degrees
+                    yaw_deg *= 180.0 / Math.PI;
+                    pitch_deg *= 180.0 / Math.PI;
+                    roll_deg *= 180.0 / Math.PI;
+                }
+
+                var finalScaling = new Vector3(
+                    scaling.X * partObj.Scale[0],
+                    scaling.Y * partObj.Scale[1],
+                    scaling.Z * partObj.Scale[2]
                 );
-            node.Transform.SetScale(partObj.Scale[0], partObj.Scale[1], partObj.Scale[2]);
-            node.Transform.SetTranslation(partObj.Coord[0], partObj.Coord[1], partObj.Coord[2]);
+                node.Transform.SetScale(finalScaling.X, finalScaling.Y, finalScaling.Z);
+                node.Transform.SetTranslation(partObj.Coord[0], partObj.Coord[1], partObj.Coord[2]);
+            }
+
 
             if (partObj.Vertices.Count != 0 && partObj.Indices.Count == 0)
             {
                 //是樣條線
                 Line line = new Line();
-                //foreach (var v in partObj.Vertices)
-                //    line.ControlPoints.Add(new Vector4(v[0], v[1], v[2], 1));
 
                 HashSet<string> uniquePoints = new HashSet<string>();
                 foreach (var v in partObj.Vertices)
@@ -81,11 +144,11 @@ namespace _1S2Fbx
 
                 if (partObj.Uvs != null)
                 {
-                    Vector4[] uvs = new Vector4[partObj.Uvs.Count];
+                    var uvs = new FVector4[partObj.Uvs.Count];
                     for (int i = 0; i < partObj.Uvs.Count; i++)
                     {
                         var uvCoord = partObj.Uvs[i];
-                        uvs[i] = new Vector4(uvCoord[0], uvCoord[1], 0.0, 1.0);
+                        uvs[i] = new FVector4(uvCoord[0], uvCoord[1], 0f, 1f);
                     }
                     int[] uvsId = null;
                     if (partObj.Uvindices != null && partObj.Uvindices.Count > 0 && partObj.Uvindices.Count == partObj.Indices.Count)
@@ -143,11 +206,11 @@ namespace _1S2Fbx
                         if (partObj.Vertices != null && partObj.Vertices.Count == partObj.Normals.Count)
                         {
                             VertexElementNormal elementNormal = (VertexElementNormal)mesh.CreateElement(VertexElementType.Normal, MappingMode.ControlPoint, ReferenceMode.Direct);
-                            Vector4[] normals = new Vector4[partObj.Normals.Count];
+                            var normals = new FVector4[partObj.Normals.Count];
                             for (int i = 0; i < partObj.Normals.Count; i++)
                             {
                                 var n = partObj.Normals[i];
-                                normals[i] = new Vector4(n[0], n[1], n[2], 0.0); // W 分量通常為 0 表示向量
+                                normals[i] = new FVector4(n[0], n[1], n[2], 0f); // W 分量通常為 0 表示向量
                             }
                             elementNormal.Data.AddRange(normals);
                         }
@@ -189,11 +252,11 @@ namespace _1S2Fbx
                             else
                             {
                                 VertexElementNormal elementNormal = (VertexElementNormal)mesh.CreateElement(VertexElementType.Normal, MappingMode.PolygonVertex, ReferenceMode.IndexToDirect);
-                                Vector4[] normals = new Vector4[partObj.Normals.Count];
+                                var normals = new FVector4[partObj.Normals.Count];
                                 for (int i = 0; i < partObj.Normals.Count; i++)
                                 {
                                     var n = partObj.Normals[i];
-                                    normals[i] = new Vector4(n[0], n[1], n[2], 0.0);
+                                    normals[i] = new FVector4(n[0], n[1], n[2], 0f);
                                 }
 
                                 elementNormal.Data.AddRange(normals);

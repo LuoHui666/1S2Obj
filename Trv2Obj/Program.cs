@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
-using System.Windows.Forms;
 
 namespace _1S2Obj
 {
@@ -16,7 +15,7 @@ namespace _1S2Obj
         [STAThread]
         public static void Main(string[] args)
         {
-            Console.Title = "1S to Obj By LuoHui v1.3.7";
+            Console.Title = "1S to Obj By LuoHui v1.4.0";
             Console.OutputEncoding = Encoding.UTF8;
 
             //string[] other = { "Relement", "ReBillboard", "ReTriList", "ReTriStrip", "ReCamera", "ReParticleEmitter", "ReToonRigid", "ReToonSkinned", "ReAura", "ReEnchant" };
@@ -41,9 +40,10 @@ namespace _1S2Obj
             }
             else
             {
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_I04\track.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_R022\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\xyy_R02\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\village_R91\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_L01_02\skydome.1s";
@@ -65,17 +65,8 @@ namespace _1S2Obj
             var partObj = Read1S(filepath);
             _1S2Fbx.FbxExporter.ExportToFbx(partObj, @"C:\Users\Administrator\Desktop\1\test.fbx", filepath);
 
-            // 自己寫的wpf預覽
-            //var app = new System.Windows.Application();
-            //var window = new _1SEditor.MainWindow(partObj, filepath);
-            //app.Run(window); // 进入 WPF 消息循环
-
-            // 使用 EditorCore 编辑器
-            //var firstForm = new EditorForm(args, partObj);
-            //Application.Run(firstForm); // 启动 Windows Forms 应用程序
-
             //打印樹
-            if (!true)
+            if (true)
             {
                 Console.WriteLine($"--------PrintTree--------");
                 ObjPrinter.PrintObjTree(partObj.Child);
@@ -177,7 +168,7 @@ namespace _1S2Obj
                 var IsGroup = true;
                 obj = StructurePRS(f);
                 //天空特殊設置  有一些又不用改 神經
-                if (obj.Name.Contains("skydome") && obj.Child.Count == 1 && obj.Child[0].Name == "")
+                if (obj.Name != "" && obj.Child.Count == 1 && obj.Child[0].Name == "")
                 {
                     IsGroup = false;
                 }
@@ -336,9 +327,9 @@ namespace _1S2Obj
                     f.ReadBytes(0x10);
                     string EventName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //event:devil / slowRight / slow / 機關
                     var PointZoneCountF = f.ReadInt32();
-                    ushort[] indices = new ushort[PointZoneCountF * 3];
                     if (PointZoneCountF != 0)
                     {
+                        ushort[] indices = new ushort[PointZoneCountF * 3];
                         for (int m = 0; m < PointZoneCountF * 3; m++)
                         {
                             indices[m] = (ushort)(f.ReadUInt16() + 1);
@@ -372,7 +363,7 @@ namespace _1S2Obj
                         var LineX = f.ReadSingle();
                         var LineY = f.ReadSingle();
                         var LineZ = f.ReadSingle();
-                        TrackLinePoints.Add(new float[] { LineX, LineY, LineZ });
+                        lineObj.Vertices.Add(new float[] { LineX, LineY, LineZ });
 
                         Vector3 bx = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
                         Vector3 by = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
@@ -388,12 +379,6 @@ namespace _1S2Obj
                     obj.Indices = faces;
                     obj.Properties.Add("TextureName", "elf_water06"); //手動選個材質方便看
                     Mainobj.Child.Add(obj);
-
-                    //Track路線模型
-                    //PartObj lineObj = new PartObj();
-                    // 添加所有頂點
-                    foreach (var p in TrackLinePoints)
-                        lineObj.Vertices.Add(new float[] { p[0], p[1], p[2] });
                 }
                 Mainobj.Child.Add(lineObj);
 
@@ -1169,6 +1154,7 @@ namespace _1S2Obj
                                             break;
                                         default:
                                             Console.WriteLine($"NEW CASE PRSTontrollerAngle??");
+                                            Console.ReadLine();
                                             break;
                                     }
                                     break;
@@ -1189,6 +1175,7 @@ namespace _1S2Obj
                                 }
                             default:
                                 Console.WriteLine($"!!!NEW CASE PRSTontrollerAngle?? type: {type} Pos: {f.BaseStream.Position}");
+                                Console.ReadLine();
                                 break;
                         }
 
@@ -2473,7 +2460,7 @@ namespace _1S2Obj
                 }
                 if (f.ReadBoolean())
                 {
-                    //AA 47 3B 06 E9 30
+                    //AA 47 3B 06 E9 30 MorphTontroller
                     f.ReadBytes(0x6);
                     id = f.ReadInt16();
                     //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 05 0D 00 00
@@ -2549,12 +2536,6 @@ namespace _1S2Obj
                             f.ReadBytes(0x8);
                         }
                         Console.WriteLine($"wtf??: " + f.BaseStream.Position);
-
-                        //09 00 08 00 07 00 06 00 05 00 04 00 03 00 01 00 00 00 01 00 02 00 02 00 13 00 13 00 13 00 12 00 11 00 10 00 0F 00 0E 00 0D 00 0B 00 0A 00 0B 00 0C 00
-                        //short FacesLen = f.ReadInt16();
-                        //ushort[] indices = new ushort[FacesLen];
-                        //for (int i = 0; i < FacesLen; i++)
-                        //    indices[i] = (ushort)(f.ReadUInt16() + 1);
                     }
                 }
             }

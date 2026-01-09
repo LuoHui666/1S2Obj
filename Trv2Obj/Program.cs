@@ -44,7 +44,7 @@ namespace _1S2Obj
             {
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_R022\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_R04\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\fengshen_P01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\village_R91\track.1s";
@@ -1177,6 +1177,7 @@ namespace _1S2Obj
                         }
 
                     }
+                    //PRSTontrollerScale
                     if (f.ReadBoolean()) //4
                     {
                         f.ReadBytes(0x2);//AA 27
@@ -1193,7 +1194,12 @@ namespace _1S2Obj
                                     //D0 07 00 00 13 72 94 43 02 91 A4 42 12 C2 B6 41
                                     //00 00 00 00 00 80 6B 40 00 00 3D 3C C0 0F 9E 41
                                     //09 1A 00 00 00 80 6B 40 00 00 3D 3C C0 0F 9E 41
-                                    f.ReadBytes(0x10);
+                                    var frame = f.ReadInt32();
+                                    var x = f.ReadSingle();
+                                    var y = f.ReadSingle();
+                                    var z = f.ReadSingle();
+                                    Console.WriteLine($"PRSTontrollerScale: {obj.Name} Id: {id}  Pos: {f.BaseStream.Position}");
+                                    obj.keyframeDataList.Add(new KeyframeDataItem($"PRSTontrollerScale_{type}", frame, x, y, z, 0, 0, 0));
                                 }
                                 break;
                             case 0:
@@ -1202,7 +1208,20 @@ namespace _1S2Obj
                                     //00 00 00 00 54 74 86 B3 52 4F 2F BE 48 FF 21 40 00 00 00 80 00 00 00 80 00 00 00 80 00 00 00 00 00 00 00 00 00 00 00 00
                                     //9A 02 00 00 54 74 86 B3 52 4F 2F BE 48 FF 21 40 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
                                     //35 05 00 00 54 74 86 B3 52 4F 2F BE 48 FF 21 40 00 00 00 80 00 00 00 80 00 00 00 80 00 00 00 00 00 00 00 00 00 00 00 00
-                                    f.ReadBytes(0x28);
+                                    //f.ReadBytes(0x28);
+
+                                    var frame = f.ReadInt32();
+                                    var x = f.ReadSingle();
+                                    var y = f.ReadSingle();
+                                    var z = f.ReadSingle();
+                                    var u1 = f.ReadSingle();
+                                    var u2 = f.ReadSingle();
+                                    var u3 = f.ReadSingle();
+                                    var u4 = f.ReadInt32();
+                                    var u5 = f.ReadInt32();
+                                    var u6 = f.ReadInt32();
+                                    Console.WriteLine($"PRSTontrollerScale: {obj.Name} Id: {id}  Pos: {f.BaseStream.Position}");
+                                    obj.keyframeDataList.Add(new KeyframeDataItem($"PRSTontrollerScale_{type}", frame, x, y, z, u1, u2, u3));
                                 }
                                 break;
                             default:

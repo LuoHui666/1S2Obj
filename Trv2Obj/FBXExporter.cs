@@ -38,7 +38,7 @@ namespace _1S2Fbx
                 double rx_deg = eulerAnglesInRadians.X * 180.0 / Math.PI;
                 double ry_deg = eulerAnglesInRadians.Y * 180.0 / Math.PI;
                 double rz_deg = eulerAnglesInRadians.Z * 180.0 / Math.PI;
-                //node.Transform.SetEulerAngles(rx_deg, ry_deg, rz_deg);//歐拉角計算不一定準確 還要處理一下
+                //node.Transform.SetEulerAngles(rx_deg, ry_deg, rz_deg);//他的歐拉角計算不一定準確 自己寫一個
                 void QuaternionToEulerZYX(Quaternion q, out double yaw_deg, out double pitch_deg, out double roll_deg)
                 {
                     double w = q.W;
@@ -164,6 +164,42 @@ namespace _1S2Fbx
                     bindPointRotation.BindKeyframeSequence("X", x);
                     bindPointRotation.BindKeyframeSequence("Y", y);
                     bindPointRotation.BindKeyframeSequence("Z", z);
+                }
+
+                var ScaleList = partObj.keyframeDataList.Where(item => item.Type.Contains("PRSTontrollerScale")).ToList();
+                // --- 平移动画 ---
+                if (ScaleList.Count >= 2)
+                {
+                    KeyframeSequence x = new KeyframeSequence();
+                    KeyframeSequence y = new KeyframeSequence();
+                    KeyframeSequence z = new KeyframeSequence();
+
+                    Property ScaleProperty = node.Transform.FindProperty("Scaling");
+                    BindPoint bindPointScaleList = new BindPoint(scene, ScaleProperty);
+                    foreach (var item in ScaleList)
+                    {
+                        float currentTime = item.Time / 1000.0f;
+                        var type = item.Type.Split('_')[1];
+                        switch (type)
+                        {
+                            case "0":
+                                x.Add(currentTime, item.Value1, Interpolation.Linear);
+                                y.Add(currentTime, item.Value2, Interpolation.Linear);
+                                z.Add(currentTime, item.Value3, Interpolation.Linear);
+                                break;
+                            case "1":
+                                x.Add(currentTime, item.Value1, Interpolation.Linear);
+                                y.Add(currentTime, item.Value2, Interpolation.Linear);
+                                z.Add(currentTime, item.Value3, Interpolation.Linear);
+                                break;
+                            default:
+                                Console.WriteLine($"{partObj.Name} type? {type}");
+                                break;
+                        }
+                    }
+                    bindPointScaleList.BindKeyframeSequence("X", x);
+                    bindPointScaleList.BindKeyframeSequence("Y", y);
+                    bindPointScaleList.BindKeyframeSequence("Z", z);
                 }
 
             }
@@ -316,7 +352,6 @@ namespace _1S2Fbx
                                 break; // 跳出循環，標記為無效
                             }
                         }
-                        // --- 驗證結束 ---
 
                         if (normalIndicesValid)
                         {
@@ -401,15 +436,6 @@ namespace _1S2Fbx
 
                 if (foundPath != null)
                 {
-                    //如果貼圖路徑有韓文
-                    //if (Regex.IsMatch(foundPath, @"[\uAC00-\uD7A3]"))
-                    //{
-                    //    string NewName = BitConverter.ToString(MD5.Create().ComputeHash(Encoding.UTF8.GetBytes(foundPath))).Replace("-", "");
-                    //    string FileName = Path.GetFileName(foundPath).Replace(Path.GetFileNameWithoutExtension(foundPath), NewName);
-                    //    File.Copy(foundPath, $"{SavePath}/{FileName}", true);
-                    //    foundPath = $"{SavePath}/{FileName}";
-                    //}
-
                     var matName = "";
                     if (partObj.Properties.TryGetValue("ModelID", out string id))
                         matName = $"{partObj.Name}_{id}_mat";
@@ -418,9 +444,7 @@ namespace _1S2Fbx
                     PhongMaterial mat = new PhongMaterial(matName);
                     var diffuse = new Texture { FileName = foundPath };
                     if (EmbedMaterial)
-                    {
                         diffuse.Content = File.ReadAllBytes(foundPath); // 直接嵌入貼圖數據
-                    }
                     mat.SetTexture("DiffuseColor", diffuse);
                     node.Material = mat;
 
@@ -439,13 +463,9 @@ namespace _1S2Fbx
                 {
                     PhongMaterial mat = new PhongMaterial($"{partObj.Name}_mat");
                     if (partObj.Name == "face")
-                    {
                         mat.SetTexture("DiffuseColor", new Texture { FileName = $"{Path.GetDirectoryName(filepath)}\\f00_1.png" });
-                    }
                     else
-                    {
                         mat.SetTexture("DiffuseColor", new Texture { FileName = $"{Path.GetDirectoryName(filepath)}\\1.png" });
-                    }
                     node.Material = mat;
                 }
             }
@@ -456,9 +476,7 @@ namespace _1S2Fbx
             foreach (var child in partObj.Child)
             {
                 if (partObj.Name == "skydome" && child.Name == "")
-                {
                     child.Properties = partObj.Properties;
-                }
                 ExportPartObjToNode(scene, node, child, filepath, EmbedMaterial);
             }
         }
@@ -475,8 +493,8 @@ namespace _1S2Fbx
 
             //ExportPartObjToNode(scene, scene.RootNode, rootPartObj);
             ExportPartObjToNode(scene, scaledRoot, rootPartObj, filepath, false);
-            //scene.Save(outputFile, FileFormat.FBX7700Binary);
-            scene.Save(outputFile, FileFormat.FBX7700ASCII);
+            scene.Save(outputFile, FileFormat.FBX7700Binary);
+            //scene.Save(outputFile, FileFormat.FBX7700ASCII);
 
             foreach (var texName in FileNotFoundList)
                 Console.WriteLine($"[警告] 貼圖 {texName} 不存在");

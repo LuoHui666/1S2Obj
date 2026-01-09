@@ -1,7 +1,9 @@
-﻿using System;
+﻿using Aspose.ThreeD.Entities;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.Remoting.Messaging;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -42,8 +44,8 @@ namespace _1S2Obj
             {
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_R022\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\xyy_R02\track.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_R04\track.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\village_R91\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_L01_02\skydome.1s";
@@ -64,9 +66,9 @@ namespace _1S2Obj
 
             var partObj = Read1S(filepath);
             _1S2Fbx.FbxExporter.ExportToFbx(partObj, @"C:\Users\Administrator\Desktop\1\test.fbx", filepath);
-
+            Console.ReadLine();
             //打印樹
-            if (true)
+            if (!true)
             {
                 Console.WriteLine($"--------PrintTree--------");
                 ObjPrinter.PrintObjTree(partObj.Child);
@@ -995,8 +997,7 @@ namespace _1S2Obj
                     }
 
                     bool is1 = f.ReadBoolean();
-                    var objAnimation = new StringBuilder();
-                    //objAnimation.AppendLine($"obj = ${obj.Child[0].Name.Replace("@", "_")};obj.pivot = obj.center;obj.rotation.controller = Euler_XYZ();");
+                    //var objAnimation = new StringBuilder();
                     //AA 47 2A 05 4B 22 PRSTontroller 控制物件位置、旋轉、縮放（動畫）
                     if (is1) //1
                     {
@@ -1013,6 +1014,7 @@ namespace _1S2Obj
                         var startTime = f.ReadInt32();
                         var endTime = f.ReadInt32();
                         Console.WriteLine($"PRSTontrollerHeader: {obj.Name} id: {id} Value: {u1}/{_loopCount}/{u3}/{u4}/{u5}/{u6}/{startTime}/{endTime} Pos: {f.BaseStream.Position}");
+                        obj.keyframeDataList.Add(new KeyframeDataItem($"PRSTontrollerHeader_{u1}", _loopCount, u3, u4, u5, u6, startTime, endTime));
                     }
                     bool is2 = f.ReadBoolean();
                     //PRSTontrollerPosition
@@ -1026,7 +1028,7 @@ namespace _1S2Obj
                         var count = f.ReadInt32();
                         switch (type)
                         {
-                            case 3:
+                            case 3: //RawVector3KeyframeData
                                 for (int i = 0; i < count; i++)
                                 {
                                     var frame = f.ReadInt32();
@@ -1034,10 +1036,10 @@ namespace _1S2Obj
                                     var y = f.ReadSingle();
                                     var z = f.ReadSingle();
                                     Console.WriteLine($"PRSTontrollerPosition: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} Pos: {f.BaseStream.Position}");
-                                    objAnimation.AppendLine($"animate on (at time {frame}f obj.pos = [{x},{y},{z}]);");
+                                    obj.keyframeDataList.Add(new KeyframeDataItem($"PRSTontrollerPosition_{type}", frame, x, y, z, 0, 0, 0));
                                 }
                                 break;
-                            case 1:
+                            case 1: //LinearVector3KeyframeData
                                 for (int i = 0; i < count; i++)
                                 {
                                     var frame = f.ReadInt32();
@@ -1045,17 +1047,28 @@ namespace _1S2Obj
                                     var y = f.ReadSingle();
                                     var z = f.ReadSingle();
                                     Console.WriteLine($"PRSTontrollerPosition: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} Pos: {f.BaseStream.Position}");
-                                    objAnimation.AppendLine($"animate on (at time {frame}f obj.pos = [{x},{y},{z}]);");
+                                    obj.keyframeDataList.Add(new KeyframeDataItem($"PRSTontrollerPosition_{type}", frame, x, y, z, 0, 0, 0));
                                 }
                                 break;
-                            case 0:
+                            case 0: //CubicVector3KeyframeData
                                 for (int i = 0; i < count; i++)
                                 {
                                     //00 00 00 00 54 74 86 B3 52 4F 2F BE 48 FF 21 40 00 00 00 80 00 00 00 80 00 00 00 80 00 00 00 00 00 00 00 00 00 00 00 00
                                     //9A 02 00 00 54 74 86 B3 52 4F 2F BE 48 FF 21 40 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
                                     //35 05 00 00 54 74 86 B3 52 4F 2F BE 48 FF 21 40 00 00 00 80 00 00 00 80 00 00 00 80 00 00 00 00 00 00 00 00 00 00 00 00
                                     //f.ReadBytes(0x28);
-                                    Console.WriteLine($"PRSTontrollerPosition2: {obj.Name} Id: {id} Value: {BitConverter.ToString(f.ReadBytes(0x28)).Replace("-", " ")} Pos: {f.BaseStream.Position}");
+                                    var frame = f.ReadInt32();
+                                    var x = f.ReadSingle();
+                                    var y = f.ReadSingle();
+                                    var z = f.ReadSingle();
+                                    var u1 = f.ReadSingle();
+                                    var u2 = f.ReadSingle();
+                                    var u3 = f.ReadSingle();
+                                    var u4 = f.ReadInt32();
+                                    var u5 = f.ReadInt32();
+                                    var u6 = f.ReadInt32();
+                                    Console.WriteLine($"PRSTontrollerPosition: {obj.Name} Id: {id}  Pos: {f.BaseStream.Position}");
+                                    obj.keyframeDataList.Add(new KeyframeDataItem($"PRSTontrollerPosition_{type}", frame, x, y, z, u1, u2, u3));
                                 }
                                 break;
                             default:
@@ -1077,89 +1090,72 @@ namespace _1S2Obj
                         //04 00 00 00 02 00 00 00 00 00 00 00 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 00 00 00 00
                         //01 00 00 00 D1 00 00 00 00 00 00 00 2E E5 71 3F 63 69 05 3D A6 28 CB 3D 67 D9 9E BE 21 00 00 00
                         int type = f.ReadInt32();
-                        byte[] temp = new byte[] { };
                         switch (type)
                         {
-                            case 4:
+                            case 4: //旋轉動畫關鍵幀
                                 {
                                     f.ReadBytes(0x8); //02 00 00 00 00 00 00 00
                                     string word = Encoding.Unicode.GetString(f.ReadBytes(0x10)).Replace("\0", "");
-                                    f.ReadBytes(0x4);// 00 00 00 00
-                                    var count = f.ReadInt32();
-                                    for (int i = 0; i < count; i++)
+                                    ParseRotateKeyframes("PRSTontrollerAngleAxisX");//CubicFloatKeyframeAxisX
+                                    ParseRotateKeyframes("PRSTontrollerAngleAxisY");//CubicFloatKeyframeAxisY
+                                    ParseRotateKeyframes("PRSTontrollerAngleAxisZ");//CubicFloatKeyframeAxisZ
+                                    void ParseRotateKeyframes(string name)
                                     {
-                                        var frame = f.ReadInt32();
-                                        var x = f.ReadSingle();
-                                        var y = f.ReadSingle();
-                                        var z = f.ReadSingle();
+                                        type = f.ReadInt32();
+                                        var count = f.ReadInt32();
+                                        switch (type)
+                                        {
+                                            case 0: //CubicIntKeyframeData
+                                                for (int i = 0; i < count; i++)
+                                                {
+                                                    var frame = f.ReadInt32();
+                                                    float value = f.ReadSingle();
+                                                    float left = f.ReadSingle();
+                                                    float right = f.ReadSingle();
 
-                                        // 弧度轉角度（可能部分軸不動，所以單軸顯示）
-                                        var degX = x * (180f / Math.PI);
-                                        var degY = y * (180f / Math.PI);
-                                        var degZ = z * (180f / Math.PI);
-
-                                        //局部轴旋转动画?
-                                        Console.WriteLine(
-                                            $"PRSTontrollerAngleAxis: {obj.Name,-10} Id: {id,-3} " +
-                                            $"Frame: {frame,-6} " +
-                                            $"X:{x,10:F6}({degX,6:F2}°) " +
-                                            $"Y:{y,10:F6}({degY,6:F2}°) " +
-                                            $"Z:{z,10:F6}({degZ,6:F2}°) " +
-                                            $"Pos:{f.BaseStream.Position}");
-
-                                        objAnimation.AppendLine($"animate on (at time {frame}f obj.pos = [{x},{y},{z}]);");
-                                    }
-                                    f.ReadBytes(0x4);// 00 00 00 00
-                                    count = f.ReadInt32();
-                                    for (int i = 0; i < count; i++)
-                                    {
-                                        var frame = f.ReadInt32();
-                                        var x = f.ReadSingle();
-                                        var y = f.ReadSingle();
-                                        var z = f.ReadSingle();
-                                        Console.WriteLine($"PRSTontrollerUnknow2:   {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} Pos: {f.BaseStream.Position}");
-                                    }
-                                    type = f.ReadInt32();// 0 / 3
-                                    switch (type)
-                                    {
-                                        case 0:
-                                            count = f.ReadInt32();
-                                            for (int i = 0; i < count; i++)
-                                            {
-                                                var frame = f.ReadInt32();
-                                                var x = f.ReadSingle();
-                                                var y = f.ReadSingle();
-                                                var z = f.ReadSingle();
-
-                                                // 弧度轉角度（可能部分軸不動，所以單軸顯示）
-                                                var degX = x * (180f / Math.PI);
-                                                var degY = y * (180f / Math.PI);
-                                                var degZ = z * (180f / Math.PI);
-
-                                                //控制局部自旋角度（螺旋槳、輪子）
-                                                Console.WriteLine($"PRSTontrollerRotation: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} Pos: {f.BaseStream.Position}");
-                                                objAnimation.AppendLine($"animate on (at time {frame}f obj.rotation = eulerAngles {0} {0} {degX});");
-                                            }
-                                            break;
-                                        case 3:
-                                            count = f.ReadInt32();
-                                            for (int i = 0; i < count; i++)
-                                            {
-                                                var frame = f.ReadInt32();
-                                                var x = f.ReadSingle();
-                                                //控制局部自旋角度（螺旋槳、輪子）
-                                                Console.WriteLine($"PRSTontrollerAngle4.3: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Pos: {f.BaseStream.Position}");
-                                            }
-
-                                            break;
-                                        default:
-                                            Console.WriteLine($"NEW CASE PRSTontrollerAngle??");
-                                            Console.ReadLine();
-                                            break;
-                                    }
+                                                    //控制局部自旋角度（螺旋槳、輪子）
+                                                    Console.WriteLine($"{name}_{type}: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} value:{value,10:F6} left:{left,10:F6} right:{right,10:F6} Pos: {f.BaseStream.Position}");
+                                                    obj.keyframeDataList.Add(new KeyframeDataItem($"{name}_{type}", frame, value, left, right, 0, 0, 0));
+                                                }
+                                                break;
+                                            case 1: //LinearIntKeyframeData
+                                                for (int i = 0; i < count; i++)
+                                                {
+                                                    var frame = f.ReadInt32();
+                                                    var value = f.ReadSingle();
+                                                    //控制局部自旋角度（螺旋槳、輪子）
+                                                    Console.WriteLine($"{name}: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} value:{value,10:F6} Pos: {f.BaseStream.Position}");
+                                                    obj.keyframeDataList.Add(new KeyframeDataItem($"{name}_{type}", frame, value, 0, 0, 0, 0, 0));
+                                                }
+                                                break;
+                                            case 2: //RawIntKeyframeData
+                                                for (int i = 0; i < count; i++)
+                                                {
+                                                    var frame = f.ReadInt32();
+                                                    var value = f.ReadSingle();
+                                                    //控制局部自旋角度（螺旋槳、輪子）
+                                                    Console.WriteLine($"{name}: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} value:{value,10:F6} Pos: {f.BaseStream.Position}");
+                                                    obj.keyframeDataList.Add(new KeyframeDataItem($"{name}_{type}", frame, value, 0, 0, 0, 0, 0));
+                                                }
+                                                break;
+                                            case 3: //NoEasingIntKeyframeData
+                                                for (int i = 0; i < count; i++)
+                                                {
+                                                    var frame = f.ReadInt32();
+                                                    var x = f.ReadSingle();
+                                                    Console.WriteLine($"{name}: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Pos: {f.BaseStream.Position}");
+                                                }
+                                                break;
+                                            default:
+                                                Console.WriteLine($"NEW CASE PRSTontrollerAngle??");
+                                                Console.ReadLine();
+                                                break;
+                                        }
+                                    } 
+                                    
                                     break;
                                 }
-                            case 1:
+                            case 1: //旋轉動畫插值?
                                 {
                                     var count = f.ReadInt32();
                                     for (int i = 0; i < count; i++)
@@ -1169,7 +1165,8 @@ namespace _1S2Obj
                                         var y = f.ReadSingle();
                                         var z = f.ReadSingle();
                                         var w = f.ReadSingle();
-                                        Console.WriteLine($"PRSTontroller3.1.1: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} ?:{w,10:F6} Pos: {f.BaseStream.Position}");
+                                        Console.WriteLine($"RotationRawKeys: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} ?:{w,10:F6} Pos: {f.BaseStream.Position}");
+                                        obj.keyframeDataList.Add(new KeyframeDataItem($"RotationRawKeys_{type}", frame, x, y, z, w, 0, 0));
                                     }
                                     break;
                                 }
@@ -1179,11 +1176,6 @@ namespace _1S2Obj
                                 break;
                         }
 
-                    }
-                    //動畫腳本測試
-                    if (is1)
-                    {
-                        Console.WriteLine(objAnimation.ToString());
                     }
                     if (f.ReadBoolean()) //4
                     {
@@ -3271,6 +3263,29 @@ namespace _1S2Obj
         public List<PropertyNode> Children { get; set; } = new List<PropertyNode>();
         public Dictionary<string, string> Attributes { get; set; }
     }
+    public class KeyframeDataItem
+    {
+        public string Type { get; set; }
+        public int Time { get; set; }
+        public float Value1 { get; set; }
+        public float Value2 { get; set; }
+        public float Value3 { get; set; }
+        public float Value4 { get; set; }
+        public float Value5 { get; set; }
+        public float Value6 { get; set; }
+
+        public KeyframeDataItem(string type, int time, float v1, float v2, float v3, float v4, float v5, float v6)
+        {
+            Type = type;
+            Time = time;
+            Value1 = v1;
+            Value2 = v2;
+            Value3 = v3;
+            Value4 = v4;
+            Value5 = v5;
+            Value6 = v6;
+        }
+    }
     public class PartObj
     {
         public string Name { get; set; }
@@ -3288,6 +3303,8 @@ namespace _1S2Obj
         public float[] Bbmin { get; set; }
         //鍵值
         public Dictionary<string, string> Properties { get; set; }
+        //關鍵幀動畫
+        public List<KeyframeDataItem> keyframeDataList = new List<KeyframeDataItem>();
 
         public PartObj()
         {
@@ -3307,6 +3324,7 @@ namespace _1S2Obj
             Bbmin = new float[3];
 
             Properties = new Dictionary<string, string>();
+            keyframeDataList = new List<KeyframeDataItem>();
         }
     }
 

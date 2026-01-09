@@ -1,4 +1,5 @@
 ﻿using Aspose.ThreeD;
+using Aspose.ThreeD.Animation;
 using Aspose.ThreeD.Entities;
 using Aspose.ThreeD.Shading;
 using Aspose.ThreeD.Utilities;
@@ -26,27 +27,18 @@ namespace _1S2Fbx
                 0, 0, 0, 1
             );
 
+            rotationMatrix.Decompose(out Vector3 translation, out Vector3 scaling, out Quaternion rotation);
             if (!true)
             {
-                node.Transform.TransformMatrix = rotationMatrix;
-                node.Transform.SetScale(partObj.Scale[0], partObj.Scale[1], partObj.Scale[2]); //這個方案scale負數會自動變正 已反餽
-                node.Transform.SetTranslation(partObj.Coord[0], partObj.Coord[1], partObj.Coord[2]);
+                node.Transform.TransformMatrix = rotationMatrix;//這個方案scale負數會自動變正 已反餽
             }
             else
             {
-                rotationMatrix.Decompose(out Vector3 translation, out Vector3 scaling, out Quaternion rotation);
-                Vector3 eulerAnglesInRadians = rotation.EulerAngles(); // Returns (pitch, yaw, roll) in radians
-                double rx_deg = eulerAnglesInRadians.X * 180.0 / Math.PI; // Convert to degrees if necessary
+                Vector3 eulerAnglesInRadians = rotation.EulerAngles();
+                double rx_deg = eulerAnglesInRadians.X * 180.0 / Math.PI;
                 double ry_deg = eulerAnglesInRadians.Y * 180.0 / Math.PI;
                 double rz_deg = eulerAnglesInRadians.Z * 180.0 / Math.PI;
-                //Console.WriteLine(partObj.Name);
-                //Console.WriteLine($"{rotation.X} / {rotation.Y} / {rotation.Z}");
-                //Console.WriteLine($"{rx_deg} / {ry_deg} / {rz_deg}");
-                //if (rx_deg == 180 && rz_deg < -170) //歐拉角計算不一定準確 要處理一下
-                //    rx_deg = 0;
-                //node.Transform.SetEulerAngles(rx_deg, ry_deg, rz_deg);
-                QuaternionToEulerZYX(rotation, out double rz_deg_custom, out double ry_deg_custom, out double rx_deg_custom); // 注意顺序: Yaw -> Z, Pitch -> Y, Roll -> X
-                node.Transform.SetEulerAngles(rx_deg_custom, ry_deg_custom, rz_deg_custom); 
+                //node.Transform.SetEulerAngles(rx_deg, ry_deg, rz_deg);//歐拉角計算不一定準確 還要處理一下
                 void QuaternionToEulerZYX(Quaternion q, out double yaw_deg, out double pitch_deg, out double roll_deg)
                 {
                     double w = q.W;
@@ -54,40 +46,126 @@ namespace _1S2Fbx
                     double y = q.Y;
                     double z = q.Z;
 
-                    // Pre-compute common terms for efficiency
                     double sinr_cosp = 2 * (w * x + y * z);
                     double cosr_cosp = 1 - 2 * (x * x + y * y);
                     roll_deg = Math.Atan2(sinr_cosp, cosr_cosp);
 
                     double sinp = 2 * (w * y - z * x);
-                    // Check for gimbal lock (pitch near ±90 degrees)
                     if (Math.Abs(sinp) >= 1)
-                    {
-                        // Use 90 degrees if out of range, avoid asin domain error
                         pitch_deg = Math.Sign(sinp) * Math.PI / 2;
-                    }
                     else
-                    {
                         pitch_deg = Math.Asin(sinp);
-                    }
 
                     double siny_cosp = 2 * (w * z + x * y);
                     double cosy_cosp = 1 - 2 * (y * y + z * z);
                     yaw_deg = Math.Atan2(siny_cosp, cosy_cosp);
 
-                    // Convert from radians to degrees
                     yaw_deg *= 180.0 / Math.PI;
                     pitch_deg *= 180.0 / Math.PI;
                     roll_deg *= 180.0 / Math.PI;
                 }
+                QuaternionToEulerZYX(rotation, out double rz_deg_custom, out double ry_deg_custom, out double rx_deg_custom);
+                node.Transform.SetEulerAngles(rx_deg_custom, ry_deg_custom, rz_deg_custom); 
+            }
 
-                var finalScaling = new Vector3(
-                    scaling.X * partObj.Scale[0],
-                    scaling.Y * partObj.Scale[1],
-                    scaling.Z * partObj.Scale[2]
-                );
-                node.Transform.SetScale(finalScaling.X, finalScaling.Y, finalScaling.Z);
-                node.Transform.SetTranslation(partObj.Coord[0], partObj.Coord[1], partObj.Coord[2]);
+            var finalScaling = new Vector3(
+                scaling.X * partObj.Scale[0],
+                scaling.Y * partObj.Scale[1],
+                scaling.Z * partObj.Scale[2]
+            );
+            node.Transform.SetScale(finalScaling.X, finalScaling.Y, finalScaling.Z);
+            node.Transform.SetTranslation(partObj.Coord[0], partObj.Coord[1], partObj.Coord[2]);
+
+            //動畫
+            if (partObj.keyframeDataList.Count > 0)
+            {
+                var PositionList = partObj.keyframeDataList.Where(item => item.Type.Contains("PRSTontrollerPosition")).ToList();
+                // --- 平移动画 ---
+                if (PositionList.Count >= 2)
+                {
+                    KeyframeSequence x = new KeyframeSequence();
+                    KeyframeSequence y = new KeyframeSequence();
+                    KeyframeSequence z = new KeyframeSequence();
+
+                    Property translationProperty = node.Transform.FindProperty("Translation");
+                    BindPoint bindPointTranslation = new BindPoint(scene, translationProperty);
+                    foreach (var item in PositionList)
+                    {
+                        float currentTime = item.Time / 1000.0f;
+                        var type = item.Type.Split('_')[1];
+                        switch (type)
+                        {
+                            case "0":
+                                x.Add(currentTime, item.Value1, Interpolation.Constant);
+                                y.Add(currentTime, item.Value2, Interpolation.Constant);
+                                z.Add(currentTime, item.Value3, Interpolation.Constant);
+                                break;
+                            case "1":
+                                x.Add(currentTime, item.Value1, Interpolation.Linear);
+                                y.Add(currentTime, item.Value2, Interpolation.Linear);
+                                z.Add(currentTime, item.Value3, Interpolation.Linear);
+                                break;
+                            case "3":
+                                x.Add(currentTime, item.Value1, Interpolation.BSpline);
+                                y.Add(currentTime, item.Value2, Interpolation.BSpline);
+                                z.Add(currentTime, item.Value3, Interpolation.BSpline);
+                                break;
+                            default:
+                                Console.WriteLine($"{partObj.Name} type? {type}");
+                                break;
+                        }
+                    }
+                    bindPointTranslation.BindKeyframeSequence("X", x);
+                    bindPointTranslation.BindKeyframeSequence("Y", y);
+                    bindPointTranslation.BindKeyframeSequence("Z", z);
+                }
+
+                var AngleAxisList = partObj.keyframeDataList.Where(item => item.Type.Contains("PRSTontrollerAngleAxis")).ToList();
+                // --- 旋轉动画 ---
+                if (AngleAxisList.Count >= 2)
+                {
+                    KeyframeSequence x = new KeyframeSequence();
+                    KeyframeSequence y = new KeyframeSequence();
+                    KeyframeSequence z = new KeyframeSequence();
+
+                    Property rotationProperty = node.Transform.FindProperty("Rotation");
+                    BindPoint bindPointRotation = new BindPoint(scene, rotationProperty);
+                    foreach (var item in AngleAxisList)
+                    {
+                        float currentTime = item.Time / 1000.0f;
+                        var type = item.Type.Split('_')[1];
+                        //Interpolation interpolation = Interpolation.Linear; // 默认值
+                        //if (!Enum.TryParse<Interpolation>(type, out interpolation))
+                        //    Console.WriteLine($"Warning: Could not parse '{type}' to Interpolation. Using default: {interpolation}");
+                        switch (type)
+                        {
+                            case "0":
+                                x.Add(currentTime, (float)(item.Value1 * (180f / Math.PI)), Interpolation.Bezier);
+                                y.Add(currentTime, (float)(item.Value2 * (180f / Math.PI)), Interpolation.Bezier);
+                                z.Add(currentTime, (float)(item.Value3 * (180f / Math.PI)), Interpolation.Bezier);
+                                break;
+                            case "1":
+                                x.Add(currentTime, (float)(item.Value1 * (180f / Math.PI)), Interpolation.Linear);
+                                y.Add(currentTime, (float)(item.Value2 * (180f / Math.PI)), Interpolation.Linear);
+                                z.Add(currentTime, (float)(item.Value3 * (180f / Math.PI)), Interpolation.Linear);
+                                break;
+                            case "4": // Cubic (对应 CubicFloatKeyframeData)
+                                      // 由于无法传递切线，使用 Bezier 是最接近 Cubic 插值的选择
+                                      // 但这不能保证与 CubicFloatKeyframe 的曲线完全相同
+                                x.Add(currentTime, (float)(item.Value1 * (180f / Math.PI)), Interpolation.Bezier);
+                                y.Add(currentTime, (float)(item.Value2 * (180f / Math.PI)), Interpolation.Bezier);
+                                z.Add(currentTime, (float)(item.Value3 * (180f / Math.PI)), Interpolation.Bezier);
+                                break;
+                            default:
+                                Console.WriteLine($"{partObj.Name} type? {type}");
+                                break;
+                        }
+                    }
+                    bindPointRotation.BindKeyframeSequence("X", x);
+                    bindPointRotation.BindKeyframeSequence("Y", y);
+                    bindPointRotation.BindKeyframeSequence("Z", z);
+                }
+
             }
 
 
@@ -393,7 +471,7 @@ namespace _1S2Fbx
             float angleRad = -90.0f * (float)(Math.PI / 180.0); // 转为弧度
             Quaternion rotX = Quaternion.FromAngleAxis(angleRad, Vector3.UnitX);
             scaledRoot.Transform.Rotation = rotX;
-            scaledRoot.SetProperty("UDP3DSMAX", "666666");
+            scaledRoot.SetProperty("UDP3DSMAX", "$.name=property\r\n$[0].name=road\r\n$[0].surface=DF1.0");
 
             //ExportPartObjToNode(scene, scene.RootNode, rootPartObj);
             ExportPartObjToNode(scene, scaledRoot, rootPartObj, filepath, false);

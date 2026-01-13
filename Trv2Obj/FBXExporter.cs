@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace _1S2Fbx
 {
@@ -121,53 +122,92 @@ namespace _1S2Fbx
                 }
 
                 var AngleAxisList = partObj.keyframeDataList.Where(item => item.Type.Contains("PRSTontrollerAngleAxis")).ToList();
-                // --- 旋轉动画 ---
+                // --- 歐拉角旋轉动画 ---
                 if (AngleAxisList.Count >= 2)
                 {
-                    KeyframeSequence x = new KeyframeSequence();
-                    KeyframeSequence y = new KeyframeSequence();
-                    KeyframeSequence z = new KeyframeSequence();
+                    Console.WriteLine($"--- Processing Rotation for Node: {node.Name} ---");
 
-                    Property rotationProperty = node.Transform.FindProperty("Rotation");
+                    KeyframeSequence xSeq = new KeyframeSequence();
+                    KeyframeSequence ySeq = new KeyframeSequence();
+                    KeyframeSequence zSeq = new KeyframeSequence();
+                    Property rotationProperty = node.Transform.FindProperty("EulerAngles");
                     BindPoint bindPointRotation = new BindPoint(scene, rotationProperty);
-                    foreach (var item in AngleAxisList)
+
+                    var xDataItems = AngleAxisList.Where(item => item.Type.StartsWith("PRSTontrollerAngleAxisX_")).OrderBy(item => item.Time).ToList();
+                    var yDataItems = AngleAxisList.Where(item => item.Type.StartsWith("PRSTontrollerAngleAxisY_")).OrderBy(item => item.Time).ToList();
+                    var zDataItems = AngleAxisList.Where(item => item.Type.StartsWith("PRSTontrollerAngleAxisZ_")).OrderBy(item => item.Time).ToList();
+
+                    foreach (var item in xDataItems)
                     {
-                        float currentTime = item.Time / 1000.0f;
+                        float timeInSec = item.Time / 1000.0f;
+                        float xDegrees = (float)(item.Value1 * (180.0 / Math.PI));
+                        xSeq.Add(timeInSec, xDegrees, Interpolation.Constant);
+                        Console.WriteLine($"X Axis - Time: {timeInSec}s, Value: {xDegrees:F2}°");
                         var type = item.Type.Split('_')[1];
-                        //Interpolation interpolation = Interpolation.Linear; // 默认值
-                        //if (!Enum.TryParse<Interpolation>(type, out interpolation))
-                        //    Console.WriteLine($"Warning: Could not parse '{type}' to Interpolation. Using default: {interpolation}");
                         switch (type)
                         {
                             case "0":
-                                x.Add(currentTime, (float)(item.Value1 * (180f / Math.PI)), Interpolation.Bezier);
-                                y.Add(currentTime, (float)(item.Value2 * (180f / Math.PI)), Interpolation.Bezier);
-                                z.Add(currentTime, (float)(item.Value3 * (180f / Math.PI)), Interpolation.Bezier);
+                                //xSeq.Add(timeInSec, xDegrees, Interpolation.Constant);
                                 break;
                             case "1":
-                                x.Add(currentTime, (float)(item.Value1 * (180f / Math.PI)), Interpolation.Linear);
-                                y.Add(currentTime, (float)(item.Value2 * (180f / Math.PI)), Interpolation.Linear);
-                                z.Add(currentTime, (float)(item.Value3 * (180f / Math.PI)), Interpolation.Linear);
                                 break;
-                            case "4": // Cubic (对应 CubicFloatKeyframeData)
-                                      // 由于无法传递切线，使用 Bezier 是最接近 Cubic 插值的选择
-                                      // 但这不能保证与 CubicFloatKeyframe 的曲线完全相同
-                                x.Add(currentTime, (float)(item.Value1 * (180f / Math.PI)), Interpolation.Bezier);
-                                y.Add(currentTime, (float)(item.Value2 * (180f / Math.PI)), Interpolation.Bezier);
-                                z.Add(currentTime, (float)(item.Value3 * (180f / Math.PI)), Interpolation.Bezier);
+                            case "4":
                                 break;
                             default:
-                                Console.WriteLine($"{partObj.Name} type? {type}");
                                 break;
                         }
                     }
-                    bindPointRotation.BindKeyframeSequence("X", x);
-                    bindPointRotation.BindKeyframeSequence("Y", y);
-                    bindPointRotation.BindKeyframeSequence("Z", z);
+                    foreach (var item in yDataItems)
+                    {
+                        float timeInSec = item.Time / 1000.0f;
+                        float yDegrees = (float)(item.Value1 * (180.0 / Math.PI));
+                        ySeq.Add(timeInSec, yDegrees, Interpolation.Constant);
+                        Console.WriteLine($"Y Axis - Time: {timeInSec}s, Value: {yDegrees:F2}°");
+                    }
+                    foreach (var item in zDataItems)
+                    {
+                        float timeInSec = item.Time / 1000.0f;
+                        float zDegrees = (float)(item.Value1 * (180.0 / Math.PI));
+                        zSeq.Add(timeInSec, zDegrees, Interpolation.Constant);
+                        Console.WriteLine($"Z Axis - Time: {timeInSec}s, Value: {zDegrees:F2}°");
+                    }
+
+                    bindPointRotation.BindKeyframeSequence("X", xSeq);
+                    bindPointRotation.BindKeyframeSequence("Y", ySeq);
+                    bindPointRotation.BindKeyframeSequence("Z", zSeq);
+
+                    Console.WriteLine($"--- End of Processing for Node: {node.Name} ---");
                 }
 
-                var ScaleList = partObj.keyframeDataList.Where(item => item.Type.Contains("PRSTontrollerScale")).ToList();
-                // --- 平移动画 ---
+
+                var AngleQuaternion = partObj.keyframeDataList.Where(item => item.Type.Contains("PRSTontrollerAngleQuaternion")).ToList();
+                // ---四元數旋轉动画 ---
+                if (AngleQuaternion.Count >= 2)
+                {
+                    var xSeq = new KeyframeSequence();
+                    var ySeq = new KeyframeSequence();
+                    var zSeq = new KeyframeSequence();
+                    var rotationProperty = node.Transform.FindProperty("Rotation");
+                    var bindPointRotation = new BindPoint(scene, rotationProperty);
+                    foreach (var item in AngleQuaternion)
+                    {
+                        float currentTime = item.Time / 1000.0f;
+                        //var type = item.Type.Split('_')[1];
+                        //#mo_Dummy021 4.933 0.8320421 -0.008255602 0.00550303 -0.5546238 0 0
+                        Console.WriteLine($"{node.Name} {currentTime} {item.Value1} {item.Value2} {item.Value3} {item.Value4} {item.Value5} {item.Value6}");
+                        var (roll, pitch, yaw) = QuaternionToEulerConverter.ConvertFromFloat_YXZ(item.Value1, item.Value2, item.Value3, item.Value4);
+
+                        xSeq.Add(currentTime, roll, Interpolation.Linear); // roll (欧拉角X分量) 绑定到 "X" 通道
+                        ySeq.Add(currentTime, pitch, Interpolation.Linear); // pitch (欧拉角Y分量) 绑定到 "Y" 通道
+                        zSeq.Add(currentTime, yaw, Interpolation.Linear); // yaw (欧拉角Z分量) 绑定到 "Z" 通道
+                    }
+                    bindPointRotation.BindKeyframeSequence("X", xSeq);
+                    bindPointRotation.BindKeyframeSequence("Y", ySeq);
+                    bindPointRotation.BindKeyframeSequence("Z", zSeq);
+                }
+
+                    var ScaleList = partObj.keyframeDataList.Where(item => item.Type.Contains("PRSTontrollerScale")).ToList();
+                // --- 縮放动画 ---
                 if (ScaleList.Count >= 2)
                 {
                     KeyframeSequence x = new KeyframeSequence();
@@ -482,6 +522,7 @@ namespace _1S2Fbx
         }
         public static void ExportToFbx(_1S2Obj.PartObj rootPartObj, string outputFile, string filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cotton1\model.1s")
         {
+            //testfbx();
             SavePath = Path.GetDirectoryName(outputFile);
             Scene scene = new Scene();
             Node scaledRoot = scene.RootNode.CreateChildNode("FbxByLuoHui");
@@ -493,13 +534,129 @@ namespace _1S2Fbx
 
             //ExportPartObjToNode(scene, scene.RootNode, rootPartObj);
             ExportPartObjToNode(scene, scaledRoot, rootPartObj, filepath, false);
-            scene.Save(outputFile, FileFormat.FBX7700Binary);
-            //scene.Save(outputFile, FileFormat.FBX7700ASCII);
+            //scene.Save(outputFile, FileFormat.FBX7700Binary);
+            scene.Save(outputFile, FileFormat.FBX7700ASCII);
 
             foreach (var texName in FileNotFoundList)
                 Console.WriteLine($"[警告] 貼圖 {texName} 不存在");
 
             Console.WriteLine("FBX export success: " + outputFile);
+        }
+
+        private static void testfbx()
+        {
+            Scene scene = new Scene();
+            Node cube1 = scene.RootNode.CreateChildNode("cube1", new Box());
+            Property Rotation = cube1.Transform.FindProperty("EulerAngles");
+            BindPoint bindPoint = new BindPoint(scene, Rotation);
+            bindPoint.BindKeyframeSequence("X", new KeyframeSequence()
+            {
+                { 0, 0.0f, Interpolation.Linear }, // 使用 Linear 替换 BSpline
+                { 0.333, 360.0f, Interpolation.Linear }
+            });
+            scene.Save(@"C:\Users\Administrator\Desktop\1\testfbx.fbx", FileFormat.FBX7700ASCII);
+            Console.ReadLine();
+        }
+    }
+    public class QuaternionToEulerConverter
+    {
+        // 手动实现 CopySign 逻辑
+        private static double CopySign(double value, double sign)
+        {
+            double magnitude = Math.Abs(value);
+            double signMultiplier = Math.Sign(sign);
+            return magnitude * signMultiplier;
+        }
+
+        public static (float roll, float pitch, float yaw) ConvertFromFloat_ZYX(float qw, float qx, float qy, float qz)
+        {
+            double qw_d = qw, qx_d = qx, qy_d = qy, qz_d = qz;
+
+            // 确保四元数是单位四元数（可选，但推荐）
+            // double norm = Math.Sqrt(qw_d * qw_d + qx_d * qx_d + qy_d * qy_d + qz_d * qz_d);
+            // if (Math.Abs(norm - 1.0) > 1e-6) { /* 归一化逻辑 */ }
+
+            double sinr_cosp = 2 * (qw_d * qx_d + qy_d * qz_d);
+            double cosr_cosp = 1 - 2 * (qx_d * qx_d + qy_d * qy_d);
+            double roll = Math.Atan2(sinr_cosp, cosr_cosp);
+
+            double sinp = 2 * (qw_d * qy_d - qz_d * qx_d);
+            double pitch;
+            if (Math.Abs(sinp) >= 1)
+            {
+                // 处理俯仰角为 ±90 度的奇点情况
+                // 使用手动实现的 CopySign
+                pitch = CopySign(Math.PI / 2, sinp);
+            }
+            else
+            {
+                pitch = Math.Asin(sinp);
+            }
+
+            double siny_cosp = 2 * (qw_d * qz_d + qx_d * qy_d);
+            double cosy_cosp = 1 - 2 * (qy_d * qy_d + qz_d * qz_d);
+            double yaw = Math.Atan2(siny_cosp, cosy_cosp);
+            return ((float)roll, (float)pitch, (float)yaw);
+        }
+        public static (float yaw, float pitch, float roll) ConvertFromFloat_YXZ(float qw, float qx, float qy, float qz)
+        {
+            double qw_d = qw, qx_d = qx, qy_d = qy, qz_d = qz;
+
+            // 计算中间值
+            double m11 = qw_d * qw_d + qx_d * qx_d - qy_d * qy_d - qz_d * qz_d;
+            double m21 = 2 * (qw_d * qy_d + qx_d * qz_d);
+            double m31 = 2 * (qx_d * qy_d - qw_d * qz_d);
+            double m32 = 2 * (qw_d * qx_d + qy_d * qz_d);
+            double m33 = qw_d * qw_d - qx_d * qx_d - qy_d * qy_d + qz_d * qz_d;
+
+            // YXZ 顺序公式
+            double yaw = Math.Atan2(-m21, m11); // Yaw (heading) around Y axis
+            double pitch;
+            double abs_sin_pitch = Math.Abs(m31);
+            if (abs_sin_pitch >= 1.0)
+            {
+                // 处理俯仰角为 ±90 度的奇点情况 (Gimbal Lock)
+                pitch = CopySign(Math.PI / 2, m31); // 使用手动实现的 CopySign
+            }
+            else
+            {
+                pitch = Math.Asin(m31); // Pitch (attitude) around X axis
+            }
+            double roll = Math.Atan2(-m32, m33); // Roll (bank) around Z axis
+
+            // 转换为 float 返回 (注意这里的顺序是 yaw, pitch, roll 对应 YXZ)
+            return ((float)yaw, (float)pitch, (float)roll);
+        }
+        public static (float roll, float pitch, float yaw) ConvertFromFloat_XYZ(float qw, float qx, float qy, float qz)
+        {
+            double qw_d = qw, qx_d = qx, qy_d = qy, qz_d = qz;
+
+            // 计算中间值
+            // 这些中间值是通过展开旋转矩阵 R = Rz*Ry*Rx (XYZ intrinsic) 或 Rx*Ry*Rz (XYZ extrinsic) 得到的
+            // 但通常直接使用标准导出的公式
+            double m11 = qw_d * qw_d + qx_d * qx_d - qy_d * qy_d - qz_d * qz_d;
+            double m21 = 2 * (qw_d * qy_d + qx_d * qz_d);
+            double m31 = 2 * (qx_d * qy_d - qw_d * qz_d);
+            double m32 = 2 * (qw_d * qx_d + qy_d * qz_d);
+            double m33 = qw_d * qw_d - qx_d * qx_d - qy_d * qy_d + qz_d * qz_d;
+
+            // XYZ 顺序公式
+            double roll = Math.Atan2(2 * (qw_d * qx_d - qy_d * qz_d), m11); // Roll around X axis
+            double pitch;
+            double abs_sin_pitch = Math.Abs(m21);
+            if (abs_sin_pitch >= 1.0)
+            {
+                // 处理俯仰角为 ±90 度的奇点情况 (Gimbal Lock)
+                pitch = CopySign(Math.PI / 2, m21); // 使用手动实现的 CopySign
+            }
+            else
+            {
+                pitch = Math.Asin(m21); // Pitch around Y axis
+            }
+            double yaw = Math.Atan2(2 * (qw_d * qz_d - qx_d * qy_d), m33); // Yaw around Z axis
+
+            // 转换为 float 返回 (注意这里的顺序是 roll, pitch, yaw 对应 XYZ)
+            return ((float)roll, (float)pitch, (float)yaw);
         }
     }
 }

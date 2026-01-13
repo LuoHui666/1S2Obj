@@ -21,7 +21,7 @@ namespace Obj21S
             Console.OutputEncoding = Encoding.UTF8;
 
             string objFile = @"C:\Users\Administrator\Desktop\test.obj";
-            objFile = @"C:\Users\Administrator\Desktop\1121\矿山.obj";
+            objFile = @"C:\Users\Administrator\Desktop\王者峡谷\map2.obj";
             //objFile = @"C:\Users\Administrator\Desktop\122\8.obj";
             //objFile = @"C:\Users\Administrator\Desktop\ae86.obj";
             string outputPath = @"C:\Users\Administrator\Desktop\1\test.1s";

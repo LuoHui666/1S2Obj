@@ -7,7 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text.RegularExpressions;
+using System.Text;
 
 namespace _1S2Fbx
 {
@@ -15,9 +15,23 @@ namespace _1S2Fbx
     {
         public static string SavePath = @"C:\Users\Administrator\Desktop\1\";
         public static List<string> FileNotFoundList = new List<string>();
+        public static void ExportToFbx(_1S2Obj.PartObj rootPartObj, string outputFile, string filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cotton1\model.1s")
+        {
+            //testfbx();
+            SavePath = Path.GetDirectoryName(outputFile);
+            Scene scene = new Scene();
+            ExportPartObjToNode(scene, scene.RootNode, rootPartObj, filepath, false);
+            scene.Save(outputFile, FileFormat.FBX7700Binary);
+            //scene.Save(outputFile, FileFormat.FBX7700ASCII);
+
+            foreach (var texName in FileNotFoundList)
+                Console.WriteLine($"[警告] 貼圖 {texName} 不存在");
+
+            Console.WriteLine("FBX export success: " + outputFile);
+        }
+
         static void ExportPartObjToNode(Scene scene, Node parentNode, _1S2Obj.PartObj partObj, string filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cotton1\model.1s", bool EmbedMaterial = false)
         {
-
             Node node = parentNode.CreateChildNode(partObj.Name);
 
             Matrix4 rotationMatrix = new Matrix4
@@ -77,6 +91,99 @@ namespace _1S2Fbx
             node.Transform.SetScale(finalScaling.X, finalScaling.Y, finalScaling.Z);
             node.Transform.SetTranslation(partObj.Coord[0], partObj.Coord[1], partObj.Coord[2]);
 
+            //設定Property
+            string propertyValue = partObj.Properties.Values.FirstOrDefault(
+                v =>
+                !string.IsNullOrEmpty(v) &&
+                v.Contains("property")
+            );
+            if (propertyValue != null)
+            {
+                //node.SetProperty("UDP3DSMAX", "$.name=property\r\n$[0].name=road\r\n$[0].surface=DF1.0");
+                string udp = ConvertPropertyDslToUdp3dsmax(propertyValue);
+                if (!string.IsNullOrEmpty(udp))
+                {
+                    node.SetProperty("UDP3DSMAX", udp);
+                }
+            }
+            string ConvertPropertyDslToUdp3dsmax(string text)
+            {
+                if (string.IsNullOrWhiteSpace(text))
+                    return null;
+
+                var lines = text
+                    .Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries);
+
+                var sb = new StringBuilder();
+
+                int currentIndex = -1;
+                bool rootWritten = false;
+
+                foreach (var raw in lines)
+                {
+                    var line = raw.Trim();
+
+                    // ---------- 根节点 ----------
+                    if (line.StartsWith("- property"))
+                    {
+                        sb.AppendLine("$.name=property");
+                        rootWritten = true;
+                        continue;
+                    }
+
+                    // ---------- 子对象 ----------
+                    if (line.StartsWith("-"))
+                    {
+                        currentIndex++;
+
+                        string name = ExtractBetween(line, "-", ":").Trim();
+                        sb.AppendLine($"$[{currentIndex}].name={name}");
+                        continue;
+                    }
+
+                    // ---------- 属性 ----------
+                    if (line.StartsWith("[") && currentIndex >= 0)
+                    {
+                        var (key, value) = ParseBracket(line);
+                        if (key != null)
+                        {
+                            sb.AppendLine($"$[{currentIndex}].{key}={value}");
+                        }
+                    }
+                }
+
+                return sb.ToString().TrimEnd();
+            }
+            string ExtractBetween(string text, string left, string right)
+            {
+                int l = text.IndexOf(left);
+                int r = text.IndexOf(right, l + left.Length);
+                if (l < 0 || r < 0) return null;
+                return text.Substring(l + left.Length, r - l - left.Length);
+            }
+
+            (string key, string value) ParseBracket(string line)
+            {
+                int eq = line.IndexOf('=');
+                if (eq < 0) return (null, null);
+
+                string key = line.Substring(1, eq - 1).Trim();
+                string value = line.Substring(eq + 1).Trim().Trim('"', ']');
+
+                return (key, value);
+            }
+
+
+
+            //根對象處理
+            if (partObj.Name == "ObjByLuoHui")
+            {
+                node.Transform.SetScale(finalScaling.X * 0.01f, finalScaling.Y * 0.01f, finalScaling.Z * 0.01f); // 整体缩放
+                float angleRad = -90.0f * (float)(Math.PI / 180.0); // 转为弧度
+                Quaternion rotX = Quaternion.FromAngleAxis(angleRad, Vector3.UnitX);
+                node.Transform.Rotation = rotX;
+            }
+
             //動畫
             if (partObj.keyframeDataList.Count > 0)
             {
@@ -125,8 +232,6 @@ namespace _1S2Fbx
                 // --- 歐拉角旋轉动画 ---
                 if (AngleAxisList.Count >= 2)
                 {
-                    Console.WriteLine($"--- Processing Rotation for Node: {node.Name} ---");
-
                     KeyframeSequence xSeq = new KeyframeSequence();
                     KeyframeSequence ySeq = new KeyframeSequence();
                     KeyframeSequence zSeq = new KeyframeSequence();
@@ -141,8 +246,8 @@ namespace _1S2Fbx
                     {
                         float timeInSec = item.Time / 1000.0f;
                         float xDegrees = (float)(item.Value1 * (180.0 / Math.PI));
-                        xSeq.Add(timeInSec, xDegrees, Interpolation.Constant);
-                        Console.WriteLine($"X Axis - Time: {timeInSec}s, Value: {xDegrees:F2}°");
+                        xSeq.Add(timeInSec, xDegrees, Interpolation.Linear);
+                        //Console.WriteLine($"X Axis - Time: {timeInSec}s, Value: {xDegrees:F2}°");
                         var type = item.Type.Split('_')[1];
                         switch (type)
                         {
@@ -161,52 +266,62 @@ namespace _1S2Fbx
                     {
                         float timeInSec = item.Time / 1000.0f;
                         float yDegrees = (float)(item.Value1 * (180.0 / Math.PI));
-                        ySeq.Add(timeInSec, yDegrees, Interpolation.Constant);
-                        Console.WriteLine($"Y Axis - Time: {timeInSec}s, Value: {yDegrees:F2}°");
+                        ySeq.Add(timeInSec, yDegrees, Interpolation.Linear);
+                        //Console.WriteLine($"Y Axis - Time: {timeInSec}s, Value: {yDegrees:F2}°");
                     }
                     foreach (var item in zDataItems)
                     {
                         float timeInSec = item.Time / 1000.0f;
                         float zDegrees = (float)(item.Value1 * (180.0 / Math.PI));
-                        zSeq.Add(timeInSec, zDegrees, Interpolation.Constant);
-                        Console.WriteLine($"Z Axis - Time: {timeInSec}s, Value: {zDegrees:F2}°");
+                        zSeq.Add(timeInSec, zDegrees, Interpolation.Linear);
+                        //Console.WriteLine($"Z Axis - Time: {timeInSec}s, Value: {zDegrees:F2}°");
                     }
 
                     bindPointRotation.BindKeyframeSequence("X", xSeq);
                     bindPointRotation.BindKeyframeSequence("Y", ySeq);
                     bindPointRotation.BindKeyframeSequence("Z", zSeq);
-
-                    Console.WriteLine($"--- End of Processing for Node: {node.Name} ---");
                 }
-
 
                 var AngleQuaternion = partObj.keyframeDataList.Where(item => item.Type.Contains("PRSTontrollerAngleQuaternion")).ToList();
                 // ---四元數旋轉动画 ---
                 if (AngleQuaternion.Count >= 2)
                 {
-                    var xSeq = new KeyframeSequence();
-                    var ySeq = new KeyframeSequence();
-                    var zSeq = new KeyframeSequence();
-                    var rotationProperty = node.Transform.FindProperty("Rotation");
-                    var bindPointRotation = new BindPoint(scene, rotationProperty);
+                    var rxSeq = new KeyframeSequence();
+                    var rySeq = new KeyframeSequence();
+                    var rzSeq = new KeyframeSequence();
+
+                    var rProp = node.Transform.FindProperty("EulerAngles");
+                    var bindR = new BindPoint(scene, rProp);
+
                     foreach (var item in AngleQuaternion)
                     {
                         float currentTime = item.Time / 1000.0f;
-                        //var type = item.Type.Split('_')[1];
                         //#mo_Dummy021 4.933 0.8320421 -0.008255602 0.00550303 -0.5546238 0 0
-                        Console.WriteLine($"{node.Name} {currentTime} {item.Value1} {item.Value2} {item.Value3} {item.Value4} {item.Value5} {item.Value6}");
-                        var (roll, pitch, yaw) = QuaternionToEulerConverter.ConvertFromFloat_YXZ(item.Value1, item.Value2, item.Value3, item.Value4);
+                        Quaternion rot = new Quaternion
+                        {
+                            X = item.Value2,
+                            Y = item.Value3,
+                            Z = item.Value4,
+                            W = item.Value1
+                        }.Normalize();
 
-                        xSeq.Add(currentTime, roll, Interpolation.Linear); // roll (欧拉角X分量) 绑定到 "X" 通道
-                        ySeq.Add(currentTime, pitch, Interpolation.Linear); // pitch (欧拉角Y分量) 绑定到 "Y" 通道
-                        zSeq.Add(currentTime, yaw, Interpolation.Linear); // yaw (欧拉角Z分量) 绑定到 "Z" 通道
+                        Matrix4 m = Matrix4.Rotate(rot);
+
+                        // 3) 分解矩阵
+                        if (!m.Decompose(out Vector3 t, out Vector3 s, out Quaternion r))
+                            continue;
+
+                        Vector3 euler = r.EulerAngles(); // X=Pitch, Y=Yaw, Z=Roll（弧度）
+                        rxSeq.Add(currentTime, (float)euler.X * 180f / (float)Math.PI, Interpolation.Linear);
+                        rySeq.Add(currentTime, (float)euler.Y * 180f / (float)Math.PI, Interpolation.Linear);
+                        rzSeq.Add(currentTime, (float)euler.Z * 180f / (float)Math.PI, Interpolation.Linear);
                     }
-                    bindPointRotation.BindKeyframeSequence("X", xSeq);
-                    bindPointRotation.BindKeyframeSequence("Y", ySeq);
-                    bindPointRotation.BindKeyframeSequence("Z", zSeq);
+                    bindR.BindKeyframeSequence("X", rxSeq);
+                    bindR.BindKeyframeSequence("Y", rySeq);
+                    bindR.BindKeyframeSequence("Z", rzSeq);
                 }
 
-                    var ScaleList = partObj.keyframeDataList.Where(item => item.Type.Contains("PRSTontrollerScale")).ToList();
+                var ScaleList = partObj.keyframeDataList.Where(item => item.Type.Contains("PRSTontrollerScale")).ToList();
                 // --- 縮放动画 ---
                 if (ScaleList.Count >= 2)
                 {
@@ -520,29 +635,6 @@ namespace _1S2Fbx
                 ExportPartObjToNode(scene, node, child, filepath, EmbedMaterial);
             }
         }
-        public static void ExportToFbx(_1S2Obj.PartObj rootPartObj, string outputFile, string filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cotton1\model.1s")
-        {
-            //testfbx();
-            SavePath = Path.GetDirectoryName(outputFile);
-            Scene scene = new Scene();
-            Node scaledRoot = scene.RootNode.CreateChildNode("FbxByLuoHui");
-            scaledRoot.Transform.SetScale(0.01f, 0.01f, 0.01f); // 整体缩放
-            float angleRad = -90.0f * (float)(Math.PI / 180.0); // 转为弧度
-            Quaternion rotX = Quaternion.FromAngleAxis(angleRad, Vector3.UnitX);
-            scaledRoot.Transform.Rotation = rotX;
-            scaledRoot.SetProperty("UDP3DSMAX", "$.name=property\r\n$[0].name=road\r\n$[0].surface=DF1.0");
-
-            //ExportPartObjToNode(scene, scene.RootNode, rootPartObj);
-            ExportPartObjToNode(scene, scaledRoot, rootPartObj, filepath, false);
-            //scene.Save(outputFile, FileFormat.FBX7700Binary);
-            scene.Save(outputFile, FileFormat.FBX7700ASCII);
-
-            foreach (var texName in FileNotFoundList)
-                Console.WriteLine($"[警告] 貼圖 {texName} 不存在");
-
-            Console.WriteLine("FBX export success: " + outputFile);
-        }
-
         private static void testfbx()
         {
             Scene scene = new Scene();
@@ -598,7 +690,7 @@ namespace _1S2Fbx
             double yaw = Math.Atan2(siny_cosp, cosy_cosp);
             return ((float)roll, (float)pitch, (float)yaw);
         }
-        public static (float yaw, float pitch, float roll) ConvertFromFloat_YXZ(float qw, float qx, float qy, float qz)
+        public static (float yaw, float pitch, float roll) ConvertFromFloat_YXZ2(float qw, float qx, float qy, float qz)
         {
             double qw_d = qw, qx_d = qx, qy_d = qy, qz_d = qz;
 
@@ -626,6 +718,42 @@ namespace _1S2Fbx
 
             // 转换为 float 返回 (注意这里的顺序是 yaw, pitch, roll 对应 YXZ)
             return ((float)yaw, (float)pitch, (float)roll);
+        }
+
+        /// <summary>
+        /// Quaternion (x,y,z,w) → Euler YXZ（度）
+        /// Y = Yaw
+        /// X = Pitch
+        /// Z = Roll
+        /// </summary>
+        public static (float yaw, float pitch, float roll) ConvertFromFloat_YXZ(float x, float y, float z, float w, float time, string name)
+        {
+            // ---- Yaw (Y) ----
+            double siny = 2.0 * (w * y + x * z);
+            double cosy = 1.0 - 2.0 * (y * y + z * z);
+            double yaw = Math.Atan2(siny, cosy);
+
+            // ---- Pitch (X) ----
+            double sinp = 2.0 * (w * x - y * z);
+            sinp = Math.Max(-1.0, Math.Min(1.0, sinp)); // clamp
+            double pitch = Math.Abs(sinp) >= 1.0
+            ? (sinp >= 0 ? Math.PI / 2.0 : -Math.PI / 2.0)
+            : Math.Asin(sinp);
+
+            // ---- Roll (Z) ----
+            double sinr = 2.0 * (w * z + x * y);
+            double cosr = 1.0 - 2.0 * (x * x + z * z);
+            double roll = Math.Atan2(sinr, cosr);
+
+            const double Rad2Deg = 180.0 / Math.PI;
+
+            float yawDeg = (float)(yaw * Rad2Deg);
+            float pitchDeg = (float)(pitch * Rad2Deg);
+            float rollDeg = (float)(roll * Rad2Deg);
+
+            Console.WriteLine($"Quaternion -> Euler(YXZ): {name} Time={time:F3} Yaw(Y)={yawDeg:F6}, Pitch(X)={pitchDeg:F6}, Roll(Z)={rollDeg:F6}");
+
+            return (yawDeg, pitchDeg, rollDeg);
         }
         public static (float roll, float pitch, float yaw) ConvertFromFloat_XYZ(float qw, float qx, float qy, float qz)
         {
@@ -657,6 +785,79 @@ namespace _1S2Fbx
 
             // 转换为 float 返回 (注意这里的顺序是 roll, pitch, yaw 对应 XYZ)
             return ((float)roll, (float)pitch, (float)yaw);
+        }
+    }
+
+    struct EulerState
+    {
+        public float X; // Pitch
+        public float Y; // Yaw
+        public float Z; // Roll
+
+        public EulerState(float x, float y, float z)
+        {
+            X = x; Y = y; Z = z;
+        }
+        static float UnwrapAngle(float prev, float cur)
+        {
+            float delta = cur - prev;
+            if (delta > 180f) cur -= 360f;
+            if (delta < -180f) cur += 360f;
+            return cur;
+        }
+
+        static EulerState UnwrapEuler(EulerState prev, EulerState cur)
+        {
+            return new EulerState(
+                UnwrapAngle(prev.X, cur.X),
+                UnwrapAngle(prev.Y, cur.Y),
+                UnwrapAngle(prev.Z, cur.Z)
+            );
+        }
+        static float SmoothAngle(float prev, float cur, float alpha)
+        {
+            float delta = cur - prev;
+            if (delta > 180f) delta -= 360f;
+            if (delta < -180f) delta += 360f;
+            return prev + delta * alpha;
+        }
+
+        static EulerState SmoothEuler(EulerState prev, EulerState cur, float alpha)
+        {
+            return new EulerState(
+                SmoothAngle(prev.X, cur.X, alpha),
+                SmoothAngle(prev.Y, cur.Y, alpha),
+                SmoothAngle(prev.Z, cur.Z, alpha)
+            );
+        }
+        static EulerState FixGimbalYXZ(EulerState e)
+        {
+            const float limit = 89.0f;
+
+            if (e.X > limit)
+            {
+                e.X = 180f - e.X;
+                e.Y += 180f;
+                e.Z += 180f;
+            }
+            else if (e.X < -limit)
+            {
+                e.X = -180f - e.X;
+                e.Y += 180f;
+                e.Z += 180f;
+            }
+
+            return e;
+        }
+        public static EulerState StabilizeEulerYXZ(
+        EulerState prev,
+        EulerState raw,
+        float smoothAlpha = 0.25f)
+        {
+            var e = UnwrapEuler(prev, raw);
+            e = FixGimbalYXZ(e);
+            e = SmoothEuler(prev, e, smoothAlpha);
+            return e;
         }
     }
 }

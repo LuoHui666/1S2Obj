@@ -1,4 +1,5 @@
-﻿using Aspose.ThreeD.Entities;
+﻿using Aspose.ThreeD;
+using Aspose.ThreeD.Entities;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -45,7 +46,8 @@ namespace _1S2Obj
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_R022\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_R04\track.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\xyy_r02\track.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\ice_D01\track.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\ice_R07\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\fengshen_P01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
@@ -70,7 +72,7 @@ namespace _1S2Obj
             _1S2Fbx.FbxExporter.ExportToFbx(partObj, @"C:\Users\Administrator\Desktop\1\test.fbx", filepath);
             Console.ReadLine();
             //打印樹
-            if (!true)
+            if (true)
             {
                 Console.WriteLine($"--------PrintTree--------");
                 ObjPrinter.PrintObjTree(partObj.Child);
@@ -474,6 +476,7 @@ namespace _1S2Obj
                         id = f.ReadInt16();
                         var PropertyList = ParseProperty(f);
                         Console.WriteLine("TrackObject: \r\n" + PrintPropertyTree(PropertyList));
+                        Mainobj.Properties.Add("TrackObject", PrintPropertyTree(PropertyList));
                     }
                 }
             }
@@ -484,7 +487,6 @@ namespace _1S2Obj
                 Mainobj.Properties.Add("ID", id.ToString());
                 Mainobj.Name = "ToItemCube_" + Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //ic57
                 Console.WriteLine($"ToItemCube: \"{Mainobj.Name}\" id: {id} Pos: {f.BaseStream.Position}");
-                var obj = new PartObj();
 
                 if (f.ReadBoolean())
                 {
@@ -499,24 +501,23 @@ namespace _1S2Obj
                         id = f.ReadInt16();
                         var node = ParseProperty(f);
                         Console.WriteLine("ToItemCube: \r\n" + PrintPropertyTree(node));
-                        obj.Properties.Add("ToItemCube", PrintPropertyTree(node));
+                        Mainobj.Properties.Add("ToItemCube", PrintPropertyTree(node));
                     }
                 }
 
-                obj.Name = Mainobj.Name;
                 Vector3 scaleX = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
                 Vector3 scaleY = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
                 Vector3 scaleZ = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
-                obj.ScaleBase = new Vector3[] { scaleX, scaleY, scaleZ };
-                obj.Coord = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
-                obj.Scale = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+                Mainobj.ScaleBase = new Vector3[] { scaleX, scaleY, scaleZ };
+                Mainobj.Coord = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+                Mainobj.Scale = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
                 int ItemIndex = f.ReadInt32();
-                obj.Properties.Add("ItemIndex", ItemIndex.ToString());
+                Mainobj.Properties.Add("ItemIndex", ItemIndex.ToString());
 
                 //objs.Add(obj);
-                Console.WriteLine($"ToItemCube: {obj.Name} ItemIndex: {ItemIndex}");
-                Console.WriteLine($"Coordinates: X={obj.Coord[0]}, Y={obj.Coord[1]}, Z={obj.Coord[2]}");
-                Console.WriteLine($"Scales: X={obj.Scale[0]}, Y={obj.Scale[1]}, Z={obj.Scale[2]}");
+                Console.WriteLine($"ToItemCube: {Mainobj.Name} ItemIndex: {ItemIndex}");
+                Console.WriteLine($"Coordinates: X={Mainobj.Coord[0]}, Y={Mainobj.Coord[1]}, Z={Mainobj.Coord[2]}");
+                Console.WriteLine($"Scales: X={Mainobj.Scale[0]}, Y={Mainobj.Scale[1]}, Z={Mainobj.Scale[2]}");
                 Console.WriteLine();
             }
             //AA 47 E0 05 61 2E ToMovableObject
@@ -526,7 +527,6 @@ namespace _1S2Obj
                 Mainobj.Properties.Add("ID", id.ToString());
                 Mainobj.Name = "ToMovableObject_" + Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //mo_enemy11
                 Console.WriteLine($"ToMovableObject: \"{Mainobj.Name}\" id: {id} Pos: {f.BaseStream.Position}");
-                var obj = new PartObj();
 
                 if (f.ReadBoolean())
                 {
@@ -542,22 +542,21 @@ namespace _1S2Obj
                         id = f.ReadInt16();
                         var node = ParseProperty(f);
                         Console.WriteLine("ToMovableObject: \r\n" + PrintPropertyTree(node));
-                        obj.Properties.Add("ToMovableObject", PrintPropertyTree(node));
+                        Mainobj.Properties.Add("ToMovableObject", PrintPropertyTree(node));
                     }
                 }
 
-                obj.Name = Mainobj.Name;
                 Vector3 scaleX = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
                 Vector3 scaleY = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
                 Vector3 scaleZ = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
-                obj.ScaleBase = new Vector3[] { scaleX, scaleY, scaleZ };
-                obj.Coord = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
-                obj.Scale = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+                Mainobj.ScaleBase = new Vector3[] { scaleX, scaleY, scaleZ };
+                Mainobj.Coord = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+                Mainobj.Scale = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
 
                 //objs.Add(obj);
-                Console.WriteLine($"ToMovableObject: {obj.Name}");
-                Console.WriteLine($"Coordinates: X={obj.Coord[0]}, Y={obj.Coord[1]}, Z={obj.Coord[2]}");
-                Console.WriteLine($"Scales: X={obj.Scale[0]}, Y={obj.Scale[1]}, Z={obj.Scale[2]}");
+                Console.WriteLine($"ToMovableObject: {Mainobj.Name}");
+                Console.WriteLine($"Coordinates: X={Mainobj.Coord[0]}, Y={Mainobj.Coord[1]}, Z={Mainobj.Coord[2]}");
+                Console.WriteLine($"Scales: X={Mainobj.Scale[0]}, Y={Mainobj.Scale[1]}, Z={Mainobj.Scale[2]}");
                 Console.WriteLine();
 
             }
@@ -581,7 +580,7 @@ namespace _1S2Obj
                     {
                         id = f.ReadInt16();
                         var node = ParseProperty(f);
-                        Console.WriteLine(PrintPropertyTree(node));
+                        Console.WriteLine("ToBlackPlane: \r\n" + PrintPropertyTree(node));
                         Mainobj.Properties.Add("ToBlackPlane", PrintPropertyTree(node));
                     }
                 }
@@ -1092,10 +1091,11 @@ namespace _1S2Obj
                         int type = f.ReadInt32();
                         switch (type)
                         {
-                            case 4: //旋轉動畫關鍵幀
+                            case 4: //旋轉動畫關鍵幀 歐拉角
                                 {
                                     f.ReadBytes(0x8); //02 00 00 00 00 00 00 00
-                                    string word = Encoding.Unicode.GetString(f.ReadBytes(0x10)).Replace("\0", "");
+                                    var keyword = f.ReadBytes(0x10); //關鍵字 浮點數和字符都有可能
+                                    Console.WriteLine($"PRSTontrollerAngleKey: \"{Encoding.Unicode.GetString(keyword).Replace("\0", "")}\" \"{BitConverter.ToString(keyword).Replace("-", " ")}\"");
                                     ParseRotateKeyframes("PRSTontrollerAngleAxisX");//CubicFloatKeyframeAxisX
                                     ParseRotateKeyframes("PRSTontrollerAngleAxisY");//CubicFloatKeyframeAxisY
                                     ParseRotateKeyframes("PRSTontrollerAngleAxisZ");//CubicFloatKeyframeAxisZ
@@ -1112,8 +1112,6 @@ namespace _1S2Obj
                                                     float value = f.ReadSingle();
                                                     float left = f.ReadSingle();
                                                     float right = f.ReadSingle();
-
-                                                    //控制局部自旋角度（螺旋槳、輪子）
                                                     Console.WriteLine($"{name}_{type}: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} value:{value,10:F6} left:{left,10:F6} right:{right,10:F6} Pos: {f.BaseStream.Position}");
                                                     obj.keyframeDataList.Add(new KeyframeDataItem($"{name}_{type}", frame, value, left, right, 0, 0, 0));
                                                 }
@@ -1154,7 +1152,7 @@ namespace _1S2Obj
                                     
                                     break;
                                 }
-                            case 1: //旋轉動畫插值?
+                            case 1: //旋轉動畫 四元數  0 1 3都是如此
                                 {
                                     var count = f.ReadInt32();
                                     for (int i = 0; i < count; i++)
@@ -1164,7 +1162,7 @@ namespace _1S2Obj
                                         var y = f.ReadSingle();
                                         var z = f.ReadSingle();
                                         var w = f.ReadSingle();
-                                        Console.WriteLine($"PRSTontrollerAngleQuaternion: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} ?:{w,10:F6} Pos: {f.BaseStream.Position}");
+                                        Console.WriteLine($"PRSTontrollerAngleQuaternion: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} W:{w,10:F6} Pos: {f.BaseStream.Position}");
                                         obj.keyframeDataList.Add(new KeyframeDataItem($"PRSTontrollerAngleQuaternion_{type}", frame, x, y, z, w, 0, 0));
                                     }
                                     break;
@@ -1308,6 +1306,7 @@ namespace _1S2Obj
                             id = f.ReadInt16();
                             var PropertyList = ParseProperty(f);
                             Console.WriteLine($"{obj.Name} Tree: {f.BaseStream.Position}\r\n{PrintPropertyTree(PropertyList)}");
+                            obj.Properties.Add("ToLucci", PrintPropertyTree(PropertyList));
                         }
                         else
                         {
@@ -2190,9 +2189,7 @@ namespace _1S2Obj
                         }
                     }
 
-                //-----------------------------------------解析結束 已經到達AA 27 模型
-                //檢查一下
-                CheckDataEndCode:
+                    //-----------------------------------------解析結束 已經到達AA 27 模型
                     //檢查是否文件結尾
                     if (f.BaseStream.Position >= f.BaseStream.Length) return obj;
                     if (f.BaseStream.Length - f.BaseStream.Position < 60) return obj;

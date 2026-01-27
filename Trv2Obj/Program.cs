@@ -1,10 +1,7 @@
-﻿using Aspose.ThreeD;
-using Aspose.ThreeD.Entities;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Runtime.Remoting.Messaging;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -15,7 +12,7 @@ namespace _1S2Obj
         public static Dictionary<int, string> TextureList = new Dictionary<int, string>();
         public static Dictionary<int, (List<float[]> Vertices, List<float[]> Normals, List<float[]> Uvs, List<int[]> Indices)> ModelList = new Dictionary<int, (List<float[]>, List<float[]>, List<float[]>, List<int[]>)>();
         public static int id = 0;
-        [STAThread]
+        public static StringBuilder _sb = new StringBuilder();
         public static void Main(string[] args)
         {
             Console.Title = "1S to Obj By LuoHui v1.4.0";
@@ -44,11 +41,9 @@ namespace _1S2Obj
             else
             {
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_R022\track.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_R04\track.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\ice_D01\track.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\ice_R07\track.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\fengshen_P01\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_I11\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_R02\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\village_R91\track.1s";
@@ -56,6 +51,7 @@ namespace _1S2Obj
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\draft\slipstream_EF.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cotton1\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\model.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\f08.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\puffet3\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\pet\pig1\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\booster\8main\booster.1s";
@@ -70,6 +66,7 @@ namespace _1S2Obj
 
             var partObj = Read1S(filepath);
             _1S2Fbx.FbxExporter.ExportToFbx(partObj, @"C:\Users\Administrator\Desktop\1\test.fbx", filepath);
+            Console.WriteLine(_sb.ToString());
             Console.ReadLine();
             //打印樹
             if (true)
@@ -139,7 +136,7 @@ namespace _1S2Obj
             return partObj;
 
         }
-        private static PartObj AA47Select(BinaryReader f)
+        private static PartObj AA47Select(BinaryReader f, string valueName = "")
         {
             var Mainobj = new PartObj();
             byte[] flag = f.ReadBytes(6);
@@ -195,7 +192,7 @@ namespace _1S2Obj
                 Console.WriteLine($"ReTriStrip: {f.BaseStream.Position}");
                 Mainobj = ReadTrackMesh(f, true); //使用 strip
             }
-            // AA 47 82 03 D4 10 ReTriList
+            //AA 47 82 03 D4 10 ReTriList
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x82 && flag[3] == 0x03 && flag[4] == 0xD4 && flag[5] == 0x10)
             {
                 Console.WriteLine($"ReTriList: {f.BaseStream.Position}");
@@ -832,7 +829,327 @@ namespace _1S2Obj
 
                 Console.WriteLine($"RePet2: id: {id} Pos: {f.BaseStream.Position}");
             }
-            //Property
+            //AA 47 B7 04 BB 1D f08
+            else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xB7 && flag[3] == 0x04 && flag[4] == 0xBB && flag[5] == 0x1D)
+            {
+                id = f.ReadInt16();
+                Mainobj.Properties.Add("ID", id.ToString());
+
+                var obj = StructurePRS(f);
+                Mainobj.Name = obj.Name;
+                Mainobj.Child = obj.Child;
+                Mainobj.ScaleBase = obj.ScaleBase;
+                Mainobj.Coord = obj.Coord;
+                Mainobj.Scale = obj.Scale;
+                Mainobj.Bbmin = obj.Bbmin;
+                Mainobj.Bbmax = obj.Bbmax;
+
+                Mainobj = Modelattr(f, Mainobj, false);
+                Mainobj.Name = "charAni";
+                var u1 = f.ReadInt32(); //0
+
+                Console.WriteLine($"RePet2: id: {id} Pos: {f.BaseStream.Position}");
+            }
+            //AA 47 2A 05 4B 22 PRSTontroller 控制物件位置、旋轉、縮放（動畫）
+            else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x2A && flag[3] == 0x05 && flag[4] == 0x4B && flag[5] == 0x22)
+            {
+                id = f.ReadInt16();
+                //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 D0 07 00 00
+                //00 00 00 00 00 00 00 00 00 00 00 00 2D 30 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00
+                var u1 = f.ReadInt32();
+                var _loopCount = f.ReadInt32();
+                var u3 = f.ReadInt32();
+                var u4 = f.ReadInt32();
+                var u5 = f.ReadSingle();
+                var u6 = f.ReadInt32();
+                var startTime = f.ReadInt32();
+                var endTime = f.ReadInt32();
+                Console.WriteLine($"PRSTontrollerHeader: id: {id} Value: {u1}/{_loopCount}/{u3}/{u4}/{u5}/{u6}/{startTime}/{endTime} Pos: {f.BaseStream.Position}");
+
+                var obj = new PartObj();
+                bool is2 = f.ReadBoolean();
+                //PRSTontrollerPosition 移動動畫
+                if (is2) //2
+                {
+                    f.ReadBytes(0x2);//AA 27
+                    id = f.ReadInt16();
+                    //01 00 00 00 03 00 00 00 00 00 00 00 13 72 94 43 02 91 A4 42 12 C2 B6 41 E8 03 00 00 13 72 94 43 02 91 A4 42 41 FF BA 41 D0 07 00 00 13 72 94 43 02 91 A4 42 12 C2 B6 41 00 00 00 00 00 00 D0 07 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+                    //01 00 00 00 02 00 00 00 00 00 00 00 00 80 6B 40 00 00 3D 3C C0 0F 9E 41 09 1A 00 00 00 80 6B 40 00 00 3D 3C C0 0F 9E 41
+                    var type = f.ReadInt32();//01 00 00 00 / 00 00 00 00
+                    var count = f.ReadInt32();
+                    switch (type)
+                    {
+                        case 3: //RawVector3KeyframeData
+                            for (int i = 0; i < count; i++)
+                            {
+                                var frame = f.ReadInt32();
+                                var x = f.ReadSingle();
+                                var y = f.ReadSingle();
+                                var z = f.ReadSingle();
+                                Console.WriteLine($"PRSTontrollerPosition: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} Pos: {f.BaseStream.Position}");
+                                obj.keyframeDataList.Add(new KeyframeDataItem($"PRSTontrollerPosition_{type}", frame, x, y, z, 0, 0, 0));
+                            }
+                            break;
+                        case 1: //LinearVector3KeyframeData
+                            for (int i = 0; i < count; i++)
+                            {
+                                var frame = f.ReadInt32();
+                                var x = f.ReadSingle();
+                                var y = f.ReadSingle();
+                                var z = f.ReadSingle();
+                                Console.WriteLine($"PRSTontrollerPosition: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} Pos: {f.BaseStream.Position}");
+                                obj.keyframeDataList.Add(new KeyframeDataItem($"PRSTontrollerPosition_{type}", frame, x, y, z, 0, 0, 0));
+                            }
+                            break;
+                        default:
+                            Console.WriteLine($"NEW CASE PRSTontrollerPosition??");
+                            break;
+                    }
+
+                    //Console.WriteLine($"PRSTontroller2.1: {obj.Name} Id: {id} Value: {count} Switch: {type} Pos: {f.BaseStream.Position}");
+                }
+
+                bool is3 = f.ReadBoolean();
+                //PRSTontroller旋轉動畫
+                if (is3) //3
+                {
+                    f.ReadBytes(0x2);//AA 27
+                    id = f.ReadInt16();
+                    //04 00 00 00 02 00 00 00 00 00 00 00 08 00 00 00 3D 00 00 00 47 00 00 00 FF FF FF FF 00 00 00 00 04 00 00 00 00 00 00 00 E1 0F C9 3F 00 00 00 80 00 00 00 00 0A 1A 00 00 E1 0F C9 3F 00 00 00 80 00 00 00 00 15 34 00 00 E1 0F C9 3F 00 00 00 80 00 00 00 00 2A 68 00 00 E1 0F C9 3F 00 00 00 80 00 00 00 00 00 00 00 00 04 00 00 00 00 00 00 00 FE FF 7F 33 00 00 00 00 00 00 00 00 0A 1A 00 00 FE FF 7F 33 00 00 00 80 2D E5 90 B4 15 34 00 00 B8 C5 61 B4 2D E5 90 B4 00 00 00 00 2A 68 00 00 B8 C5 61 B4 00 00 00 80 00 00 00 00 00 00 00 00 04 00 00 00 00 00 00 00 4A 7B FB 40 00 00 00 80 59 09 C9 3F 0A 1A 00 00 9E DF 16 41 59 09 C9 3F 08 13 C9 3F 15 34 00 00 98 01 30 41 08 13 C9 3F 44 0E 49 40 2A 68 00 00 90 45 62 41 44 0E 49 40 00 00 00 80 00 00 00 00 00 00 00 00 00 00 00 00 00 2A 68 00 00 00 00 00 00 00 00 00 00 00 00
+                    //04 00 00 00 02 00 00 00 00 00 00 00 3F 00 00 00 00 00 00 00 4E 00 6F 00 64 00 65 00 00 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 6C 09 C9 40 0A 1A 00 00 DA 0F C9 40 6C 09 C9 40 00 00 00 80 00 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 00 00 00 00 0A 1A 00 00 00 00 00 00 00 00 00 80 00 00 00 00 00 00 00 00 02 00 00 00 00 00 00 00 A1 A5 4E 40 00 00 00 80 00 00 00 00 0A 1A 00 00 A1 A5 4E 40 00 00 00 80 00 00 00 00
+                    //04 00 00 00 02 00 00 00 00 00 00 00 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 00 00 00 00
+                    //01 00 00 00 D1 00 00 00 00 00 00 00 2E E5 71 3F 63 69 05 3D A6 28 CB 3D 67 D9 9E BE 21 00 00 00
+                    int type = f.ReadInt32();
+                    switch (type)
+                    {
+                        case 4: //旋轉動畫關鍵幀 歐拉角
+                            {
+                                f.ReadBytes(0x8); //02 00 00 00 00 00 00 00
+                                var keyword = f.ReadBytes(0x10); //關鍵字 浮點數和字符都有可能
+                                Console.WriteLine($"PRSTontrollerAngleKey: \"{Encoding.Unicode.GetString(keyword).Replace("\0", "")}\" \"{BitConverter.ToString(keyword).Replace("-", " ")}\"");
+                                ParseRotateKeyframes("PRSTontrollerAngleAxisX");//CubicFloatKeyframeAxisX
+                                ParseRotateKeyframes("PRSTontrollerAngleAxisY");//CubicFloatKeyframeAxisY
+                                ParseRotateKeyframes("PRSTontrollerAngleAxisZ");//CubicFloatKeyframeAxisZ
+                                void ParseRotateKeyframes(string name)
+                                {
+                                    type = f.ReadInt32();
+                                    var count = f.ReadInt32();
+                                    switch (type)
+                                    {
+                                        case 0: //CubicIntKeyframeData
+                                            for (int i = 0; i < count; i++)
+                                            {
+                                                var frame = f.ReadInt32();
+                                                float value = f.ReadSingle();
+                                                float left = f.ReadSingle();
+                                                float right = f.ReadSingle();
+                                                Console.WriteLine($"{name}_{type}: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} value:{value,10:F6} left:{left,10:F6} right:{right,10:F6} Pos: {f.BaseStream.Position}");
+                                                obj.keyframeDataList.Add(new KeyframeDataItem($"{name}_{type}", frame, value, left, right, 0, 0, 0));
+                                            }
+                                            break;
+                                        case 1: //LinearIntKeyframeData
+                                            for (int i = 0; i < count; i++)
+                                            {
+                                                var frame = f.ReadInt32();
+                                                var value = f.ReadSingle();
+                                                Console.WriteLine($"{name}: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} value:{value,10:F6} Pos: {f.BaseStream.Position}");
+                                                obj.keyframeDataList.Add(new KeyframeDataItem($"{name}_{type}", frame, value, 0, 0, 0, 0, 0));
+                                            }
+                                            break;
+                                        case 2: //RawIntKeyframeData
+                                            for (int i = 0; i < count; i++)
+                                            {
+                                                var frame = f.ReadInt32();
+                                                var value = f.ReadSingle();
+                                                Console.WriteLine($"{name}: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} value:{value,10:F6} Pos: {f.BaseStream.Position}");
+                                                obj.keyframeDataList.Add(new KeyframeDataItem($"{name}_{type}", frame, value, 0, 0, 0, 0, 0));
+                                            }
+                                            break;
+                                        case 3: //NoEasingIntKeyframeData
+                                            for (int i = 0; i < count; i++)
+                                            {
+                                                var frame = f.ReadInt32();
+                                                var value = f.ReadSingle();
+                                                Console.WriteLine($"{name}: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} value:{value,10:F6} Pos: {f.BaseStream.Position}");
+                                                obj.keyframeDataList.Add(new KeyframeDataItem($"{name}_{type}", frame, value, 0, 0, 0, 0, 0));
+                                            }
+                                            break;
+                                        default:
+                                            Console.WriteLine($"NEW CASE PRSTontrollerAngle??");
+                                            Console.ReadLine();
+                                            break;
+                                    }
+                                }
+
+                                break;
+                            }
+                        case 1: //旋轉動畫 四元數  0 1 3都是如此
+                            {
+                                var count = f.ReadInt32();
+                                for (int i = 0; i < count; i++)
+                                {
+                                    var frame = f.ReadInt32();
+                                    var x = f.ReadSingle();
+                                    var y = f.ReadSingle();
+                                    var z = f.ReadSingle();
+                                    var w = f.ReadSingle();
+                                    Console.WriteLine($"PRSTontrollerAngleQuaternion: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} W:{w,10:F6} Pos: {f.BaseStream.Position}");
+                                    obj.keyframeDataList.Add(new KeyframeDataItem($"PRSTontrollerAngleQuaternion_{type}", frame, x, y, z, w, 0, 0));
+                                }
+                                break;
+                            }
+                        default:
+                            Console.WriteLine($"!!!NEW CASE PRSTontrollerAngle?? type: {type} Pos: {f.BaseStream.Position}");
+                            Console.ReadLine();
+                            break;
+                    }
+
+                }
+                //PRSTontrollerScale 縮放動畫
+                if (f.ReadBoolean()) //4
+                {
+                    f.ReadBytes(0x2);//AA 27
+                    id = f.ReadInt16();
+                    var type = f.ReadInt32();// 00 00 00 00
+                    var count = f.ReadInt32();
+                    switch (type)
+                    {
+                        case 1:
+                            for (int i = 0; i < count; i++)
+                            {
+                                //00 00 00 00 13 72 94 43 02 91 A4 42 12 C2 B6 41
+                                //00 00 00 00 CC A0 D3 C2 25 99 5F C2 80 1C 5A 40
+                                //D0 07 00 00 13 72 94 43 02 91 A4 42 12 C2 B6 41
+                                //00 00 00 00 00 80 6B 40 00 00 3D 3C C0 0F 9E 41
+                                //09 1A 00 00 00 80 6B 40 00 00 3D 3C C0 0F 9E 41
+                                var frame = f.ReadInt32();
+                                var x = f.ReadSingle();
+                                var y = f.ReadSingle();
+                                var z = f.ReadSingle();
+                                Console.WriteLine($"PRSTontrollerScale_{type}: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} Pos: {f.BaseStream.Position}");
+                                obj.keyframeDataList.Add(new KeyframeDataItem($"PRSTontrollerScale_{type}", frame, x, y, z, 0, 0, 0));
+                            }
+                            break;
+                        default:
+                            Console.WriteLine($"!!!NEW CASE PRSTontrollerScale?? type: {type} Pos: {f.BaseStream.Position}");
+                            Console.ReadLine();
+                            break;
+                    }
+                }
+
+                //if (is3)
+                if (true)
+                {
+                    //00 00 00 00 00 00 00 00 00 00 00 00 35 05 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+                    //00 00 00 00 9C 47 00 00 00 00 00 00 9C 47 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+                    //00 00 00 00 09 1A 00 00 00 00 00 00 0A 1A 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+                    //DC 02 00 00 00 00 00 00 DD 02 00 00 00 00 00 00 DD 02 00 00 00 00 00 00
+                    //00 00 00 00 40 03 00 00 00 00 00 00 41 03 00 00 00 00 00 00 41 03 00 00
+                    //00 00 00 00 40 03 00 00 00 00 00 00 41 03 00 00 00 00 00 00 41 03 00 00 00 00 00
+                    //00 00 00 00 21 16 00 00 00 00 00 00 22 16 00 00 00 00 00 00 00 00 00 00 00 00 00
+                    //00 00 00 00 04 0D 00 00 00 00 00 00 05 0D 00 00 00 00 00 00 05 0D 00 00 00 00 00
+                    //00 00 00 00 A0 0F 00 00 00 00 00 00 A0 0F 00 00 00 00 00 00 A0 0F 00 00 00 00 00
+                    //00 00 00 00 19 41 00 00 00 00 00 00 1A 41 00 00 00 00 00 00 1A 41 00 00 00 00 00
+                    //00 00 00 00 00 00 00 00 00 00 00 00 81 22 00 00 00 00 00 00 00 00 00 00 00 00 00
+                    f.ReadBytes(0x1B); //unknow
+                    Console.WriteLine($"組參數0x1B: {obj.Name} Id: {id} Value: {null} Pos: {f.BaseStream.Position}");
+
+                    //var frame = f.ReadInt32();
+                    //var x = f.ReadSingle();
+                    //var y = f.ReadSingle();
+                    //var z = f.ReadSingle();
+                    //var u1 = f.ReadSingle();
+                    //var u2 = f.ReadSingle();
+                    //var u3 = f.ReadSingle();
+                    //var u4 = f.ReadInt32();
+                    //var u5 = f.ReadInt32();
+                    //var u6 = f.ReadInt32();
+                }
+
+            }
+            //AA 47 2B 06 FF 2F FloatTontroller uv動畫
+            else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x2B && flag[3] == 0x06 && flag[4] == 0xFF && flag[5] == 0x2F)
+            {
+                id = f.ReadInt16();
+                //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 E8 03 00 00 
+                var u1 = f.ReadInt32();
+                var _loopCount = f.ReadInt32();
+                var u3 = f.ReadInt32();
+                var u4 = f.ReadInt32();
+                var u5 = f.ReadSingle();
+                var u6 = f.ReadInt32();
+                var startTime = f.ReadInt32();
+                var endTime = f.ReadInt32();
+                Console.WriteLine($"{valueName.Split('/')[1]}: {valueName.Split('/')[0]} Id: {id} value: {u1}/{_loopCount}/{u3}/{u4}/{u5}/{u6}/{startTime}/{endTime} Pos: {f.BaseStream.Position}");
+
+                var type = f.ReadBytes(0x2);
+                if (type[0] == 0xBB && type[1] == 0x27)
+                {
+                    id = f.ReadInt16();
+                }
+                else if (type[0] == 0xAA && type[1] == 0x27)
+                {
+                    var sb = new StringBuilder();
+                    sb.AppendLine($"select $'{valueName.Split('/')[0]}'\r\nset animate on\r\nmeditMaterials[1] = $.material\r\nmeditMaterials[1].diffuseMap.coords.U_Offset.controller = Linear_Float()\r\nmeditMaterials[1].diffuseMap.coords.V_Offset.controller = Linear_Float()\r\nmeditMaterials[1].opacity.controller = Linear_Float()\r\nanimationRange = interval 0f {(int)Math.Round(((float)endTime / 1000) * 30, MidpointRounding.AwayFromZero)}f");
+                    id = f.ReadInt16();
+                    var type2 = f.ReadInt32();
+                    var count = f.ReadInt32();
+                    switch (type2) //03 00 00 00 / 00 00 00 00
+                    {
+                        case 3://NoEasingFloatKeyframe
+                            for (int i = 0; i < count; i++)
+                            {
+                                int time = f.ReadInt32();
+                                float value = f.ReadSingle();
+                                if (valueName.Split('/')[1].Contains("opacity"))
+                                    value *= 100;
+                                Console.WriteLine($"{valueName.Split('/')[1]}: {valueName.Split('/')[0]} time: {time} value: {value}");
+                                sb.AppendLine($"sliderTime = {(int)Math.Round(((float)time / 1000) * 30, MidpointRounding.AwayFromZero)}f;meditMaterials[1].{valueName.Split('/')[1]} = {value};");
+                            }
+                            break;
+                        case 2://CubicAltFloatKeyframe
+                            for (int i = 0; i < count; i++)
+                            {
+                                int time = f.ReadInt32();
+                                float value = f.ReadSingle();
+                                float x1 = f.ReadSingle();
+                                float x2 = f.ReadSingle();
+                                float x3 = f.ReadSingle();
+                            }
+                            break;
+                        case 1://LinearFloatKeyframe
+                            for (int i = 0; i < count; i++)
+                            {
+                                int time = f.ReadInt32();
+                                float value = f.ReadSingle();
+                            }
+                            break;
+                        case 0://CubicFloatKeyframe
+                            for (int i = 0; i < count; i++)
+                            {
+                                int time = f.ReadInt32();
+                                float value = f.ReadSingle();
+                                float leftSlop = f.ReadSingle();
+                                float rightSlop = f.ReadSingle();
+                                if (valueName.Split('/')[1].Contains("opacity"))
+                                    value *= 100;
+                                Console.WriteLine($"{valueName.Split('/')[1]}: {valueName.Split('/')[0]} time: {time} value: {value} / {leftSlop} / {rightSlop}");
+                                sb.AppendLine($"sliderTime = {(int)Math.Round(((float)time / 1000) * 30, MidpointRounding.AwayFromZero)}f;meditMaterials[1].{valueName.Split('/')[1]} = {value};");
+                            }
+                            break;
+                        default:
+                            Console.WriteLine("!!! new case??");
+                            Console.ReadLine();
+                            break;
+                    }
+                    if (endTime != 0)
+                    {
+                        sb.AppendLine($"set animate off");
+                        //Console.WriteLine($"---- 3dmax 腳本動畫 -----\r\n{sb.ToString()}");
+                        _sb.AppendLine(sb.ToString());
+                    }
+                }
+            }
             //AA 47 81 04 AA 19 FogProperty
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x81 && flag[3] == 0x04 && flag[4] == 0xAA && flag[5] == 0x19)
             {
@@ -1034,7 +1351,7 @@ namespace _1S2Obj
                                     var x = f.ReadSingle();
                                     var y = f.ReadSingle();
                                     var z = f.ReadSingle();
-                                    Console.WriteLine($"PRSTontrollerPosition: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} Pos: {f.BaseStream.Position}");
+                                    //Console.WriteLine($"PRSTontrollerPosition: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} Pos: {f.BaseStream.Position}");
                                     obj.keyframeDataList.Add(new KeyframeDataItem($"PRSTontrollerPosition_{type}", frame, x, y, z, 0, 0, 0));
                                 }
                                 break;
@@ -1045,7 +1362,7 @@ namespace _1S2Obj
                                     var x = f.ReadSingle();
                                     var y = f.ReadSingle();
                                     var z = f.ReadSingle();
-                                    Console.WriteLine($"PRSTontrollerPosition: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} Pos: {f.BaseStream.Position}");
+                                    //Console.WriteLine($"PRSTontrollerPosition: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} Pos: {f.BaseStream.Position}");
                                     obj.keyframeDataList.Add(new KeyframeDataItem($"PRSTontrollerPosition_{type}", frame, x, y, z, 0, 0, 0));
                                 }
                                 break;
@@ -1066,7 +1383,7 @@ namespace _1S2Obj
                                     var u4 = f.ReadInt32();
                                     var u5 = f.ReadInt32();
                                     var u6 = f.ReadInt32();
-                                    Console.WriteLine($"PRSTontrollerPosition{type}: {obj.Name} Id: {id} x: {x} y:{y} z:{z} value:{u1}/{u2}/{u3}/{u4}/{u5}/{u6} Pos: {f.BaseStream.Position}");
+                                    //Console.WriteLine($"PRSTontrollerPosition{type}: {obj.Name} Id: {id} x: {x} y:{y} z:{z} value:{u1}/{u2}/{u3}/{u4}/{u5}/{u6} Pos: {f.BaseStream.Position}");
                                     obj.keyframeDataList.Add(new KeyframeDataItem($"PRSTontrollerPosition_{type}", frame, x, y, z, u1, u2, u3));
                                 }
                                 break;
@@ -1112,7 +1429,7 @@ namespace _1S2Obj
                                                     float value = f.ReadSingle();
                                                     float left = f.ReadSingle();
                                                     float right = f.ReadSingle();
-                                                    Console.WriteLine($"{name}_{type}: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} value:{value,10:F6} left:{left,10:F6} right:{right,10:F6} Pos: {f.BaseStream.Position}");
+                                                    //Console.WriteLine($"{name}_{type}: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} value:{value,10:F6} left:{left,10:F6} right:{right,10:F6} Pos: {f.BaseStream.Position}");
                                                     obj.keyframeDataList.Add(new KeyframeDataItem($"{name}_{type}", frame, value, left, right, 0, 0, 0));
                                                 }
                                                 break;
@@ -1162,7 +1479,7 @@ namespace _1S2Obj
                                         var y = f.ReadSingle();
                                         var z = f.ReadSingle();
                                         var w = f.ReadSingle();
-                                        Console.WriteLine($"PRSTontrollerAngleQuaternion: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} W:{w,10:F6} Pos: {f.BaseStream.Position}");
+                                        //Console.WriteLine($"PRSTontrollerAngleQuaternion: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} W:{w,10:F6} Pos: {f.BaseStream.Position}");
                                         obj.keyframeDataList.Add(new KeyframeDataItem($"PRSTontrollerAngleQuaternion_{type}", frame, x, y, z, w, 0, 0));
                                     }
                                     break;
@@ -1195,7 +1512,7 @@ namespace _1S2Obj
                                     var x = f.ReadSingle();
                                     var y = f.ReadSingle();
                                     var z = f.ReadSingle();
-                                    Console.WriteLine($"PRSTontrollerScale_{type}: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} Pos: {f.BaseStream.Position}");
+                                    //Console.WriteLine($"PRSTontrollerScale_{type}: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} Pos: {f.BaseStream.Position}");
                                     obj.keyframeDataList.Add(new KeyframeDataItem($"PRSTontrollerScale_{type}", frame, x, y, z, 0, 0, 0));
                                 }
                                 break;
@@ -1217,7 +1534,7 @@ namespace _1S2Obj
                                     var u4 = f.ReadInt32();
                                     var u5 = f.ReadInt32();
                                     var u6 = f.ReadInt32();
-                                    Console.WriteLine($"PRSTontrollerScale_{type}: {obj.Name} Id: {id} x: {x} y:{y} z:{z} value:{u1}/{u2}/{u3}/{u4}/{u5}/{u6} Pos: {f.BaseStream.Position}");
+                                    //Console.WriteLine($"PRSTontrollerScale_{type}: {obj.Name} Id: {id} x: {x} y:{y} z:{z} value:{u1}/{u2}/{u3}/{u4}/{u5}/{u6} Pos: {f.BaseStream.Position}");
                                     obj.keyframeDataList.Add(new KeyframeDataItem($"PRSTontrollerScale_{type}", frame, x, y, z, u1, u2, u3));
                                 }
                                 break;
@@ -1540,493 +1857,26 @@ namespace _1S2Obj
                                 mode == 8 ? "ConvolutionMono" :
                                 $"Unknown({mode})";
                             Console.WriteLine($"TextureMode: {obj.Name} Id: {id} Pos: {f.BaseStream.Position} U: {GetUVMode(uMode)} V: {GetUVMode(vMode)} Filter: {GetTextureFilter(MinFilter)}/{GetTextureFilter(MagFilter)}/{GetTextureFilter(MipFilter)}/{GetTextureFilter(MaxAnisotropy)}");
+                            obj.Properties.Add("TextureMode", $"{uMode}/{vMode}/{MinFilter}/{MagFilter}/{MipFilter}/{MaxAnisotropy}");
 
-                            //TextureOffsetXTontroller
-                            if (f.ReadBoolean()) //7.1 
-                            {
-                                //AA 47 2B 06 FF 2F FloatTontroller
-                                f.ReadBytes(0x6);
-                                id = f.ReadInt16();
-                                //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 E8 03 00 00 
-                                var u1 = f.ReadInt32();
-                                var _loopCount = f.ReadInt32();
-                                var u3 = f.ReadInt32();
-                                var u4 = f.ReadInt32();
-                                var u5 = f.ReadSingle();
-                                var u6 = f.ReadInt32();
-                                var startTime = f.ReadInt32();
-                                var endTime = f.ReadInt32();
+                            if (f.ReadBoolean())
+                                AA47Select(f, $"{obj.Name}/diffuseMap.coords.U_Offset");
+                            if (f.ReadBoolean())
+                                AA47Select(f, $"{obj.Name}/diffuseMap.coords.V_Offset");
+                            if (f.ReadBoolean())
+                                AA47Select(f, $"{obj.Name}/diffuseMap.coords.U_Tiling");
+                            if (f.ReadBoolean())
+                                AA47Select(f, $"{obj.Name}/diffuseMap.coords.V_Tiling");
+                            if (f.ReadBoolean())
+                                AA47Select(f, $"{obj.Name}/diffuseMap.coords.Angle");
 
-                                type = f.ReadBytes(0x2);
-                                if (type[0] == 0xBB && type[1] == 0x27)
-                                {
-                                    id = f.ReadInt16();
-                                }
-                                else if (type[0] == 0xAA && type[1] == 0x27)
-                                {
-                                    id = f.ReadInt16();
-                                    //Cubic = 0,
-                                    //Linear = 1,
-                                    //CubicAlt = 2,
-                                    //NoEasing = 3,
-                                    switch (f.ReadInt32()) //03 00 00 00 / 00 00 00 00
-                                    {
-                                        case 3://NoEasingFloatKeyframe
-                                            int count = f.ReadInt32();
-                                            for (int i = 0; i < count; i++)
-                                            {
-                                                //f.ReadBytes(0x8);
-                                                int time = f.ReadInt32();
-                                                float value = f.ReadSingle();
-                                            }
-                                            break;
-                                        case 2://CubicAltFloatKeyframe
-                                            count = f.ReadInt32();
-                                            for (int i = 0; i < count; i++)
-                                            {
-                                                //f.ReadBytes(0x8);
-                                                int time = f.ReadInt32();
-                                                float value = f.ReadSingle();
-                                                float x1 = f.ReadSingle();
-                                                float x2 = f.ReadSingle();
-                                                float x3 = f.ReadSingle();
-                                            }
-                                            break;
-                                        case 1://LinearFloatKeyframe
-                                            count = f.ReadInt32();
-                                            for (int i = 0; i < count; i++)
-                                            {
-                                                //f.ReadBytes(0x8);
-                                                int time = f.ReadInt32();
-                                                float value = f.ReadSingle();
-                                            }
-                                            break;
-                                        case 0://CubicFloatKeyframe
-                                            count = f.ReadInt32();
-                                            for (int i = 0; i < count; i++)
-                                            {
-                                                //00 00 00 00 00 00 00 00 00 00 00 80 00 00 00 00
-                                                //4D 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-                                                //f.ReadBytes(0x10);
-                                                int time = f.ReadInt32();
-                                                float value = f.ReadSingle();
-                                                float leftSlop = f.ReadSingle();
-                                                float rightSlop = f.ReadSingle();
-                                            }
-                                            break;
-                                        default:
-                                            Console.WriteLine("!!! new case??");
-                                            f.ReadBytes(0x20);
-                                            break;
-                                    }
-                                }
-                                Console.WriteLine($"TextureOffsetXTontroller: {obj.Name} Id: {id} value: {u1}/{_loopCount}/{u3}/{u4}/{u5}/{u6}/{startTime}/{endTime} Pos: {f.BaseStream.Position}");
-                            }
-                            //TextureOffsetYTontroller
-                            if (f.ReadBoolean()) //7.2
-                            {
-                                //AA 47 2B 06 FF 2F FloatTontroller
-                                f.ReadBytes(0x6);
-                                id = f.ReadInt16();
-                                //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 E8 03 00 00 
-                                var u1 = f.ReadInt32();
-                                var _loopCount = f.ReadInt32();
-                                var u3 = f.ReadInt32();
-                                var u4 = f.ReadInt32();
-                                var u5 = f.ReadInt32();
-                                var u6 = f.ReadInt32();
-                                var startTime = f.ReadInt32();
-                                var endTime = f.ReadInt32();
-
-                                type = f.ReadBytes(0x2);
-                                if (type[0] == 0xBB && type[1] == 0x27)
-                                {
-                                    id = f.ReadInt16();
-                                }
-                                else if (type[0] == 0xAA && type[1] == 0x27)
-                                {
-                                    id = f.ReadInt16();
-                                    //Cubic = 0,
-                                    //Linear = 1,
-                                    //CubicAlt = 2,
-                                    //NoEasing = 3,
-                                    switch (f.ReadInt32()) //03 00 00 00 / 00 00 00 00
-                                    {
-                                        case 3://NoEasingFloatKeyframe
-                                            int count = f.ReadInt32();
-                                            for (int i = 0; i < count; i++)
-                                            {
-                                                //f.ReadBytes(0x8);
-                                                int time = f.ReadInt32();
-                                                float value = f.ReadSingle();
-                                            }
-                                            break;
-                                        case 2://CubicAltFloatKeyframe
-                                            count = f.ReadInt32();
-                                            for (int i = 0; i < count; i++)
-                                            {
-                                                //f.ReadBytes(0x8);
-                                                int time = f.ReadInt32();
-                                                float value = f.ReadSingle();
-                                                float x1 = f.ReadSingle();
-                                                float x2 = f.ReadSingle();
-                                                float x3 = f.ReadSingle();
-                                            }
-                                            break;
-                                        case 1://LinearFloatKeyframe
-                                            count = f.ReadInt32();
-                                            for (int i = 0; i < count; i++)
-                                            {
-                                                //f.ReadBytes(0x8);
-                                                int time = f.ReadInt32();
-                                                float value = f.ReadSingle();
-                                            }
-                                            break;
-                                        case 0://CubicFloatKeyframe
-                                            count = f.ReadInt32();
-                                            for (int i = 0; i < count; i++)
-                                            {
-                                                //00 00 00 00 00 00 00 00 00 00 00 80 00 00 00 00
-                                                //4D 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-                                                //f.ReadBytes(0x10);
-                                                int time = f.ReadInt32();
-                                                float value = f.ReadSingle();
-                                                float leftSlop = f.ReadSingle();
-                                                float rightSlop = f.ReadSingle();
-                                            }
-                                            break;
-                                        default:
-                                            Console.WriteLine("!!! new case??");
-                                            f.ReadBytes(0x20);
-                                            break;
-                                    }
-                                }
-                                else if (type[0] == 0xAA && type[1] == 0x47)
-                                {
-                                    //AA 47 2B 06 FF 2F FloatTontroller
-                                    f.ReadBytes(0x4);
-                                    id = f.ReadInt16();
-
-                                    Console.WriteLine($"error1");
-
-                                }
-                                Console.WriteLine($"TextureOffsetYTontroller: {obj.Name} Id: {id} value: {u1}/{_loopCount}/{u3}/{u4}/{u5}/{u6}/{startTime}/{endTime} Pos: {f.BaseStream.Position}");
-                            }
-                            if (f.ReadBoolean()) //7.3
-                            {
-                                //AA 47 2B 06 FF 2F FloatTontroller
-                                f.ReadBytes(0x6);
-                                id = f.ReadInt16();
-                                //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 E8 03 00 00 
-                                var u1 = f.ReadInt32();
-                                var _loopCount = f.ReadInt32();
-                                var u3 = f.ReadInt32();
-                                var u4 = f.ReadInt32();
-                                var u5 = f.ReadInt32();
-                                var u6 = f.ReadInt32();
-                                var startTime = f.ReadInt32();
-                                var endTime = f.ReadInt32();
-
-                                type = f.ReadBytes(0x2);
-                                if (type[0] == 0xBB && type[1] == 0x27)
-                                {
-                                    id = f.ReadInt16();
-                                }
-                                else if (type[0] == 0xAA && type[1] == 0x27)
-                                {
-                                    id = f.ReadInt16();
-                                    switch (f.ReadInt32()) //03 00 00 00 / 00 00 00 00
-                                    {
-                                        case 3://NoEasingFloatKeyframe
-                                            int count = f.ReadInt32();
-                                            for (int i = 0; i < count; i++)
-                                            {
-                                                //f.ReadBytes(0x8);
-                                                int time = f.ReadInt32();
-                                                float value = f.ReadSingle();
-                                            }
-                                            break;
-                                        case 2://CubicAltFloatKeyframe
-                                            count = f.ReadInt32();
-                                            for (int i = 0; i < count; i++)
-                                            {
-                                                //f.ReadBytes(0x8);
-                                                int time = f.ReadInt32();
-                                                float value = f.ReadSingle();
-                                                float x1 = f.ReadSingle();
-                                                float x2 = f.ReadSingle();
-                                                float x3 = f.ReadSingle();
-                                            }
-                                            break;
-                                        case 1://LinearFloatKeyframe
-                                            count = f.ReadInt32();
-                                            for (int i = 0; i < count; i++)
-                                            {
-                                                //f.ReadBytes(0x8);
-                                                int time = f.ReadInt32();
-                                                float value = f.ReadSingle();
-                                            }
-                                            break;
-                                        case 0://CubicFloatKeyframe
-                                            count = f.ReadInt32();
-                                            for (int i = 0; i < count; i++)
-                                            {
-                                                //00 00 00 00 00 00 00 00 00 00 00 80 00 00 00 00
-                                                //4D 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-                                                //f.ReadBytes(0x10);
-                                                int time = f.ReadInt32();
-                                                float value = f.ReadSingle();
-                                                float leftSlop = f.ReadSingle();
-                                                float rightSlop = f.ReadSingle();
-                                            }
-                                            break;
-                                        default:
-                                            Console.WriteLine("!!! new case??");
-                                            f.ReadBytes(0x20);
-                                            break;
-                                    }
-                                }
-                                Console.WriteLine($"TextureOffsetTontroller1: {obj.Name} Id: {id} value: {u1}/{_loopCount}/{u3}/{u4}/{u5}/{u6}/{startTime}/{endTime} Pos: {f.BaseStream.Position}");
-                            }
-                            if (f.ReadBoolean()) //7.4
-                            {
-                                //AA 47 2B 06 FF 2F FloatTontroller
-                                f.ReadBytes(0x6);
-                                id = f.ReadInt16();
-                                //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 E8 03 00 00 
-                                var u1 = f.ReadInt32();
-                                var _loopCount = f.ReadInt32();
-                                var u3 = f.ReadInt32();
-                                var u4 = f.ReadInt32();
-                                var u5 = f.ReadInt32();
-                                var u6 = f.ReadInt32();
-                                var startTime = f.ReadInt32();
-                                var endTime = f.ReadInt32();
-
-                                type = f.ReadBytes(0x2);
-                                if (type[0] == 0xBB && type[1] == 0x27)
-                                {
-                                    id = f.ReadInt16();
-                                }
-                                else if (type[0] == 0xAA && type[1] == 0x27)
-                                {
-                                    id = f.ReadInt16();
-                                    switch (f.ReadInt32()) //03 00 00 00 / 00 00 00 00
-                                    {
-                                        case 3://NoEasingFloatKeyframe
-                                            int count = f.ReadInt32();
-                                            for (int i = 0; i < count; i++)
-                                            {
-                                                //f.ReadBytes(0x8);
-                                                int time = f.ReadInt32();
-                                                float value = f.ReadSingle();
-                                            }
-                                            break;
-                                        case 2://CubicAltFloatKeyframe
-                                            count = f.ReadInt32();
-                                            for (int i = 0; i < count; i++)
-                                            {
-                                                //f.ReadBytes(0x8);
-                                                int time = f.ReadInt32();
-                                                float value = f.ReadSingle();
-                                                float x1 = f.ReadSingle();
-                                                float x2 = f.ReadSingle();
-                                                float x3 = f.ReadSingle();
-                                            }
-                                            break;
-                                        case 1://LinearFloatKeyframe
-                                            count = f.ReadInt32();
-                                            for (int i = 0; i < count; i++)
-                                            {
-                                                //f.ReadBytes(0x8);
-                                                int time = f.ReadInt32();
-                                                float value = f.ReadSingle();
-                                            }
-                                            break;
-                                        case 0://CubicFloatKeyframe
-                                            count = f.ReadInt32();
-                                            for (int i = 0; i < count; i++)
-                                            {
-                                                //00 00 00 00 00 00 00 00 00 00 00 80 00 00 00 00
-                                                //4D 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-                                                //f.ReadBytes(0x10);
-                                                int time = f.ReadInt32();
-                                                float value = f.ReadSingle();
-                                                float leftSlop = f.ReadSingle();
-                                                float rightSlop = f.ReadSingle();
-                                            }
-                                            break;
-                                        default:
-                                            Console.WriteLine("!!! new case??");
-                                            f.ReadBytes(0x20);
-                                            break;
-                                    }
-                                }
-                                Console.WriteLine($"TextureOffsetTontroller2: {obj.Name} Id: {id} value: {u1}/{_loopCount}/{u3}/{u4}/{u5}/{u6}/{startTime}/{endTime} Pos: {f.BaseStream.Position}");
-
-                            }
-                            if (f.ReadBoolean()) //7.5
-                            {
-                                //AA 47 2B 06 FF 2F FloatTontroller
-                                f.ReadBytes(0x6);
-                                id = f.ReadInt16();
-                                //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 E8 03 00 00 
-                                var u1 = f.ReadInt32();
-                                var _loopCount = f.ReadInt32();
-                                var u3 = f.ReadInt32();
-                                var u4 = f.ReadInt32();
-                                var u5 = f.ReadInt32();
-                                var u6 = f.ReadInt32();
-                                var startTime = f.ReadInt32();
-                                var endTime = f.ReadInt32();
-
-                                type = f.ReadBytes(0x2);
-                                if (type[0] == 0xBB && type[1] == 0x27)
-                                {
-                                    id = f.ReadInt16();
-                                }
-                                else if (type[0] == 0xAA && type[1] == 0x27)
-                                {
-                                    id = f.ReadInt16();
-                                    switch (f.ReadInt32()) //03 00 00 00 / 00 00 00 00
-                                    {
-                                        case 3://NoEasingFloatKeyframe
-                                            int count = f.ReadInt32();
-                                            for (int i = 0; i < count; i++)
-                                            {
-                                                //f.ReadBytes(0x8);
-                                                int time = f.ReadInt32();
-                                                float value = f.ReadSingle();
-                                            }
-                                            break;
-                                        case 2://CubicAltFloatKeyframe
-                                            count = f.ReadInt32();
-                                            for (int i = 0; i < count; i++)
-                                            {
-                                                //f.ReadBytes(0x8);
-                                                int time = f.ReadInt32();
-                                                float value = f.ReadSingle();
-                                                float x1 = f.ReadSingle();
-                                                float x2 = f.ReadSingle();
-                                                float x3 = f.ReadSingle();
-                                            }
-                                            break;
-                                        case 1://LinearFloatKeyframe
-                                            count = f.ReadInt32();
-                                            for (int i = 0; i < count; i++)
-                                            {
-                                                //f.ReadBytes(0x8);
-                                                int time = f.ReadInt32();
-                                                float value = f.ReadSingle();
-                                            }
-                                            break;
-                                        case 0://CubicFloatKeyframe
-                                            count = f.ReadInt32();
-                                            for (int i = 0; i < count; i++)
-                                            {
-                                                //00 00 00 00 00 00 00 00 00 00 00 80 00 00 00 00
-                                                //4D 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-                                                //f.ReadBytes(0x10);
-                                                int time = f.ReadInt32();
-                                                float value = f.ReadSingle();
-                                                float leftSlop = f.ReadSingle();
-                                                float rightSlop = f.ReadSingle();
-                                            }
-                                            break;
-                                        default:
-                                            Console.WriteLine("!!! new case??");
-                                            f.ReadBytes(0x20);
-                                            break;
-                                    }
-                                }
-                                Console.WriteLine($"TextureOffsetTontroller3: {obj.Name} Id: {id} value: {u1}/{_loopCount}/{u3}/{u4}/{u5}/{u6}/{startTime}/{endTime} Pos: {f.BaseStream.Position}");
-                            }
                             var TextureAlpha = f.ReadSingle();
                             //不正常檢查
                             if (TextureAlpha > 1 || TextureAlpha < -1)
-                            {
                                 Console.WriteLine($"  00 00 80 3F: {TextureAlpha}");
-                            }
                             //AlphaTontroller
-                            if (f.ReadBoolean()) // 8 FloatTontroller
-                            {
-                                //AA 47 2B 06 FF 2F 72 00 00 00 00 00 D8 10 00 7C 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 AA 27 32 00
-                                //AA 47 2B 06 FF 2F 18 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 29 07 00 00 AA 27 09 00
-                                //AA 47 2B 06 FF 2F 64 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 29 07 00 00 BB 27 09 00
-                                f.ReadBytes(0x6);
-                                id = f.ReadInt16();
-                                var u1 = f.ReadInt32();
-                                var _loopCount = f.ReadInt32();
-                                var u3 = f.ReadInt32();
-                                var u4 = f.ReadInt32();
-                                var u5 = f.ReadInt32();
-                                var u6 = f.ReadInt32();
-                                var startTime = f.ReadInt32();
-                                var endTime = f.ReadInt32();
-                                Console.WriteLine($"AlphaTontroller: {obj.Name} Id: {id} value: {u1}/{_loopCount}/{u3}/{u4}/{u5}/{u6}/{startTime}/{endTime} Pos:{f.BaseStream.Position}");
-
-                                //AA 27 / BB 27
-                                byte[] check = f.ReadBytes(0x2);
-                                if (check[0] == 0xBB && check[1] == 0x27)
-                                {
-                                    id = f.ReadInt16();
-                                    Console.WriteLine($"MeshName8.BB: {obj.Name} Value: {null} Pos:{f.BaseStream.Position}");
-                                }
-                                else if (check[0] == 0xAA && check[1] == 0x27)
-                                {
-                                    id = f.ReadInt16();
-                                    switch (f.ReadInt32()) //03 00 00 00 / 00 00 00 00
-                                    {
-                                        case 3://NoEasingFloatKeyframe
-                                            int count = f.ReadInt32();
-                                            for (int i = 0; i < count; i++)
-                                            {
-                                                //f.ReadBytes(0x8);
-                                                int time = f.ReadInt32();
-                                                float value = f.ReadSingle();
-                                            }
-                                            break;
-                                        case 2://CubicAltFloatKeyframe
-                                            count = f.ReadInt32();
-                                            for (int i = 0; i < count; i++)
-                                            {
-                                                //f.ReadBytes(0x8);
-                                                int time = f.ReadInt32();
-                                                float value = f.ReadSingle();
-                                                float x1 = f.ReadSingle();
-                                                float x2 = f.ReadSingle();
-                                                float x3 = f.ReadSingle();
-                                            }
-                                            break;
-                                        case 1://LinearFloatKeyframe
-                                            count = f.ReadInt32();
-                                            for (int i = 0; i < count; i++)
-                                            {
-                                                //f.ReadBytes(0x8);
-                                                int time = f.ReadInt32();
-                                                float value = f.ReadSingle();
-                                            }
-                                            break;
-                                        case 0://CubicFloatKeyframe
-                                            count = f.ReadInt32();
-                                            for (int i = 0; i < count; i++)
-                                            {
-                                                //00 00 00 00 00 00 00 00 00 00 00 80 00 00 00 00
-                                                //4D 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-                                                //f.ReadBytes(0x10);
-                                                int time = f.ReadInt32();
-                                                float value = f.ReadSingle();
-                                                float leftSlop = f.ReadSingle();
-                                                float rightSlop = f.ReadSingle();
-                                            }
-                                            break;
-                                        default:
-                                            Console.WriteLine("!!! new case??");
-                                            f.ReadBytes(0x20);
-                                            break;
-                                    }
-                                }
-                            }
+                            if (f.ReadBoolean())
+                                AA47Select(f, $"{obj.Name}/opacity");
 
                             //Property
                             if (f.ReadBoolean()) //9

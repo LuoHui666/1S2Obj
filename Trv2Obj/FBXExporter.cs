@@ -7,30 +7,49 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text;
 
 namespace _1S2Fbx
 {
     class FbxExporter
     {
         public static string SavePath = @"C:\Users\Administrator\Desktop\1\";
+        public static string _filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cotton1\model.1s";
         public static List<string> FileNotFoundList = new List<string>();
         public static void ExportToFbx(_1S2Obj.PartObj rootPartObj, string outputFile, string filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cotton1\model.1s")
         {
             //testfbx();
+            _filepath = filepath;
             SavePath = Path.GetDirectoryName(outputFile);
             Scene scene = new Scene();
-            ExportPartObjToNode(scene, scene.RootNode, rootPartObj, filepath, false);
-            scene.Save(outputFile, FileFormat.FBX7700Binary);
-            //scene.Save(outputFile, FileFormat.FBX7700ASCII);
+            ExportPartObjToNode(scene, scene.RootNode, rootPartObj, false);
+            //scene.Save(outputFile, FileFormat.FBX7700Binary);
+            scene.Save(outputFile, FileFormat.FBX7700ASCII);
 
             foreach (var texName in FileNotFoundList)
                 Console.WriteLine($"[警告] 貼圖 {texName} 不存在");
 
             Console.WriteLine("FBX export success: " + outputFile);
+            /*  uv動畫命令
+                select $'R_030_Geom'
+                set animate on
+                meditMaterials[1] = $.material
+                meditMaterials[1].diffuseMap.coords.U_Offset.controller = Linear_Float()
+                meditMaterials[1].diffuseMap.coords.V_Offset.controller = Linear_Float()
+                animationRange = interval 0f 200f
+                sliderTime = 200f
+                meditMaterials[1].diffuseMap.coords.U_Offset = 1
+                meditMaterials[1].diffuseMap.coords.V_Offset = 1
+                set animate off
+
+                macros.run "Track View" "Maximize_Trackbar"
+                select $*
+                actionMan.executeAction 1 "460"  -- 全部循環動畫
+                
+            sliderTime = 6.666 × 30 ≈ 200
+            */
         }
 
-        static void ExportPartObjToNode(Scene scene, Node parentNode, _1S2Obj.PartObj partObj, string filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cotton1\model.1s", bool EmbedMaterial = false)
+        static void ExportPartObjToNode(Scene scene, Node parentNode, _1S2Obj.PartObj partObj, bool EmbedMaterial = false)
         {
             Node node = parentNode.CreateChildNode(partObj.Name);
 
@@ -100,79 +119,8 @@ namespace _1S2Fbx
             if (propertyValue != null)
             {
                 //node.SetProperty("UDP3DSMAX", "$.name=property\r\n$[0].name=road\r\n$[0].surface=DF1.0");
-                string udp = ConvertPropertyDslToUdp3dsmax(propertyValue);
-                if (!string.IsNullOrEmpty(udp))
-                {
-                    node.SetProperty("UDP3DSMAX", udp);
-                }
+                node.SetProperty("UDP3DSMAX", propertyValue);
             }
-            string ConvertPropertyDslToUdp3dsmax(string text)
-            {
-                if (string.IsNullOrWhiteSpace(text))
-                    return null;
-
-                var lines = text
-                    .Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries);
-
-                var sb = new StringBuilder();
-
-                int currentIndex = -1;
-                bool rootWritten = false;
-
-                foreach (var raw in lines)
-                {
-                    var line = raw.Trim();
-
-                    // ---------- 根节点 ----------
-                    if (line.StartsWith("- property"))
-                    {
-                        sb.AppendLine("$.name=property");
-                        rootWritten = true;
-                        continue;
-                    }
-
-                    // ---------- 子对象 ----------
-                    if (line.StartsWith("-"))
-                    {
-                        currentIndex++;
-
-                        string name = ExtractBetween(line, "-", ":").Trim();
-                        sb.AppendLine($"$[{currentIndex}].name={name}");
-                        continue;
-                    }
-
-                    // ---------- 属性 ----------
-                    if (line.StartsWith("[") && currentIndex >= 0)
-                    {
-                        var (key, value) = ParseBracket(line);
-                        if (key != null)
-                        {
-                            sb.AppendLine($"$[{currentIndex}].{key}={value}");
-                        }
-                    }
-                }
-
-                return sb.ToString().TrimEnd();
-            }
-            string ExtractBetween(string text, string left, string right)
-            {
-                int l = text.IndexOf(left);
-                int r = text.IndexOf(right, l + left.Length);
-                if (l < 0 || r < 0) return null;
-                return text.Substring(l + left.Length, r - l - left.Length);
-            }
-
-            (string key, string value) ParseBracket(string line)
-            {
-                int eq = line.IndexOf('=');
-                if (eq < 0) return (null, null);
-
-                string key = line.Substring(1, eq - 1).Trim();
-                string value = line.Substring(eq + 1).Trim().Trim('"', ']');
-
-                return (key, value);
-            }
-
 
 
             //根對象處理
@@ -539,7 +487,7 @@ namespace _1S2Fbx
             // ---- 材质 ----
             if (partObj.Properties != null && partObj.Properties.TryGetValue("TextureName", out var texName))
             {
-                string objDir = Path.GetDirectoryName(filepath); //先從根目錄尋找貼圖
+                string objDir = Path.GetDirectoryName(_filepath); //先從根目錄尋找貼圖
                 string themeName = Path.GetFileName(objDir).Split('_')[0]; //根據目錄獲得主題名字
                 string themeDir = Path.Combine(objDir, "..", "..", "theme", themeName, "texture"); //去自己主題尋找貼圖
                 string themeCommonDir = Path.Combine(objDir, "..", "..", "theme", "common", "texture"); //最後去theme\common\texture
@@ -598,6 +546,14 @@ namespace _1S2Fbx
                         matName = $"{partObj.Name}_mat";
                     PhongMaterial mat = new PhongMaterial(matName);
                     var diffuse = new Texture { FileName = foundPath };
+
+                    if (partObj.Properties.TryGetValue("TextureMode", out string TextureMode))
+                    {
+                        var TextureModeID = TextureMode.Split('/');
+                        diffuse.WrapModeU = (WrapMode)int.Parse(TextureModeID[0]);
+                        diffuse.WrapModeV = (WrapMode)int.Parse(TextureModeID[1]);
+                    }
+
                     if (EmbedMaterial)
                         diffuse.Content = File.ReadAllBytes(foundPath); // 直接嵌入貼圖數據
                     mat.SetTexture("DiffuseColor", diffuse);
@@ -614,13 +570,13 @@ namespace _1S2Fbx
             else
             {
                 //如果沒有TextureName
-                if (Path.GetFileNameWithoutExtension(filepath) == "model")
+                if (Path.GetFileNameWithoutExtension(_filepath) == "model")
                 {
                     PhongMaterial mat = new PhongMaterial($"{partObj.Name}_mat");
                     if (partObj.Name == "face")
-                        mat.SetTexture("DiffuseColor", new Texture { FileName = $"{Path.GetDirectoryName(filepath)}\\f00_1.png" });
+                        mat.SetTexture("DiffuseColor", new Texture { FileName = $"{Path.GetDirectoryName(_filepath)}\\f00_1.png" });
                     else
-                        mat.SetTexture("DiffuseColor", new Texture { FileName = $"{Path.GetDirectoryName(filepath)}\\1.png" });
+                        mat.SetTexture("DiffuseColor", new Texture { FileName = $"{Path.GetDirectoryName(_filepath)}\\1.png" });
                     node.Material = mat;
                 }
             }
@@ -632,232 +588,39 @@ namespace _1S2Fbx
             {
                 if (partObj.Name == "skydome" && child.Name == "")
                     child.Properties = partObj.Properties;
-                ExportPartObjToNode(scene, node, child, filepath, EmbedMaterial);
+                ExportPartObjToNode(scene, node, child, EmbedMaterial);
             }
         }
         private static void testfbx()
         {
             Scene scene = new Scene();
             Node cube1 = scene.RootNode.CreateChildNode("cube1", new Box());
-            Property Rotation = cube1.Transform.FindProperty("EulerAngles");
-            BindPoint bindPoint = new BindPoint(scene, Rotation);
-            bindPoint.BindKeyframeSequence("X", new KeyframeSequence()
+            PhongMaterial mat = new PhongMaterial($"test_mat");
+            Texture diffuseTex = new Texture { FileName = @"C:\Users\Administrator\Desktop\1.png" };
+            diffuseTex.Content = File.ReadAllBytes(@"C:\Users\Administrator\Desktop\1.png"); // 直接嵌入貼圖數據
+            diffuseTex.WrapModeU = WrapMode.Wrap;
+            diffuseTex.WrapModeV = WrapMode.Wrap;
+
+            mat.SetTexture("DiffuseColor", diffuseTex);
+            cube1.Material = mat;
+            var bindOffset = new BindPoint(scene, diffuseTex.FindProperty("UVTranslation"));
+
+            KeyframeSequence uSeq = new KeyframeSequence();
+            KeyframeSequence vSeq = new KeyframeSequence();
+
+            for (int i = 0; i <= 1; i++)
             {
-                { 0, 0.0f, Interpolation.Linear }, // 使用 Linear 替换 BSpline
-                { 0.333, 360.0f, Interpolation.Linear }
-            });
+                float time = i;        // 时间秒
+                float uOffset = i + 1; // U 方向偏移
+                float vOffset = i - 1; // V 方向偏移
+                uSeq.Add(time, uOffset, Interpolation.Linear);
+                vSeq.Add(time, vOffset, Interpolation.Linear);
+            }
+            bindOffset.BindKeyframeSequence("X", uSeq); // U
+            bindOffset.BindKeyframeSequence("Y", vSeq); // V
+
             scene.Save(@"C:\Users\Administrator\Desktop\1\testfbx.fbx", FileFormat.FBX7700ASCII);
             Console.ReadLine();
-        }
-    }
-    public class QuaternionToEulerConverter
-    {
-        // 手动实现 CopySign 逻辑
-        private static double CopySign(double value, double sign)
-        {
-            double magnitude = Math.Abs(value);
-            double signMultiplier = Math.Sign(sign);
-            return magnitude * signMultiplier;
-        }
-
-        public static (float roll, float pitch, float yaw) ConvertFromFloat_ZYX(float qw, float qx, float qy, float qz)
-        {
-            double qw_d = qw, qx_d = qx, qy_d = qy, qz_d = qz;
-
-            // 确保四元数是单位四元数（可选，但推荐）
-            // double norm = Math.Sqrt(qw_d * qw_d + qx_d * qx_d + qy_d * qy_d + qz_d * qz_d);
-            // if (Math.Abs(norm - 1.0) > 1e-6) { /* 归一化逻辑 */ }
-
-            double sinr_cosp = 2 * (qw_d * qx_d + qy_d * qz_d);
-            double cosr_cosp = 1 - 2 * (qx_d * qx_d + qy_d * qy_d);
-            double roll = Math.Atan2(sinr_cosp, cosr_cosp);
-
-            double sinp = 2 * (qw_d * qy_d - qz_d * qx_d);
-            double pitch;
-            if (Math.Abs(sinp) >= 1)
-            {
-                // 处理俯仰角为 ±90 度的奇点情况
-                // 使用手动实现的 CopySign
-                pitch = CopySign(Math.PI / 2, sinp);
-            }
-            else
-            {
-                pitch = Math.Asin(sinp);
-            }
-
-            double siny_cosp = 2 * (qw_d * qz_d + qx_d * qy_d);
-            double cosy_cosp = 1 - 2 * (qy_d * qy_d + qz_d * qz_d);
-            double yaw = Math.Atan2(siny_cosp, cosy_cosp);
-            return ((float)roll, (float)pitch, (float)yaw);
-        }
-        public static (float yaw, float pitch, float roll) ConvertFromFloat_YXZ2(float qw, float qx, float qy, float qz)
-        {
-            double qw_d = qw, qx_d = qx, qy_d = qy, qz_d = qz;
-
-            // 计算中间值
-            double m11 = qw_d * qw_d + qx_d * qx_d - qy_d * qy_d - qz_d * qz_d;
-            double m21 = 2 * (qw_d * qy_d + qx_d * qz_d);
-            double m31 = 2 * (qx_d * qy_d - qw_d * qz_d);
-            double m32 = 2 * (qw_d * qx_d + qy_d * qz_d);
-            double m33 = qw_d * qw_d - qx_d * qx_d - qy_d * qy_d + qz_d * qz_d;
-
-            // YXZ 顺序公式
-            double yaw = Math.Atan2(-m21, m11); // Yaw (heading) around Y axis
-            double pitch;
-            double abs_sin_pitch = Math.Abs(m31);
-            if (abs_sin_pitch >= 1.0)
-            {
-                // 处理俯仰角为 ±90 度的奇点情况 (Gimbal Lock)
-                pitch = CopySign(Math.PI / 2, m31); // 使用手动实现的 CopySign
-            }
-            else
-            {
-                pitch = Math.Asin(m31); // Pitch (attitude) around X axis
-            }
-            double roll = Math.Atan2(-m32, m33); // Roll (bank) around Z axis
-
-            // 转换为 float 返回 (注意这里的顺序是 yaw, pitch, roll 对应 YXZ)
-            return ((float)yaw, (float)pitch, (float)roll);
-        }
-
-        /// <summary>
-        /// Quaternion (x,y,z,w) → Euler YXZ（度）
-        /// Y = Yaw
-        /// X = Pitch
-        /// Z = Roll
-        /// </summary>
-        public static (float yaw, float pitch, float roll) ConvertFromFloat_YXZ(float x, float y, float z, float w, float time, string name)
-        {
-            // ---- Yaw (Y) ----
-            double siny = 2.0 * (w * y + x * z);
-            double cosy = 1.0 - 2.0 * (y * y + z * z);
-            double yaw = Math.Atan2(siny, cosy);
-
-            // ---- Pitch (X) ----
-            double sinp = 2.0 * (w * x - y * z);
-            sinp = Math.Max(-1.0, Math.Min(1.0, sinp)); // clamp
-            double pitch = Math.Abs(sinp) >= 1.0
-            ? (sinp >= 0 ? Math.PI / 2.0 : -Math.PI / 2.0)
-            : Math.Asin(sinp);
-
-            // ---- Roll (Z) ----
-            double sinr = 2.0 * (w * z + x * y);
-            double cosr = 1.0 - 2.0 * (x * x + z * z);
-            double roll = Math.Atan2(sinr, cosr);
-
-            const double Rad2Deg = 180.0 / Math.PI;
-
-            float yawDeg = (float)(yaw * Rad2Deg);
-            float pitchDeg = (float)(pitch * Rad2Deg);
-            float rollDeg = (float)(roll * Rad2Deg);
-
-            Console.WriteLine($"Quaternion -> Euler(YXZ): {name} Time={time:F3} Yaw(Y)={yawDeg:F6}, Pitch(X)={pitchDeg:F6}, Roll(Z)={rollDeg:F6}");
-
-            return (yawDeg, pitchDeg, rollDeg);
-        }
-        public static (float roll, float pitch, float yaw) ConvertFromFloat_XYZ(float qw, float qx, float qy, float qz)
-        {
-            double qw_d = qw, qx_d = qx, qy_d = qy, qz_d = qz;
-
-            // 计算中间值
-            // 这些中间值是通过展开旋转矩阵 R = Rz*Ry*Rx (XYZ intrinsic) 或 Rx*Ry*Rz (XYZ extrinsic) 得到的
-            // 但通常直接使用标准导出的公式
-            double m11 = qw_d * qw_d + qx_d * qx_d - qy_d * qy_d - qz_d * qz_d;
-            double m21 = 2 * (qw_d * qy_d + qx_d * qz_d);
-            double m31 = 2 * (qx_d * qy_d - qw_d * qz_d);
-            double m32 = 2 * (qw_d * qx_d + qy_d * qz_d);
-            double m33 = qw_d * qw_d - qx_d * qx_d - qy_d * qy_d + qz_d * qz_d;
-
-            // XYZ 顺序公式
-            double roll = Math.Atan2(2 * (qw_d * qx_d - qy_d * qz_d), m11); // Roll around X axis
-            double pitch;
-            double abs_sin_pitch = Math.Abs(m21);
-            if (abs_sin_pitch >= 1.0)
-            {
-                // 处理俯仰角为 ±90 度的奇点情况 (Gimbal Lock)
-                pitch = CopySign(Math.PI / 2, m21); // 使用手动实现的 CopySign
-            }
-            else
-            {
-                pitch = Math.Asin(m21); // Pitch around Y axis
-            }
-            double yaw = Math.Atan2(2 * (qw_d * qz_d - qx_d * qy_d), m33); // Yaw around Z axis
-
-            // 转换为 float 返回 (注意这里的顺序是 roll, pitch, yaw 对应 XYZ)
-            return ((float)roll, (float)pitch, (float)yaw);
-        }
-    }
-
-    struct EulerState
-    {
-        public float X; // Pitch
-        public float Y; // Yaw
-        public float Z; // Roll
-
-        public EulerState(float x, float y, float z)
-        {
-            X = x; Y = y; Z = z;
-        }
-        static float UnwrapAngle(float prev, float cur)
-        {
-            float delta = cur - prev;
-            if (delta > 180f) cur -= 360f;
-            if (delta < -180f) cur += 360f;
-            return cur;
-        }
-
-        static EulerState UnwrapEuler(EulerState prev, EulerState cur)
-        {
-            return new EulerState(
-                UnwrapAngle(prev.X, cur.X),
-                UnwrapAngle(prev.Y, cur.Y),
-                UnwrapAngle(prev.Z, cur.Z)
-            );
-        }
-        static float SmoothAngle(float prev, float cur, float alpha)
-        {
-            float delta = cur - prev;
-            if (delta > 180f) delta -= 360f;
-            if (delta < -180f) delta += 360f;
-            return prev + delta * alpha;
-        }
-
-        static EulerState SmoothEuler(EulerState prev, EulerState cur, float alpha)
-        {
-            return new EulerState(
-                SmoothAngle(prev.X, cur.X, alpha),
-                SmoothAngle(prev.Y, cur.Y, alpha),
-                SmoothAngle(prev.Z, cur.Z, alpha)
-            );
-        }
-        static EulerState FixGimbalYXZ(EulerState e)
-        {
-            const float limit = 89.0f;
-
-            if (e.X > limit)
-            {
-                e.X = 180f - e.X;
-                e.Y += 180f;
-                e.Z += 180f;
-            }
-            else if (e.X < -limit)
-            {
-                e.X = -180f - e.X;
-                e.Y += 180f;
-                e.Z += 180f;
-            }
-
-            return e;
-        }
-        public static EulerState StabilizeEulerYXZ(
-        EulerState prev,
-        EulerState raw,
-        float smoothAlpha = 0.25f)
-        {
-            var e = UnwrapEuler(prev, raw);
-            e = FixGimbalYXZ(e);
-            e = SmoothEuler(prev, e, smoothAlpha);
-            return e;
         }
     }
 }

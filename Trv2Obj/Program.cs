@@ -43,8 +43,8 @@ namespace _1S2Obj
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_R022\track.1s";
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_I11\track.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_R02\track.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\abyss_R01\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\village_R91\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_L01_02\skydome.1s";
@@ -66,7 +66,7 @@ namespace _1S2Obj
 
             var partObj = Read1S(filepath);
             _1S2Fbx.FbxExporter.ExportToFbx(partObj, @"C:\Users\Administrator\Desktop\1\test.fbx", filepath);
-            Console.WriteLine(_sb.ToString());
+            Console.WriteLine("\r\n" + _sb.ToString());
             Console.ReadLine();
             //打印樹
             if (true)
@@ -123,6 +123,7 @@ namespace _1S2Obj
                         }
                     }
                     partObj.Child = objs;
+                    partObj.Properties.Add("maxscript", _sb.ToString());
                 }
 
                 //if (filepath.Contains("track.1s"))
@@ -1090,7 +1091,7 @@ namespace _1S2Obj
                 else if (type[0] == 0xAA && type[1] == 0x27)
                 {
                     var sb = new StringBuilder();
-                    sb.AppendLine($"select $'{valueName.Split('/')[0]}'\r\nset animate on\r\nmeditMaterials[1] = $.material\r\nmeditMaterials[1].diffuseMap.coords.U_Offset.controller = Linear_Float()\r\nmeditMaterials[1].diffuseMap.coords.V_Offset.controller = Linear_Float()\r\nmeditMaterials[1].opacity.controller = Linear_Float()\r\nanimationRange = interval 0f {(int)Math.Round(((float)endTime / 1000) * 30, MidpointRounding.AwayFromZero)}f");
+                    sb.AppendLine($"select (getNodeByName \"{valueName.Split('/')[0]}\" all:true)\r\nset animate on\r\nmeditMaterials[1] = $.material\r\nmeditMaterials[1].diffuseMap.coords.U_Offset.controller = Linear_Float()\r\nmeditMaterials[1].diffuseMap.coords.V_Offset.controller = Linear_Float()\r\nmeditMaterials[1].opacity.controller = Linear_Float()\r\nanimationRange = interval 0f {(int)Math.Round(((float)endTime / 1000) * 30, MidpointRounding.AwayFromZero)}f");
                     id = f.ReadInt16();
                     var type2 = f.ReadInt32();
                     var count = f.ReadInt32();
@@ -1870,10 +1871,12 @@ namespace _1S2Obj
                             if (f.ReadBoolean())
                                 AA47Select(f, $"{obj.Name}/diffuseMap.coords.Angle");
 
+                            //透明度
                             var TextureAlpha = f.ReadSingle();
-                            //不正常檢查
-                            if (TextureAlpha > 1 || TextureAlpha < -1)
-                                Console.WriteLine($"  00 00 80 3F: {TextureAlpha}");
+                            Console.WriteLine($"{obj.Name}: TextureAlpha: {TextureAlpha}");
+                            if (TextureAlpha != 1)
+                                _sb.AppendLine($"select (getNodeByName \"{obj.Name}\" all:true)\r\nmeditMaterials[1].opacity = {TextureAlpha * 100}");
+
                             //AlphaTontroller
                             if (f.ReadBoolean())
                                 AA47Select(f, $"{obj.Name}/opacity");

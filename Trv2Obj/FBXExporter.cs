@@ -122,7 +122,6 @@ namespace _1S2Fbx
                 node.SetProperty("UDP3DSMAX", propertyValue);
             }
 
-
             //根對象處理
             if (partObj.Name == "ObjByLuoHui")
             {
@@ -130,6 +129,9 @@ namespace _1S2Fbx
                 float angleRad = -90.0f * (float)(Math.PI / 180.0); // 转为弧度
                 Quaternion rotX = Quaternion.FromAngleAxis(angleRad, Vector3.UnitX);
                 node.Transform.Rotation = rotX;
+
+                if (partObj.Properties.TryGetValue("maxscript", out string maxscript))
+                    node.SetProperty("UDP3DSMAX", maxscript);
             }
 
             //動畫
@@ -544,6 +546,7 @@ namespace _1S2Fbx
                         matName = $"{partObj.Name}_{id}_mat";
                     else
                         matName = $"{partObj.Name}_mat";
+
                     PhongMaterial mat = new PhongMaterial(matName);
                     var diffuse = new Texture { FileName = foundPath };
 
@@ -556,6 +559,7 @@ namespace _1S2Fbx
 
                     if (EmbedMaterial)
                         diffuse.Content = File.ReadAllBytes(foundPath); // 直接嵌入貼圖數據
+
                     mat.SetTexture("DiffuseColor", diffuse);
                     node.Material = mat;
 

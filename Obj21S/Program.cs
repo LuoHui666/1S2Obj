@@ -20,7 +20,7 @@ namespace Obj21S
             Console.Title = "Obj21S By LuoHui v1.0.2";
             Console.OutputEncoding = Encoding.UTF8;
 
-            FbxParser.LoadFbxModels(@"C:\Users\Administrator\Desktop\1\testfbx.fbx");
+            FbxParser.LoadFbxModels(@"C:\Users\Administrator\Desktop\1\test.fbx");
 
             string objFile = @"C:\Users\Administrator\Desktop\1\1merge.obj";
             objFile = @"C:\Users\Administrator\Desktop\王者峡谷MAP0\MAP5.obj";

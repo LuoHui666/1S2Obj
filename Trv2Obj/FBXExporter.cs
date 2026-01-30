@@ -21,7 +21,7 @@ namespace _1S2Fbx
             _filepath = filepath;
             SavePath = Path.GetDirectoryName(outputFile);
             Scene scene = new Scene();
-            ExportPartObjToNode(scene, scene.RootNode, rootPartObj, false);
+            ExportPartObjToNode(scene, scene.RootNode, rootPartObj, true);
             //scene.Save(outputFile, FileFormat.FBX7700Binary);
             scene.Save(outputFile, FileFormat.FBX7700ASCII);
 
@@ -307,6 +307,9 @@ namespace _1S2Fbx
                     bindPointScaleList.BindKeyframeSequence("Z", z);
                 }
 
+                //uv 動畫
+
+
             }
 
 
@@ -547,7 +550,7 @@ namespace _1S2Fbx
                     else
                         matName = $"{partObj.Name}_mat";
 
-                    PhongMaterial mat = new PhongMaterial(matName);
+                    var mat = new LambertMaterial(matName);
                     var diffuse = new Texture { FileName = foundPath };
 
                     if (partObj.Properties.TryGetValue("TextureMode", out string TextureMode))
@@ -576,7 +579,7 @@ namespace _1S2Fbx
                 //如果沒有TextureName
                 if (Path.GetFileNameWithoutExtension(_filepath) == "model")
                 {
-                    PhongMaterial mat = new PhongMaterial($"{partObj.Name}_mat");
+                    var mat = new LambertMaterial($"{partObj.Name}_mat");
                     if (partObj.Name == "face")
                         mat.SetTexture("DiffuseColor", new Texture { FileName = $"{Path.GetDirectoryName(_filepath)}\\f00_1.png" });
                     else

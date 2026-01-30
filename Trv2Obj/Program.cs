@@ -40,11 +40,11 @@ namespace _1S2Obj
             }
             else
             {
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_R022\track.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_I11\track.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\abyss_R01\track.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_R022\track.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_R04\track.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\abyss_R03\track.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\village_R91\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_L01_02\skydome.1s";
@@ -830,7 +830,7 @@ namespace _1S2Obj
 
                 Console.WriteLine($"RePet2: id: {id} Pos: {f.BaseStream.Position}");
             }
-            //AA 47 B7 04 BB 1D f08
+            //AA 47 B7 04 BB 1D f08 Animation
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xB7 && flag[3] == 0x04 && flag[4] == 0xBB && flag[5] == 0x1D)
             {
                 id = f.ReadInt16();
@@ -851,12 +851,11 @@ namespace _1S2Obj
 
                 Console.WriteLine($"RePet2: id: {id} Pos: {f.BaseStream.Position}");
             }
-            //AA 47 2A 05 4B 22 PRSTontroller 控制物件位置、旋轉、縮放（動畫）
-            else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x2A && flag[3] == 0x05 && flag[4] == 0x4B && flag[5] == 0x22)
+            //AA 47 67 05 0D 25 VisTontroller 控制物件顯示/隱藏、遮擋、事件觸發可視化
+            else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x67 && flag[3] == 0x05 && flag[4] == 0x0D && flag[5] == 0x25)
             {
                 id = f.ReadInt16();
-                //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 D0 07 00 00
-                //00 00 00 00 00 00 00 00 00 00 00 00 2D 30 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00
+                //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 2A 04 00 00
                 var u1 = f.ReadInt32();
                 var _loopCount = f.ReadInt32();
                 var u3 = f.ReadInt32();
@@ -865,208 +864,55 @@ namespace _1S2Obj
                 var u6 = f.ReadInt32();
                 var startTime = f.ReadInt32();
                 var endTime = f.ReadInt32();
-                Console.WriteLine($"PRSTontrollerHeader: id: {id} Value: {u1}/{_loopCount}/{u3}/{u4}/{u5}/{u6}/{startTime}/{endTime} Pos: {f.BaseStream.Position}");
+                Console.WriteLine($"VisTontrollerHead: Id: {id} value: {u1}/{_loopCount}/{u3}/{u4}/{u5}/{u6}/{startTime}/{endTime} Pos: {f.BaseStream.Position}");
 
-                var obj = new PartObj();
-                bool is2 = f.ReadBoolean();
-                //PRSTontrollerPosition 移動動畫
-                if (is2) //2
+                //AA 27 / BB 27
+                var check = f.ReadBytes(0x2);
+                if (check[0] == 0xBB && check[1] == 0x27)
                 {
-                    f.ReadBytes(0x2);//AA 27
                     id = f.ReadInt16();
-                    //01 00 00 00 03 00 00 00 00 00 00 00 13 72 94 43 02 91 A4 42 12 C2 B6 41 E8 03 00 00 13 72 94 43 02 91 A4 42 41 FF BA 41 D0 07 00 00 13 72 94 43 02 91 A4 42 12 C2 B6 41 00 00 00 00 00 00 D0 07 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-                    //01 00 00 00 02 00 00 00 00 00 00 00 00 80 6B 40 00 00 3D 3C C0 0F 9E 41 09 1A 00 00 00 80 6B 40 00 00 3D 3C C0 0F 9E 41
-                    var type = f.ReadInt32();//01 00 00 00 / 00 00 00 00
+                }
+                else if (check[0] == 0xAA && check[1] == 0x27)
+                {
+                    id = f.ReadInt16();
+                    //03 00 00 00 05 00 00 00 00 00 00 00 01 4D 01 00 00 01 9A 02 00 00 00 E8 03 00 00 00 2A 04 00 00 01
+                    //03 00 00 00 01 00 00 00 00 00 00 00 01
+                    var type = f.ReadInt32();
                     var count = f.ReadInt32();
                     switch (type)
                     {
-                        case 3: //RawVector3KeyframeData
+                        case 3://NoEasingFloatKeyframe
                             for (int i = 0; i < count; i++)
                             {
-                                var frame = f.ReadInt32();
-                                var x = f.ReadSingle();
-                                var y = f.ReadSingle();
-                                var z = f.ReadSingle();
-                                Console.WriteLine($"PRSTontrollerPosition: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} Pos: {f.BaseStream.Position}");
-                                obj.keyframeDataList.Add(new KeyframeDataItem($"PRSTontrollerPosition_{type}", frame, x, y, z, 0, 0, 0));
+                                int time = f.ReadInt32();
+                                var value = f.ReadBoolean();
+                                Console.WriteLine($"VisTontroller: time: {time} value: {value}");
+                                Mainobj.keyframeDataList.Add(new KeyframeDataItem($"VisTontroller", time, value?1:0, 0, 0, 0, 0, 0));
                             }
                             break;
-                        case 1: //LinearVector3KeyframeData
+
+                        case 0://CubicFloatKeyframe
                             for (int i = 0; i < count; i++)
                             {
-                                var frame = f.ReadInt32();
-                                var x = f.ReadSingle();
-                                var y = f.ReadSingle();
-                                var z = f.ReadSingle();
-                                Console.WriteLine($"PRSTontrollerPosition: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} Pos: {f.BaseStream.Position}");
-                                obj.keyframeDataList.Add(new KeyframeDataItem($"PRSTontrollerPosition_{type}", frame, x, y, z, 0, 0, 0));
+                                int time = f.ReadInt32();
+                                var value = f.ReadBoolean();
+                                float leftSlop = f.ReadSingle();
+                                float rightSlop = f.ReadSingle();
+                                Console.WriteLine($"VisTontroller: time: {time} value: {value} / {leftSlop} / {rightSlop}");
+                                Mainobj.keyframeDataList.Add(new KeyframeDataItem($"VisTontroller", time, value ? 1 : 0, leftSlop, rightSlop, 0, 0, 0));
                             }
                             break;
                         default:
-                            Console.WriteLine($"NEW CASE PRSTontrollerPosition??");
-                            break;
-                    }
-
-                    //Console.WriteLine($"PRSTontroller2.1: {obj.Name} Id: {id} Value: {count} Switch: {type} Pos: {f.BaseStream.Position}");
-                }
-
-                bool is3 = f.ReadBoolean();
-                //PRSTontroller旋轉動畫
-                if (is3) //3
-                {
-                    f.ReadBytes(0x2);//AA 27
-                    id = f.ReadInt16();
-                    //04 00 00 00 02 00 00 00 00 00 00 00 08 00 00 00 3D 00 00 00 47 00 00 00 FF FF FF FF 00 00 00 00 04 00 00 00 00 00 00 00 E1 0F C9 3F 00 00 00 80 00 00 00 00 0A 1A 00 00 E1 0F C9 3F 00 00 00 80 00 00 00 00 15 34 00 00 E1 0F C9 3F 00 00 00 80 00 00 00 00 2A 68 00 00 E1 0F C9 3F 00 00 00 80 00 00 00 00 00 00 00 00 04 00 00 00 00 00 00 00 FE FF 7F 33 00 00 00 00 00 00 00 00 0A 1A 00 00 FE FF 7F 33 00 00 00 80 2D E5 90 B4 15 34 00 00 B8 C5 61 B4 2D E5 90 B4 00 00 00 00 2A 68 00 00 B8 C5 61 B4 00 00 00 80 00 00 00 00 00 00 00 00 04 00 00 00 00 00 00 00 4A 7B FB 40 00 00 00 80 59 09 C9 3F 0A 1A 00 00 9E DF 16 41 59 09 C9 3F 08 13 C9 3F 15 34 00 00 98 01 30 41 08 13 C9 3F 44 0E 49 40 2A 68 00 00 90 45 62 41 44 0E 49 40 00 00 00 80 00 00 00 00 00 00 00 00 00 00 00 00 00 2A 68 00 00 00 00 00 00 00 00 00 00 00 00
-                    //04 00 00 00 02 00 00 00 00 00 00 00 3F 00 00 00 00 00 00 00 4E 00 6F 00 64 00 65 00 00 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 6C 09 C9 40 0A 1A 00 00 DA 0F C9 40 6C 09 C9 40 00 00 00 80 00 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 00 00 00 00 0A 1A 00 00 00 00 00 00 00 00 00 80 00 00 00 00 00 00 00 00 02 00 00 00 00 00 00 00 A1 A5 4E 40 00 00 00 80 00 00 00 00 0A 1A 00 00 A1 A5 4E 40 00 00 00 80 00 00 00 00
-                    //04 00 00 00 02 00 00 00 00 00 00 00 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 00 00 00 00
-                    //01 00 00 00 D1 00 00 00 00 00 00 00 2E E5 71 3F 63 69 05 3D A6 28 CB 3D 67 D9 9E BE 21 00 00 00
-                    int type = f.ReadInt32();
-                    switch (type)
-                    {
-                        case 4: //旋轉動畫關鍵幀 歐拉角
-                            {
-                                f.ReadBytes(0x8); //02 00 00 00 00 00 00 00
-                                var keyword = f.ReadBytes(0x10); //關鍵字 浮點數和字符都有可能
-                                Console.WriteLine($"PRSTontrollerAngleKey: \"{Encoding.Unicode.GetString(keyword).Replace("\0", "")}\" \"{BitConverter.ToString(keyword).Replace("-", " ")}\"");
-                                ParseRotateKeyframes("PRSTontrollerAngleAxisX");//CubicFloatKeyframeAxisX
-                                ParseRotateKeyframes("PRSTontrollerAngleAxisY");//CubicFloatKeyframeAxisY
-                                ParseRotateKeyframes("PRSTontrollerAngleAxisZ");//CubicFloatKeyframeAxisZ
-                                void ParseRotateKeyframes(string name)
-                                {
-                                    type = f.ReadInt32();
-                                    var count = f.ReadInt32();
-                                    switch (type)
-                                    {
-                                        case 0: //CubicIntKeyframeData
-                                            for (int i = 0; i < count; i++)
-                                            {
-                                                var frame = f.ReadInt32();
-                                                float value = f.ReadSingle();
-                                                float left = f.ReadSingle();
-                                                float right = f.ReadSingle();
-                                                Console.WriteLine($"{name}_{type}: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} value:{value,10:F6} left:{left,10:F6} right:{right,10:F6} Pos: {f.BaseStream.Position}");
-                                                obj.keyframeDataList.Add(new KeyframeDataItem($"{name}_{type}", frame, value, left, right, 0, 0, 0));
-                                            }
-                                            break;
-                                        case 1: //LinearIntKeyframeData
-                                            for (int i = 0; i < count; i++)
-                                            {
-                                                var frame = f.ReadInt32();
-                                                var value = f.ReadSingle();
-                                                Console.WriteLine($"{name}: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} value:{value,10:F6} Pos: {f.BaseStream.Position}");
-                                                obj.keyframeDataList.Add(new KeyframeDataItem($"{name}_{type}", frame, value, 0, 0, 0, 0, 0));
-                                            }
-                                            break;
-                                        case 2: //RawIntKeyframeData
-                                            for (int i = 0; i < count; i++)
-                                            {
-                                                var frame = f.ReadInt32();
-                                                var value = f.ReadSingle();
-                                                Console.WriteLine($"{name}: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} value:{value,10:F6} Pos: {f.BaseStream.Position}");
-                                                obj.keyframeDataList.Add(new KeyframeDataItem($"{name}_{type}", frame, value, 0, 0, 0, 0, 0));
-                                            }
-                                            break;
-                                        case 3: //NoEasingIntKeyframeData
-                                            for (int i = 0; i < count; i++)
-                                            {
-                                                var frame = f.ReadInt32();
-                                                var value = f.ReadSingle();
-                                                Console.WriteLine($"{name}: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} value:{value,10:F6} Pos: {f.BaseStream.Position}");
-                                                obj.keyframeDataList.Add(new KeyframeDataItem($"{name}_{type}", frame, value, 0, 0, 0, 0, 0));
-                                            }
-                                            break;
-                                        default:
-                                            Console.WriteLine($"NEW CASE PRSTontrollerAngle??");
-                                            Console.ReadLine();
-                                            break;
-                                    }
-                                }
-
-                                break;
-                            }
-                        case 1: //旋轉動畫 四元數  0 1 3都是如此
-                            {
-                                var count = f.ReadInt32();
-                                for (int i = 0; i < count; i++)
-                                {
-                                    var frame = f.ReadInt32();
-                                    var x = f.ReadSingle();
-                                    var y = f.ReadSingle();
-                                    var z = f.ReadSingle();
-                                    var w = f.ReadSingle();
-                                    Console.WriteLine($"PRSTontrollerAngleQuaternion: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} W:{w,10:F6} Pos: {f.BaseStream.Position}");
-                                    obj.keyframeDataList.Add(new KeyframeDataItem($"PRSTontrollerAngleQuaternion_{type}", frame, x, y, z, w, 0, 0));
-                                }
-                                break;
-                            }
-                        default:
-                            Console.WriteLine($"!!!NEW CASE PRSTontrollerAngle?? type: {type} Pos: {f.BaseStream.Position}");
-                            Console.ReadLine();
-                            break;
-                    }
-
-                }
-                //PRSTontrollerScale 縮放動畫
-                if (f.ReadBoolean()) //4
-                {
-                    f.ReadBytes(0x2);//AA 27
-                    id = f.ReadInt16();
-                    var type = f.ReadInt32();// 00 00 00 00
-                    var count = f.ReadInt32();
-                    switch (type)
-                    {
-                        case 1:
-                            for (int i = 0; i < count; i++)
-                            {
-                                //00 00 00 00 13 72 94 43 02 91 A4 42 12 C2 B6 41
-                                //00 00 00 00 CC A0 D3 C2 25 99 5F C2 80 1C 5A 40
-                                //D0 07 00 00 13 72 94 43 02 91 A4 42 12 C2 B6 41
-                                //00 00 00 00 00 80 6B 40 00 00 3D 3C C0 0F 9E 41
-                                //09 1A 00 00 00 80 6B 40 00 00 3D 3C C0 0F 9E 41
-                                var frame = f.ReadInt32();
-                                var x = f.ReadSingle();
-                                var y = f.ReadSingle();
-                                var z = f.ReadSingle();
-                                Console.WriteLine($"PRSTontrollerScale_{type}: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} Pos: {f.BaseStream.Position}");
-                                obj.keyframeDataList.Add(new KeyframeDataItem($"PRSTontrollerScale_{type}", frame, x, y, z, 0, 0, 0));
-                            }
-                            break;
-                        default:
-                            Console.WriteLine($"!!!NEW CASE PRSTontrollerScale?? type: {type} Pos: {f.BaseStream.Position}");
+                            Console.WriteLine($"!!! VisTontroller case {type}");
                             Console.ReadLine();
                             break;
                     }
                 }
-
-                //if (is3)
-                if (true)
-                {
-                    //00 00 00 00 00 00 00 00 00 00 00 00 35 05 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-                    //00 00 00 00 9C 47 00 00 00 00 00 00 9C 47 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-                    //00 00 00 00 09 1A 00 00 00 00 00 00 0A 1A 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-                    //DC 02 00 00 00 00 00 00 DD 02 00 00 00 00 00 00 DD 02 00 00 00 00 00 00
-                    //00 00 00 00 40 03 00 00 00 00 00 00 41 03 00 00 00 00 00 00 41 03 00 00
-                    //00 00 00 00 40 03 00 00 00 00 00 00 41 03 00 00 00 00 00 00 41 03 00 00 00 00 00
-                    //00 00 00 00 21 16 00 00 00 00 00 00 22 16 00 00 00 00 00 00 00 00 00 00 00 00 00
-                    //00 00 00 00 04 0D 00 00 00 00 00 00 05 0D 00 00 00 00 00 00 05 0D 00 00 00 00 00
-                    //00 00 00 00 A0 0F 00 00 00 00 00 00 A0 0F 00 00 00 00 00 00 A0 0F 00 00 00 00 00
-                    //00 00 00 00 19 41 00 00 00 00 00 00 1A 41 00 00 00 00 00 00 1A 41 00 00 00 00 00
-                    //00 00 00 00 00 00 00 00 00 00 00 00 81 22 00 00 00 00 00 00 00 00 00 00 00 00 00
-                    f.ReadBytes(0x1B); //unknow
-                    Console.WriteLine($"組參數0x1B: {obj.Name} Id: {id} Value: {null} Pos: {f.BaseStream.Position}");
-
-                    //var frame = f.ReadInt32();
-                    //var x = f.ReadSingle();
-                    //var y = f.ReadSingle();
-                    //var z = f.ReadSingle();
-                    //var u1 = f.ReadSingle();
-                    //var u2 = f.ReadSingle();
-                    //var u3 = f.ReadSingle();
-                    //var u4 = f.ReadInt32();
-                    //var u5 = f.ReadInt32();
-                    //var u6 = f.ReadInt32();
-                }
-
+            }
+            //AA 47 2A 05 4B 22 PRSTontroller 控制物件位置、旋轉、縮放（動畫）
+            else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x2A && flag[3] == 0x05 && flag[4] == 0x4B && flag[5] == 0x22)
+            {
+                
             }
             //AA 47 2B 06 FF 2F FloatTontroller uv動畫
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x2B && flag[3] == 0x06 && flag[4] == 0xFF && flag[5] == 0x2F)
@@ -1083,19 +929,19 @@ namespace _1S2Obj
                 var endTime = f.ReadInt32();
                 Console.WriteLine($"{valueName.Split('/')[1]}: {valueName.Split('/')[0]} Id: {id} value: {u1}/{_loopCount}/{u3}/{u4}/{u5}/{u6}/{startTime}/{endTime} Pos: {f.BaseStream.Position}");
 
-                var type = f.ReadBytes(0x2);
-                if (type[0] == 0xBB && type[1] == 0x27)
+                var check = f.ReadBytes(0x2);
+                if (check[0] == 0xBB && check[1] == 0x27)
                 {
                     id = f.ReadInt16();
                 }
-                else if (type[0] == 0xAA && type[1] == 0x27)
+                else if (check[0] == 0xAA && check[1] == 0x27)
                 {
                     var sb = new StringBuilder();
                     sb.AppendLine($"select (getNodeByName \"{valueName.Split('/')[0]}\" all:true)\r\nset animate on\r\nmeditMaterials[1] = $.material\r\nmeditMaterials[1].diffuseMap.coords.U_Offset.controller = Linear_Float()\r\nmeditMaterials[1].diffuseMap.coords.V_Offset.controller = Linear_Float()\r\nmeditMaterials[1].opacity.controller = Linear_Float()\r\nanimationRange = interval 0f {(int)Math.Round(((float)endTime / 1000) * 30, MidpointRounding.AwayFromZero)}f");
                     id = f.ReadInt16();
-                    var type2 = f.ReadInt32();
+                    var type = f.ReadInt32();
                     var count = f.ReadInt32();
-                    switch (type2) //03 00 00 00 / 00 00 00 00
+                    switch (type)
                     {
                         case 3://NoEasingFloatKeyframe
                             for (int i = 0; i < count; i++)
@@ -1106,23 +952,7 @@ namespace _1S2Obj
                                     value *= 100;
                                 Console.WriteLine($"{valueName.Split('/')[1]}: {valueName.Split('/')[0]} time: {time} value: {value}");
                                 sb.AppendLine($"sliderTime = {(int)Math.Round(((float)time / 1000) * 30, MidpointRounding.AwayFromZero)}f;meditMaterials[1].{valueName.Split('/')[1]} = {value};");
-                            }
-                            break;
-                        case 2://CubicAltFloatKeyframe
-                            for (int i = 0; i < count; i++)
-                            {
-                                int time = f.ReadInt32();
-                                float value = f.ReadSingle();
-                                float x1 = f.ReadSingle();
-                                float x2 = f.ReadSingle();
-                                float x3 = f.ReadSingle();
-                            }
-                            break;
-                        case 1://LinearFloatKeyframe
-                            for (int i = 0; i < count; i++)
-                            {
-                                int time = f.ReadInt32();
-                                float value = f.ReadSingle();
+                                Mainobj.keyframeDataList.Add(new KeyframeDataItem($"{valueName.Split('/')[1]}", time, value,0,0,0,0,0));
                             }
                             break;
                         case 0://CubicFloatKeyframe
@@ -1136,10 +966,11 @@ namespace _1S2Obj
                                     value *= 100;
                                 Console.WriteLine($"{valueName.Split('/')[1]}: {valueName.Split('/')[0]} time: {time} value: {value} / {leftSlop} / {rightSlop}");
                                 sb.AppendLine($"sliderTime = {(int)Math.Round(((float)time / 1000) * 30, MidpointRounding.AwayFromZero)}f;meditMaterials[1].{valueName.Split('/')[1]} = {value};");
+                                Mainobj.keyframeDataList.Add(new KeyframeDataItem($"{valueName.Split('/')[1]}", time, value, 0, 0, 0, 0, 0));
                             }
                             break;
                         default:
-                            Console.WriteLine("!!! new case??");
+                            Console.WriteLine($"!!! FloatTontroller case {type}");
                             Console.ReadLine();
                             break;
                     }
@@ -1150,6 +981,51 @@ namespace _1S2Obj
                         _sb.AppendLine(sb.ToString());
                     }
                 }
+            }
+            //AA 47 4B 05 59 23 AlphaProperty
+            else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x4B && flag[3] == 0x05 && flag[4] == 0x59 && flag[5] == 0x23)
+            {
+                id = f.ReadInt16();
+                bool UseBlend = f.ReadBoolean(); //是否啟用混合（透明物體）
+                int SourceColorFactor = f.ReadInt32(); //源顏色因子
+                int DestinationColorFactor = f.ReadInt32(); //目標顏色因子
+                bool UseAlpha = f.ReadBoolean(); //啟用透明
+                int AlphaFunction = f.ReadInt32(); //透明度測試函數
+                byte AlphaRef = f.ReadByte(); //透明度
+                string GetBlendArg(int mode) =>
+                    mode == 1 ? "Zero" :
+                    mode == 2 ? "One" :
+                    mode == 3 ? "SourceColor" :
+                    mode == 4 ? "InverseSourceColor" :
+                    mode == 5 ? "SourceAlpha" :
+                    mode == 6 ? "InverseSourceAlpha" :
+                    mode == 7 ? "DestinationAlpha" :
+                    mode == 8 ? "InverseDestinationAlpha" :
+                    mode == 9 ? "DestinationColor" :
+                    mode == 10 ? "InverseDestinationColor" :
+                    mode == 11 ? "SourceAlphaSaturate" :
+                    mode == 12 ? "BothSourceAlpha" :
+                    mode == 13 ? "BothInverseSourceAlpha" :
+                    mode == 14 ? "BlendFactor" :
+                    mode == 15 ? "InverseBlendFactor" :
+                    mode == 16 ? "SourceColor2" :
+                    mode == 17 ? "InverseSourceColor2" :
+                    $"Unknown({mode})";
+
+                Console.WriteLine($"AlphaProperty:\r\n id: {id}\r\n UseBlend: {UseBlend}\r\n SourceColorFactor: {GetBlendArg(SourceColorFactor)}\r\n DestinationColorFactor: {GetBlendArg(SourceColorFactor)}\r\n UseAlpha: {UseAlpha}\r\n AlphaFunction: {AlphaFunction}\r\n AlphaRef: {AlphaRef}");
+            }
+            //AA 47 45 06 39 32 BackFaceProperty
+            else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x45 && flag[3] == 0x06 && flag[4] == 0x39 && flag[5] == 0x32)
+            {
+                id = f.ReadInt16();
+                //D3D12_CULL_MODE  不渲染的面
+                string GetCullMode(int mode) =>
+                    mode == 1 ? "None" :
+                    mode == 2 ? "Front" :
+                    mode == 3 ? "Back" :
+                    $"Unknown({mode})";
+                int CullMode = f.ReadInt32();
+                Console.WriteLine($"BackFaceProperty: id: {id} Pos: {f.BaseStream.Position} D3D12_CULL_MODE: {GetCullMode(CullMode)}");
             }
             //AA 47 81 04 AA 19 FogProperty
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x81 && flag[3] == 0x04 && flag[4] == 0xAA && flag[5] == 0x19)
@@ -1283,38 +1159,9 @@ namespace _1S2Obj
 
                     //AA 47 67 05 0D 25 VisTontroller 控制物件顯示/隱藏、遮擋、事件觸發可視化
                     if (f.ReadBoolean())//0
-                    {
-                        f.ReadBytes(0x6);
-                        id = f.ReadInt16();
-                        //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 2A 04 00 00
-                        f.ReadBytes(0x20);
-                        Console.WriteLine($"VisTontroller: {obj.Name} id: {id} Pos: {f.BaseStream.Position}");
-
-                        //AA 27 / BB 27
-                        var check = f.ReadBytes(0x2);
-                        if (check[0] == 0xBB && check[1] == 0x27)
-                        {
-                            id = f.ReadInt16();
-                        }
-                        else if (check[0] == 0xAA && check[1] == 0x27)
-                        {
-                            id = f.ReadInt16();
-                            //03 00 00 00 05 00 00 00 00 00 00 00 01 4D 01 00 00 01 9A 02 00 00 00 E8 03 00 00 00 2A 04 00 00 01
-                            //03 00 00 00 01 00 00 00 00 00 00 00 01
-                            int BoolKeyDataType = f.ReadInt32();//NoEasing = 3,
-                            int count = f.ReadInt32();
-                            for (int i = 0; i < count; i++)
-                            {
-                                f.ReadInt32();//E8 03 00 00
-                                f.ReadBoolean();//00 / 01
-                            }
-                            Console.WriteLine($" BoolKeyDataType: {BoolKeyDataType} count: {count}");
-
-                        }
-                    }
+                        AA47Select(f);
 
                     bool is1 = f.ReadBoolean();
-                    //var objAnimation = new StringBuilder();
                     //AA 47 2A 05 4B 22 PRSTontroller 控制物件位置、旋轉、縮放（動畫）
                     if (is1) //1
                     {
@@ -1535,7 +1382,7 @@ namespace _1S2Obj
                                     var u4 = f.ReadInt32();
                                     var u5 = f.ReadInt32();
                                     var u6 = f.ReadInt32();
-                                    //Console.WriteLine($"PRSTontrollerScale_{type}: {obj.Name} Id: {id} x: {x} y:{y} z:{z} value:{u1}/{u2}/{u3}/{u4}/{u5}/{u6} Pos: {f.BaseStream.Position}");
+                                    //Console.WriteLine($"PRSTontrollerScale_{type}: {obj.Name} Id: {id} Frame: {frame,-6 } x: {x} y:{y} z:{z} value:{u1}/{u2}/{u3}/{u4}/{u5}/{u6} Pos: {f.BaseStream.Position}");
                                     obj.keyframeDataList.Add(new KeyframeDataItem($"PRSTontrollerScale_{type}", frame, x, y, z, u1, u2, u3));
                                 }
                                 break;
@@ -1546,69 +1393,43 @@ namespace _1S2Obj
                         }
                     }
 
-                    //if (is3)
                     if (is1)
                     {
-                        //00 00 00 00 00 00 00 00 00 00 00 00 35 05 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-                        //00 00 00 00 9C 47 00 00 00 00 00 00 9C 47 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-                        //00 00 00 00 09 1A 00 00 00 00 00 00 0A 1A 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-                        //DC 02 00 00 00 00 00 00 DD 02 00 00 00 00 00 00 DD 02 00 00 00 00 00 00
-                        //00 00 00 00 40 03 00 00 00 00 00 00 41 03 00 00 00 00 00 00 41 03 00 00
                         //00 00 00 00 40 03 00 00 00 00 00 00 41 03 00 00 00 00 00 00 41 03 00 00 00 00 00
                         //00 00 00 00 21 16 00 00 00 00 00 00 22 16 00 00 00 00 00 00 00 00 00 00 00 00 00
                         //00 00 00 00 04 0D 00 00 00 00 00 00 05 0D 00 00 00 00 00 00 05 0D 00 00 00 00 00
                         //00 00 00 00 A0 0F 00 00 00 00 00 00 A0 0F 00 00 00 00 00 00 A0 0F 00 00 00 00 00
                         //00 00 00 00 19 41 00 00 00 00 00 00 1A 41 00 00 00 00 00 00 1A 41 00 00 00 00 00
                         //00 00 00 00 00 00 00 00 00 00 00 00 81 22 00 00 00 00 00 00 00 00 00 00 00 00 00
-                        f.ReadBytes(0x1B); //unknow
-                        Console.WriteLine($"組參數0x1B: {obj.Name} Id: {id} Value: {null} Pos: {f.BaseStream.Position}");
-
-                        //var frame = f.ReadInt32();
-                        //var x = f.ReadSingle();
-                        //var y = f.ReadSingle();
-                        //var z = f.ReadSingle();
-                        //var u1 = f.ReadSingle();
-                        //var u2 = f.ReadSingle();
-                        //var u3 = f.ReadSingle();
-                        //var u4 = f.ReadInt32();
-                        //var u5 = f.ReadInt32();
-                        //var u6 = f.ReadInt32();
+                        var StartPosition = f.ReadInt32();
+                        var EndPosition = f.ReadInt32();
+                        var StartAngle = f.ReadInt32();
+                        var EndAngle = f.ReadInt32();
+                        var StartScale = f.ReadInt32();
+                        var EndScale = f.ReadInt32();
+                        var keyword = f.ReadBytes(0x3); //00 00 00
+                        Console.WriteLine($"PRSTontrollerFoot: {obj.Name} Id: {id} Value: {StartPosition}/{EndPosition}/{StartAngle}/{EndAngle}/{StartScale}/{EndScale}/{BitConverter.ToString(keyword).Replace("-", " ")} Pos: {f.BaseStream.Position}");
                     }
 
 
-                    //00 00 00 00 00 00 00 00 00 00 00 00 2A 68 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-                    //00 00 00 00 09 1A 00 00 00 00 00 00 0A 1A 00 00 00 00 00 00 0A 1A 00 00 00 00 00 00 00 00 00 00 00 00
-                    //f.ReadBytes(0x7);
-                    if (f.ReadBoolean()) //5
-                    {
-                        //_fogProperty
+                    //fogProperty
+                    if (f.ReadBoolean())
                         AA47Select(f);
-                    }
-                    if (f.ReadBoolean()) //6
-                    {
-                        //_mtlProperty
+                    //mtlProperty
+                    if (f.ReadBoolean())
                         AA47Select(f);
-                    }
-                    if (f.ReadBoolean()) //7
-                    {
-                        //_texProperty
+                    //texProperty
+                    if (f.ReadBoolean())
                         AA47Select(f);
-                    }
-                    if (f.ReadBoolean()) //8
-                    {
-                        //_toonProperty
+                    //toonProperty
+                    if (f.ReadBoolean())
                         AA47Select(f);
-                    }
-                    if (f.ReadBoolean()) //9
-                    {
-                        //_wireProperty
+                    //wireProperty
+                    if (f.ReadBoolean())
                         AA47Select(f);
-                    }
-                    if (f.ReadBoolean()) //10
-                    {
-                        //AA 47 DC 04 E9 1D ZBufProperty
+                    //AA 47 DC 04 E9 1D ZBufProperty
+                    if (f.ReadBoolean())
                         AA47Select(f);
-                    }
                     if (f.ReadBoolean()) //11
                     {
                         //AA 27 / BB 27
@@ -1624,134 +1445,31 @@ namespace _1S2Obj
                             id = f.ReadInt16();
                             var PropertyList = ParseProperty(f);
                             Console.WriteLine($"{obj.Name} Tree: {f.BaseStream.Position}\r\n{PrintPropertyTree(PropertyList)}");
-                            obj.Properties.Add("ToLucci", PrintPropertyTree(PropertyList));
-                        }
-                        else
-                        {
-                            Console.WriteLine($"!!!Error PropertyList: {obj.Name} Id: {id} Value: {null} Pos:{f.BaseStream.Position}");
+                            obj.Properties.Add("GroupProperty", PrintPropertyTree(PropertyList));
                         }
                     }
-
-                    //檢查一下
-                    //CheckDataEndCode:
-                    //byte[] bytes = f.ReadBytes(0xE);
-                    //f.BaseStream.Seek(-0xE, SeekOrigin.Current);
-                    //if ((bytes[0] == 0xAA && bytes[1] == 0x47) || (bytes[0] == 0xBB && bytes[1] == 0x27))
-                    //{
-                    //    Console.WriteLine($"-----Mesh 屬性解析正確 Pos: {f.BaseStream.Position}");
-                    //}
-                    //else if (bytes[4] == 0xAA && bytes[5] == 0x47)
-                    //{
-                    //    Console.WriteLine($"-----Mesh 偏移 0x4 Pos: {f.BaseStream.Position}");
-                    //    f.ReadBytes(0x4);
-                    //}
-                    //else if (bytes[8] == 0xAA && bytes[9] == 0x47)
-                    //{
-                    //    Console.WriteLine($"-----Mesh 偏移 X8 Pos: {f.BaseStream.Position}");
-                    //    f.ReadBytes(0x8);
-                    //}
-                    //else if (bytes[2] == 0x80 && bytes[3] == 0x3F)
-                    //{
-                    //    //sky應該返回到父級dummy 偷懶了
-                    //    Console.WriteLine($"-----Sky 屬性解析正確 Pos: {f.BaseStream.Position}");
-                    //}
-                    //else
-                    //{
-                    //    Console.WriteLine($"wtf: {string.Join(" ", bytes.Select(b => b.ToString("X2")))} Pos: {f.BaseStream.Position}");
-                    //    Console.WriteLine();
-                    //}
                 }
                 else
                 {
                     f.ReadBytes(0x21);
                     var unknow1 = f.ReadInt16();
                     if (f.ReadBoolean()) // 1
-                    {
-                        Console.WriteLine("DEBUG_1_visTontroller");
-                    }
+                        Console.ReadLine();
                     if (f.ReadBoolean()) // 2
-                    {
-                        Console.WriteLine("DEBUG_2_prsTontroller");
-                    }
-                    //後面可能有13個bool
+                        Console.ReadLine();
 
-                    if (f.ReadBoolean()) // 3 AlphaProperty
-                    {
-                        //AA 47 4B 05 59 23
-                        //01 05 00 00 00 06 00 00 00 00 05 00 00 00 00 空氣墻全透明 橙色 / 海浪
-                        //00 05 00 00 00 06 00 00 00 01 05 00 00 00 7F 濺起的水花 / 方向圓形路牌 / 柵欄
-                        //00 01 00 00 00 03 00 00 00 01 05 00 00 00 7F 旗子背景透明 / 通用數量多
-                        byte[] type = f.ReadBytes(0x2);
-                        if (type[0] == 0xBB && type[1] == 0x47)
-                        {
-                            id = f.ReadInt16();
-                        }
-                        else if (type[0] == 0xAA && type[1] == 0x47)
-                        {
-                            f.ReadBytes(0x4);
-                            id = f.ReadInt16();
-                            bool UseBlend = f.ReadBoolean(); //是否啟用混合（透明物體）
-                            int SourceColorFactor = f.ReadInt32(); //源顏色因子
-                            int DestinationColorFactor = f.ReadInt32(); //目標顏色因子
-                            bool UseAlpha = f.ReadBoolean(); //啟用透明
-                            int AlphaFunction = f.ReadInt32(); //透明度測試函數
-                            byte AlphaRef = f.ReadByte(); //透明度
-                            string GetBlendArg(int mode) =>
-                                mode == 1 ? "Zero" :
-                                mode == 2 ? "One" :
-                                mode == 3 ? "SourceColor" :
-                                mode == 4 ? "InverseSourceColor" :
-                                mode == 5 ? "SourceAlpha" :
-                                mode == 6 ? "InverseSourceAlpha" :
-                                mode == 7 ? "DestinationAlpha" :
-                                mode == 8 ? "InverseDestinationAlpha" :
-                                mode == 9 ? "DestinationColor" :
-                                mode == 10 ? "InverseDestinationColor" :
-                                mode == 11 ? "SourceAlphaSaturate" :
-                                mode == 12 ? "BothSourceAlpha" :
-                                mode == 13 ? "BothInverseSourceAlpha" :
-                                mode == 14 ? "BlendFactor" :
-                                mode == 15 ? "InverseBlendFactor" :
-                                mode == 16 ? "SourceColor2" :
-                                mode == 17 ? "InverseSourceColor2" :
-                                $"Unknown({mode})";
-
-                            Console.WriteLine($"AlphaProperty: \r\n Name: {obj.Name}\r\n id: {id}\r\n UseBlend: {UseBlend}\r\n SourceColorFactor: {GetBlendArg(SourceColorFactor)}\r\n DestinationColorFactor: {GetBlendArg(SourceColorFactor)}\r\n UseAlpha: {UseAlpha}\r\n AlphaFunction: {AlphaFunction}\r\n AlphaRef: {AlphaRef}");
-                        }
-                    }
-                    if (f.ReadBoolean()) // 4 BackFaceProperty
-                    {
-                        //AA 47 45 06 39 32 83 00 01 00 00 00
-                        byte[] type = f.ReadBytes(0x2);
-                        if (type[0] == 0xBB && type[1] == 0x47)
-                        {
-                            f.ReadInt16();
-                        }
-                        else if (type[0] == 0xAA && type[1] == 0x47)
-                        {
-                            //AA 47 45 06 39 32
-                            f.ReadBytes(0x4);
-                            id = f.ReadInt16();
-                            //D3D12_CULL_MODE  不渲染的面
-                            string GetCullMode(int mode) =>
-                                mode == 1 ? "None" :
-                                mode == 2 ? "Front" :
-                                mode == 3 ? "Back" :
-                                $"Unknown({mode})";
-                            int CullMode = f.ReadInt32();
-                            Console.WriteLine($"BackFaceProperty: {obj.Name} id: {id} Pos: {f.BaseStream.Position} D3D12_CULL_MODE: {GetCullMode(CullMode)}");
-                        }
-                    }
+                    //AA 47 4B 05 59 23 AlphaProperty
+                    if (f.ReadBoolean()) // 3
+                        AA47Select(f);
+                    //AA 47 45 06 39 32 BackFaceProperty
+                    if (f.ReadBoolean()) // 4 
+                        AA47Select(f);
+                    //AA 47 81 04 AA 19 FogProperty
                     if (f.ReadBoolean()) // 5
-                    {
-                        //AA 47 81 04 AA 19 FogProperty
                         AA47Select(f);
-                    }
+                    //AA 47 92 04 56 1A MtlProperty
                     if (f.ReadBoolean()) // 6
-                    {
-                        //AA 47 92 04 56 1A MtlProperty
                         AA47Select(f);
-                    }
 
                     if (f.ReadBoolean()) // 7 材質相關 TexProperty / ColorTontroller 
                     {
@@ -1759,16 +1477,12 @@ namespace _1S2Obj
                         if (type[0] == 0xBB && type[1] == 0x47)
                         {
                             f.BaseStream.Seek(-0x4, SeekOrigin.Current);
-                            id = f.ReadInt16(); //材質模塊複用id
-                                                //obj.Properties.Add("TextureName", TextureList[id]);//給BB 47 材質複用
-                                                //先尋找模板id 再通過該模板獲取材質
+                            id = f.ReadInt16();
                             if (TextureList.TryGetValue(id, out string textureName))
                             {
                                 obj.Properties.Add("TextureName", textureName);
+                                Console.WriteLine($"Copy Texture Id: {id}");
                             }
-                            //Console.WriteLine($"Copy Texture Id: {id} Value: {BitConverter.ToString(f.ReadBytes(0x8))}");
-                            //goto CheckDataEndCode; //直接解析結束
-                            Console.WriteLine($"Copy Texture Id: {id}");
                         }
                         //AA 47 96 04 79 1A TexProperty
                         else if (type[0] == 0xAA && type[1] == 0x47 && type[2] == 0x96 && type[3] == 0x04 && type[4] == 0x79 && type[5] == 0x1A)
@@ -1861,15 +1575,15 @@ namespace _1S2Obj
                             obj.Properties.Add("TextureMode", $"{uMode}/{vMode}/{MinFilter}/{MagFilter}/{MipFilter}/{MaxAnisotropy}");
 
                             if (f.ReadBoolean())
-                                AA47Select(f, $"{obj.Name}/diffuseMap.coords.U_Offset");
+                                obj.keyframeDataList = AA47Select(f, $"{obj.Name}/diffuseMap.coords.U_Offset").keyframeDataList;
                             if (f.ReadBoolean())
-                                AA47Select(f, $"{obj.Name}/diffuseMap.coords.V_Offset");
+                                obj.keyframeDataList = AA47Select(f, $"{obj.Name}/diffuseMap.coords.V_Offset").keyframeDataList;
                             if (f.ReadBoolean())
-                                AA47Select(f, $"{obj.Name}/diffuseMap.coords.U_Tiling");
+                                obj.keyframeDataList = AA47Select(f, $"{obj.Name}/diffuseMap.coords.U_Tiling").keyframeDataList;
                             if (f.ReadBoolean())
-                                AA47Select(f, $"{obj.Name}/diffuseMap.coords.V_Tiling");
+                                obj.keyframeDataList = AA47Select(f, $"{obj.Name}/diffuseMap.coords.V_Tiling").keyframeDataList;
                             if (f.ReadBoolean())
-                                AA47Select(f, $"{obj.Name}/diffuseMap.coords.Angle");
+                                obj.keyframeDataList = AA47Select(f, $"{obj.Name}/diffuseMap.coords.Angle").keyframeDataList;
 
                             //透明度
                             var TextureAlpha = f.ReadSingle();
@@ -1879,7 +1593,7 @@ namespace _1S2Obj
 
                             //AlphaTontroller
                             if (f.ReadBoolean())
-                                AA47Select(f, $"{obj.Name}/opacity");
+                                obj.keyframeDataList = AA47Select(f, $"{obj.Name}/opacity").keyframeDataList;
 
                             //Property
                             if (f.ReadBoolean()) //9
@@ -1896,13 +1610,9 @@ namespace _1S2Obj
                                     var PropertyList = ParseProperty(f);
                                     Console.WriteLine($"Tree: {f.BaseStream.Position}\r\n{PrintPropertyTree(PropertyList)}");
                                 }
-                                else
-                                {
-                                    Console.WriteLine($"wtf3Name: {obj.Name} Id: {id} Value: {null} Pos:{f.BaseStream.Position}");
-                                }
                             }
                         }
-                        // AA 47 34 06 67 30 ColorTontroller
+                        //AA 47 34 06 67 30 ColorTontroller
                         else if (type[0] == 0xAA && type[1] == 0x47 && type[2] == 0x34 && type[3] == 0x06 && type[4] == 0x67 && type[5] == 0x30)
                         {
                             id = f.ReadInt16();
@@ -2007,19 +1717,13 @@ namespace _1S2Obj
                     //00 00 00 00 00 00 FA 45
                     //ToonProperty
                     if (f.ReadBoolean())
-                    {
                         AA47Select(f);
-                    }
                     //WireProperty
                     if (f.ReadBoolean())
-                    {
                         AA47Select(f);
-                    }
                     //ZBufProperty
                     if (f.ReadBoolean())
-                    {
                         AA47Select(f);
-                    }
 
                     //_additionalProp
                     if (f.ReadBoolean())
@@ -2042,59 +1746,73 @@ namespace _1S2Obj
                         }
                     }
 
-                    //-----------------------------------------解析結束 已經到達AA 27 模型
                     //檢查是否文件結尾
-                    if (f.BaseStream.Position >= f.BaseStream.Length) return obj;
-                    if (f.BaseStream.Length - f.BaseStream.Position < 60) return obj;
-
-                    byte[] bytes = f.ReadBytes(0x60);
-                    f.BaseStream.Seek(-0x60, SeekOrigin.Current);
-
-                    if ((bytes[4] == 0xAA && bytes[5] == 0x27) || (bytes[4] == 0xBB && bytes[5] == 0x27))
+                    if (true)
                     {
-                        var babo = f.ReadSingle();
-                        Console.WriteLine($"-----Mesh 屬性解析正確----27 value: {babo} Pos: {f.BaseStream.Position}");
-                    }
-                    else if((bytes[0] == 0xAA && bytes[1] == 0x27) || (bytes[0] == 0xBB && bytes[1] == 0x27))
-                    {
-                        Console.WriteLine($"-----Mesh 屬性解析正確----27 Pos: {f.BaseStream.Position}");
-                    }
-                    else if((bytes[4] == 0xAA && bytes[5] == 0x47) || (bytes[4] == 0xBB && bytes[5] == 0x47))
-                    {
-                        var babo = f.ReadSingle();
-                        Console.WriteLine($"-----Mesh 屬性解析正確--47 value: {babo} Pos: {f.BaseStream.Position}");
-                    }
-                    else if ((bytes[0] == 0xAA && bytes[1] == 0x47) || (bytes[0] == 0xBB && bytes[1] == 0x47))
-                    {
-                        Console.WriteLine($"-----Mesh 屬性解析正確--47 Pos: {f.BaseStream.Position}");
-                    }
-                    else if (bytes[4] == 0xAA && bytes[5] == 0x27)
-                    {
-                        var babo = f.ReadSingle();
-                        Console.WriteLine($"-----Mesh 偏移 0x4 value: {babo} Pos: {f.BaseStream.Position}");
-                        f.ReadBytes(0x4);
-                    }
-                    else if (bytes[12] == 0xAA && bytes[13] == 0x27)
-                    {
-                        var babo = f.ReadSingle();
-                        var babo2 = f.ReadSingle();
-                        Console.WriteLine($"-----Mesh 偏移 X8 value: {babo}/{babo2} Pos: {f.BaseStream.Position}");
-                    }
-                    //檢查組結尾數據 00 00 80 3F 
-                    else if (bytes[93] == 0xEE && bytes[94] == 0xE3 && bytes[95] == 0x6C)
-                    {
-                        Console.WriteLine($"-----檢查組結尾數據 數據有點不正確 Pos: {f.BaseStream.Position}");
-                    }
-                    //檢查組結尾數據 00 00 80 3F + 0x4
-                    else if (bytes[89] == 0xEE && bytes[90] == 0xE3 && bytes[91] == 0x6C)
-                    {
-                        Console.WriteLine($"-----檢查組結尾數據 Pos: {f.BaseStream.Position}");
-                        //f.BaseStream.Seek(-0x4, SeekOrigin.Current);
+                        var alphaBias = f.ReadSingle();
+                        Console.WriteLine($"{obj.Name}: alphaBias: {alphaBias}");
                     }
                     else
                     {
-                        Console.WriteLine($"-----檢查組數據 crash: {string.Join(" ", bytes.Select(b => b.ToString("X2")))} Pos: {f.BaseStream.Position}");
-                        Console.WriteLine();
+                        if (f.BaseStream.Position >= f.BaseStream.Length) return obj;
+                        if (f.BaseStream.Length - f.BaseStream.Position < 60) return obj;
+
+                        byte[] bytes = f.ReadBytes(0x60);
+                        f.BaseStream.Seek(-0x60, SeekOrigin.Current);
+
+                        if ((bytes[4] == 0xAA && bytes[5] == 0x27) || (bytes[4] == 0xBB && bytes[5] == 0x27))
+                        {
+                            var alphaBias = f.ReadSingle();
+                            Console.WriteLine($"-----Mesh 屬性解析正確----27 value: {alphaBias} Pos: {f.BaseStream.Position}");
+
+                            Console.WriteLine();
+                            if (alphaBias != 0)
+                            {
+
+                                Console.WriteLine();
+                            }
+                        }
+                        else if ((bytes[0] == 0xAA && bytes[1] == 0x27) || (bytes[0] == 0xBB && bytes[1] == 0x27))
+                        {
+                            Console.WriteLine($"-----Mesh 屬性解析正確----27 Pos: {f.BaseStream.Position}");
+                        }
+                        else if ((bytes[4] == 0xAA && bytes[5] == 0x47) || (bytes[4] == 0xBB && bytes[5] == 0x47))
+                        {
+                            var babo = f.ReadSingle();
+                            Console.WriteLine($"-----Mesh 屬性解析正確--47 value: {babo} Pos: {f.BaseStream.Position}");
+                        }
+                        else if ((bytes[0] == 0xAA && bytes[1] == 0x47) || (bytes[0] == 0xBB && bytes[1] == 0x47))
+                        {
+                            Console.WriteLine($"-----Mesh 屬性解析正確--47 Pos: {f.BaseStream.Position}");
+                        }
+                        else if (bytes[4] == 0xAA && bytes[5] == 0x27)
+                        {
+                            var babo = f.ReadSingle();
+                            Console.WriteLine($"-----Mesh 偏移 0x4 value: {babo} Pos: {f.BaseStream.Position}");
+                            f.ReadBytes(0x4);
+                        }
+                        else if (bytes[12] == 0xAA && bytes[13] == 0x27)
+                        {
+                            var babo = f.ReadSingle();
+                            var babo2 = f.ReadSingle();
+                            Console.WriteLine($"-----Mesh 偏移 X8 value: {babo}/{babo2} Pos: {f.BaseStream.Position}");
+                        }
+                        //檢查組結尾數據 00 00 80 3F 
+                        else if (bytes[93] == 0xEE && bytes[94] == 0xE3 && bytes[95] == 0x6C)
+                        {
+                            Console.WriteLine($"-----檢查組結尾數據 數據有點不正確 Pos: {f.BaseStream.Position}");
+                        }
+                        //檢查組結尾數據 00 00 80 3F + 0x4
+                        else if (bytes[89] == 0xEE && bytes[90] == 0xE3 && bytes[91] == 0x6C)
+                        {
+                            Console.WriteLine($"-----檢查組結尾數據 Pos: {f.BaseStream.Position}");
+                            //f.BaseStream.Seek(-0x4, SeekOrigin.Current);
+                        }
+                        else
+                        {
+                            Console.WriteLine($"-----檢查組數據 crash: {string.Join(" ", bytes.Select(b => b.ToString("X2")))} Pos: {f.BaseStream.Position}");
+                            Console.WriteLine();
+                        }
                     }
                 }
             }
@@ -2530,21 +2248,13 @@ namespace _1S2Obj
 
             // 显示 Attributes（如果有）
             if (node.Attributes?.Count > 0)
-            {
                 foreach (var attr in node.Attributes)
-                {
                     sb.AppendLine($"{prefix}  [{attr.Key} = \"{attr.Value}\"]");
-                }
-            }
 
             // 递归子节点
             if (node.Children?.Count > 0)
-            {
                 foreach (var child in node.Children)
-                {
                     sb.Append(PrintPropertyTree(child, indent + 1));
-                }
-            }
 
             return sb.ToString();
         }
@@ -2585,9 +2295,7 @@ namespace _1S2Obj
             var numberOfChild = f.ReadInt16(); //01 00
             var unknow = f.ReadInt16(); //98 00
             for (int z = 0; z < numberOfChild; z++)
-            {
                 obj.Child.Add(AA47Select(f));
-            }
 
             Vector3 scaleX = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
             Vector3 scaleY = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());

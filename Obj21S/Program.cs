@@ -22,7 +22,7 @@ namespace Obj21S
 
             FbxParser.LoadFbxModels(@"C:\Users\Administrator\Desktop\1\test.fbx");
 
-            string objFile = @"C:\Users\Administrator\Desktop\1\1merge.obj";
+            string objFile = @"C:\Users\Administrator\Desktop\1\1.obj";
             objFile = @"C:\Users\Administrator\Desktop\王者峡谷MAP0\MAP5.obj";
             //objFile = @"C:\Users\Administrator\Desktop\122\8.obj";
             //objFile = @"C:\Users\Administrator\Desktop\ae86.obj";
@@ -577,16 +577,12 @@ namespace Obj21S
 
                         }
                         else
-                        {
                             bw.Write(false);
-                        }
                         bw.Write(Str2Hex("00 00 00 00 00 00 00 00"));
 
                     }
                     else
-                    {
                         bw.Write(false);
-                    }
 
                     //模型數據
                     bw.Write(Str2Hex("AA 27"));
@@ -606,9 +602,7 @@ namespace Obj21S
                         }
                     }
                     else
-                    {
                         bw.Write(false);
-                    }
 
                     // ---- Normals ----
                     if (obj.Normals.Count > 0)
@@ -622,9 +616,7 @@ namespace Obj21S
                         }
                     }
                     else
-                    {
                         bw.Write(false);
-                    }
 
                     // ---- FF 區段 ----
                     bw.Write(false);
@@ -641,9 +633,7 @@ namespace Obj21S
                         }
                     }
                     else
-                    {
                         bw.Write(false);
-                    }
 
                     bw.Write(false); // 結尾標記
 
@@ -1097,7 +1087,7 @@ namespace Obj21S
                 File.WriteAllBytes(outputPath, ms.ToArray());
             }
         }
-        private static void WriteProperty(PropertyNode node, BinaryWriter writer)
+        public static void WriteProperty(PropertyNode node, BinaryWriter writer)
         {
             // 写 Name：先写字符数（不是字节数！），再写 UTF-16 字节
             byte[] nameBytes = Encoding.Unicode.GetBytes(node.Name);
@@ -1137,7 +1127,7 @@ namespace Obj21S
                 }
             }
         }
-        private static byte[] Str2Hex(string hexString)
+        public static byte[] Str2Hex(string hexString)
         {
             return hexString
             .Split(' ', (char)StringSplitOptions.RemoveEmptyEntries)   // 按空格分割
@@ -1227,7 +1217,7 @@ namespace Obj21S
 
             Console.WriteLine($"{obj.Name,-8}: Ver: {obj.Vertices.Count,-6} UV: {obj.UVs.Count,-6} Face: {obj.Faces.Count,-6} Texture: {obj.MaterialName}");
         }
-        private static void StructurePRS(ObjModel obj, BinaryWriter bw)
+        public static void StructurePRS(ObjModel obj, BinaryWriter bw)
         {
             //模型的旋轉和坐標
             var Hex = "00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 80 3F 00 00 80 3F";

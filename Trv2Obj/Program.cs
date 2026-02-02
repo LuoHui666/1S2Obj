@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Aspose.ThreeD.Entities;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -42,14 +43,14 @@ namespace _1S2Obj
             {
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_R022\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_R04\track.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\abyss_R03\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\ice_R03\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_R04\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\village_R91\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_L01_02\skydome.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\draft\slipstream_EF.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cotton1\model.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cotton1\model.1s";v
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\f08.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\puffet3\model.1s";
@@ -83,7 +84,7 @@ namespace _1S2Obj
 
             //Console.WriteLine("開始合併obj");
             string saveName = "1merge";
-            MergeExportedObjs(SavePath, $"{SavePath}{saveName}.mtl", saveName, 1);
+            OBJExporter.MergeExportedObjs(SavePath, $"{SavePath}{saveName}.mtl", saveName, 1);
         }
         // 給dll用的
         public static PartObj Convert1SToObj(string filepath)
@@ -92,13 +93,11 @@ namespace _1S2Obj
             var partObj = Read1S(filepath);
             return partObj;
         }
-        public static PartObj Read1S(string filepath)
+        public static PartObj Read1S(string filepath, bool IncludeSkydome = false)
         {
             Console.WriteLine($"------------ {filepath} ------------");
-            var partObj = new PartObj
-            {
-                Name = "ObjByLuoHui"
-            };
+            var partObj = new PartObj();
+            partObj.Name = "ObjByLuoHui";
             try
             {
                 if (!File.Exists(filepath))
@@ -126,8 +125,8 @@ namespace _1S2Obj
                     partObj.Properties.Add("maxscript", _sb.ToString());
                 }
 
-                //if (filepath.Contains("track.1s"))
-                //    partObj.Child.Add(Read1S(filepath.Replace(Path.GetFileNameWithoutExtension(filepath) + ".1s", "skydome.1s")));
+                if (IncludeSkydome)
+                    partObj.Child.Add(Read1S(filepath.Replace(Path.GetFileNameWithoutExtension(filepath) + ".1s", "skydome.1s")));
             }
             catch (Exception e)
             {
@@ -434,24 +433,28 @@ namespace _1S2Obj
                 id = f.ReadInt16();
                 Console.WriteLine($"ReCamera: id: {id} Pos: {f.BaseStream.Position} ");
                 Mainobj = StructurePRS(f);
-                Mainobj.Name = "ReCamera_" + Mainobj.Name;
+                //Mainobj.Name = "ReCamera_" + Mainobj.Name;
                 //00 00 00 00 00 EE E3 6C 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
                 f.ReadBytes(0x21);
-                f.ReadBytes(0x4); //01 00 00 00
-                //00 00 00 00 00 00 00 00 00 00 03 00 34 42 00 00 00 80 3F 00 00 00 7A 44 00
-                //00 00 00 00 00 00 00 00 00 00 54 6A 8B 42 00 00 00 80 3F 00 00 00 7A 44 00
-                //f.ReadBytes(0x19);
-                var unknowf1 = f.ReadSingle();
-                var b1 = f.ReadBoolean();
-                var unknowf2 = f.ReadSingle();
-                var b2 = f.ReadBoolean();
-                var unknowf3 = f.ReadSingle();
-                var b3 = f.ReadBoolean();
-                var unknowf4 = f.ReadSingle();
-                var b4 = f.ReadBoolean();
-                var unknowf5 = f.ReadSingle();
-                var b5 = f.ReadBoolean();
-                Console.WriteLine($" {unknowf1}/{b1}/{unknowf2}/{b2}/{unknowf3}/{b3}/{unknowf4}/{b4}/{unknowf5}/{b5}");
+                var count = f.ReadInt32();
+                for (int i = 0; i < count; i++)
+                {
+                    //00 00 00 00 00 00 00 00 00 00 03 00 34 42 00 00 00 80 3F 00 00 00 7A 44 00
+                    //00 00 00 00 00 00 00 00 00 00 54 6A 8B 42 00 00 00 80 3F 00 00 00 7A 44 00
+                    //f.ReadBytes(0x19);
+                    var unknowf1 = f.ReadSingle();
+                    var b1 = f.ReadBoolean();
+                    var unknowf2 = f.ReadSingle();
+                    var b2 = f.ReadBoolean();
+                    var 視野X角度 = f.ReadSingle();
+                    var b3 = f.ReadBoolean();
+                    var 近距剪切 = f.ReadSingle();
+                    var b4 = f.ReadBoolean();
+                    var 遠距剪切 = f.ReadSingle();
+                    var b5 = f.ReadBoolean();
+                    Console.WriteLine($"{unknowf1}/{b1}/{unknowf2}/{b2}/{視野X角度}/{b3}/{近距剪切}/{b4}/{遠距剪切}/{b5}");
+                    Mainobj.Properties.Add("camera", $"{unknowf1}/{b1}/{unknowf2}/{b2}/{視野X角度}/{b3}/{近距剪切}/{b4}/{遠距剪切}/{b5}");
+                }
             }
             //AA 47 4C 04 53 19 TrackObject
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x4C && flag[3] == 0x04 && flag[4] == 0x53 && flag[5] == 0x19)
@@ -979,6 +982,120 @@ namespace _1S2Obj
                         sb.AppendLine($"set animate off");
                         //Console.WriteLine($"---- 3dmax 腳本動畫 -----\r\n{sb.ToString()}");
                         _sb.AppendLine(sb.ToString());
+                    }
+                }
+            }
+            //AA 47 3B 06 E9 30 MorphTontroller
+            else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x3B && flag[3] == 0x06 && flag[4] == 0xE9 && flag[5] == 0x30)
+            {
+                id = f.ReadInt16();
+                var u1 = f.ReadInt32();
+                var _loopCount = f.ReadInt32();
+                var u3 = f.ReadInt32();
+                var u4 = f.ReadInt32();
+                var u5 = f.ReadSingle();
+                var u6 = f.ReadInt32();
+                var startTime = f.ReadInt32();
+                var endTime = f.ReadInt32();
+                Console.WriteLine($"MorphTontrollerHeader: Id: {id} value: {u1}/{_loopCount}/{u3}/{u4}/{u5}/{u6}/{startTime}/{endTime} Pos: {f.BaseStream.Position}");
+
+                var Check = f.ReadBytes(0x2); // 1
+                if (Check[0] == 0xBB && Check[1] == 0x27)
+                {
+                    id = f.ReadInt16();
+                }
+                else if (Check[0] == 0xAA && Check[1] == 0x27)
+                {
+                    id = f.ReadInt16();
+                    var type = f.ReadInt32();
+                    var count = f.ReadInt16();
+                    if (f.ReadBoolean())
+                    {
+                        //變形狀態A
+                        switch (type)
+                        {
+                            case 2:
+                                for (int i = 0; i < count; i++)
+                                {
+                                    float u11 = f.ReadSingle();
+                                    float u12 = f.ReadSingle();
+                                    float u13 = f.ReadSingle();
+                                    Console.WriteLine($"MorphTontroller1: {u11} / {u12} / {u13}");
+                                }
+                                break;
+                            default:
+                                Console.WriteLine("wtf2");
+                                Console.ReadLine();
+                                break;
+                        }
+                        f.ReadBytes(0x3); //00 00 00
+
+                        Check = f.ReadBytes(0x2); // 2
+                        if (Check[0] == 0xBB && Check[1] == 0x27)
+                        {
+                            id = f.ReadInt16();
+                        }
+                        else if (Check[0] == 0xAA && Check[1] == 0x27)
+                        {
+                            id = f.ReadInt16();
+                            type = f.ReadInt32();
+                            var count2 = f.ReadInt32();
+                            switch (type)
+                            {
+                                case 1:
+                                    for (int i = 0; i < count2; i++)
+                                    {
+                                        float time = f.ReadInt32();
+                                        float value = f.ReadSingle();
+                                        Console.WriteLine($"MorphTontroller2: time: {time} value: {value}");
+                                    }
+                                    count2 = f.ReadInt16();
+                                    if (f.ReadBoolean())
+                                    {
+                                        //變形狀態B
+                                        for (int i = 0; i < count2; i++)
+                                        {
+                                            float u11 = f.ReadSingle();
+                                            float u12 = f.ReadSingle();
+                                            float u13 = f.ReadSingle();
+                                            Console.WriteLine($"MorphTontroller3: {u11} / {u12} / {u13}");
+                                        }
+                                    }
+                                    f.ReadBytes(0x3); //00 00 00
+                                    break;
+                                default:
+                                    Console.WriteLine("wtf3");
+                                    Console.ReadLine();
+                                    break;
+                            }
+                        }
+
+                        Check = f.ReadBytes(0x2); // 3
+                        if (Check[0] == 0xBB && Check[1] == 0x27)
+                        {
+                            id = f.ReadInt16();
+                        }
+                        else if (Check[0] == 0xAA && Check[1] == 0x27)
+                        {
+                            id = f.ReadInt16();
+                            type = f.ReadInt32();
+                            var count2 = f.ReadInt32();
+                            switch (type)
+                            {
+                                case 1:
+                                    for (int i = 0; i < count2; i++)
+                                    {
+                                        float time = f.ReadInt32();
+                                        float value = f.ReadSingle();
+                                        Console.WriteLine($"MorphTontroller4: time: {time} value: {value}");
+                                    }
+                                    break;
+                                default:
+                                    Console.WriteLine("wtf MorphTontroller4");
+                                    Console.ReadLine();
+                                    break;
+                            }
+                        }
                     }
                 }
             }
@@ -1922,54 +2039,14 @@ namespace _1S2Obj
             id = f.ReadInt16();
             short MeshId = 0;
             PartObj obj = StructurePRS(f);
-
-            //是否嘗試手動解析 要命
-            if (false)
-            {
-                f.ReadBytes(0x21);//00 00 00 00 00 EE E3 6C 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-                while (true)
-                {
-                    //自動跳過未知參數
-                    byte[][] patterns = new byte[][]
-                    {
-                        new byte[] { 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xAA, 0x27 }, // 标准对象标志 00 00 00 00 00 00 00 00 AA 27
-                        new byte[] { 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xBB, 0x27  },// 不含模型的例外?? 00 00 00 00 BB 27
-                    };
-                    bool MoveSeekTo = SeekToPattern(f, patterns);
-                    if (!MoveSeekTo)
-                    {
-                        Console.WriteLine("MoveSeekTo Failed: ReadTrackMesh2");
-                    }
-                    else
-                    {
-                        f.BaseStream.Seek(-0x8, SeekOrigin.Current);
-                        //00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 AA 27 跳過匹配這個
-                        byte[] bytes = f.ReadBytes(0x4);
-                        if (bytes[0] == 0x0 && bytes[1] == 0x0 && bytes[2] == 0x80 && bytes[3] == 0x3F)
-                        {
-                            f.ReadBytes(0xD);//移動到這裡繼續匹配下一個
-                            Console.WriteLine($"SeekToPattern: Pass:{f.BaseStream.Position}");
-                        }
-                        else
-                        {
-                            f.BaseStream.Seek(0xC, SeekOrigin.Current);
-                            Console.WriteLine($"SeekToPattern: {f.BaseStream.Position}");
-                            break;
-                        }
-                    }
-                }
-
-            }
             obj = Modelattr(f, obj, false);
-
-
 
             //AA 27 01 00 到達模型開始位置
             var flag = f.ReadBytes(0x2);
             MeshId = f.ReadInt16();
             if (flag[0] == 0xBB && flag[1] == 0x27)
             {
-                Console.WriteLine($"---MeshName: Obj MeshId:{MeshId} Copy Mesh!");
+                Console.WriteLine($"---MeshName: MeshId:{MeshId} Copy Mesh!");
                 obj.Vertices = ModelList[MeshId].Vertices;
                 obj.Normals = ModelList[MeshId].Normals;
                 obj.Uvs = ModelList[MeshId].Uvs;
@@ -1987,35 +2064,21 @@ namespace _1S2Obj
 
             //模型點線面
             long lenSeek = f.BaseStream.Position;//模型Vertices開始位置
-            int VertLen = f.ReadInt16();//Vertices 數量
+            int VertLen = f.ReadInt16();
             if (VertLen < 0 | VertLen > int.MaxValue)
-            {
                 Console.WriteLine($"ERR: VertLen: {VertLen} Pos: {lenSeek}");
-            }
 
             var HasVertice = f.ReadBoolean();
             if (HasVertice)
-            {
                 for (int i = 0; i < VertLen; i++)
-                {
-                    //x = f.ReadSingle();
-                    //y = f.ReadSingle();
-                    //z = f.ReadSingle();
                     vertices.Add(new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() });
-                }
-            }
             else
-            {
                 Console.WriteLine($"Not Vertice: Index: {lenSeek}");
-            }
+
             var HasNormals = f.ReadBoolean();
             if (HasNormals)
-            {
                 for (int i = 0; i < VertLen; i++)
-                {
                     normals.Add(new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() });
-                }
-            }
 
             long FFSeek = f.BaseStream.Position;//位置
             var IsUnknow = f.ReadBoolean(); // 00/01   01的话跟着 FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
@@ -2032,101 +2095,21 @@ namespace _1S2Obj
                     CheckNext = f.ReadByte();
                 }
                 //不是FF的时候 
-                //f.ReadBytes(0x1); // 00
                 f.BaseStream.Seek(-0x1, SeekOrigin.Current);
                 Console.WriteLine("-----Mesh has FF");
             }
-            //f.ReadBytes(0x2); // 01 00
+
             var HasUV = f.ReadBoolean();
             if (HasUV)
             {
                 f.ReadBytes(0x1); // 00
                 long uvSeek = f.BaseStream.Position;//位置
                 for (int i = 0; i < VertLen; i++)
-                {
                     uvs.Add(new float[] { f.ReadSingle(), 1 - f.ReadSingle() });
-                    //uvs.Add(new float[] { f.ReadSingle(), f.ReadSingle() });
-                }
+
+                //AA 47 3B 06 E9 30 MorphTontroller
                 if (f.ReadBoolean())
-                {
-                    //AA 47 3B 06 E9 30 MorphTontroller
-                    f.ReadBytes(0x6);
-                    id = f.ReadInt16();
-                    //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 05 0D 00 00
-                    //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 ED 10 00 00
-                    f.ReadBytes(0x20);
-
-                    var Check = f.ReadBytes(0x2); // 1
-                    if (Check[0] == 0xBB && Check[1] == 0x27)
-                    {
-                        MeshId = f.ReadInt16();
-                    }
-                    else if (Check[0] == 0xAA && Check[1] == 0x27)
-                    {
-                        MeshId = f.ReadInt16();
-                        var type = f.ReadInt32();
-                        var count = f.ReadInt16();
-                        if (f.ReadBoolean())
-                        {
-                            for (int i = 0; i < count; i++)
-                            {
-                                //66 EA 0E 40 6E B1 1E 31 00 00 00 00
-                                //80 09 3F 40 07 63 EE 31 F6 1A D7 40
-                                f.ReadBytes(0xC);
-                            }
-                        }
-                        f.ReadBytes(0x3); //00 00 00
-                    }
-
-                    Check = f.ReadBytes(0x2); // 2
-                    if (Check[0] == 0xBB && Check[1] == 0x27)
-                    {
-                        MeshId = f.ReadInt16();
-                    }
-                    else if (Check[0] == 0xAA && Check[1] == 0x27)
-                    {
-                        MeshId = f.ReadInt16();
-                        var type = f.ReadInt32();
-                        var count = f.ReadInt32();
-                        for (int i = 0; i < count; i++)
-                        {
-                            //05 0D 00 00 00 00 00 3F
-                            //A2 09 00 00 00 00 80 3F
-                            f.ReadBytes(0x8);
-                        }
-
-                        count = f.ReadInt16();
-                        if (f.ReadBoolean())
-                        {
-                            for (int i = 0; i < count; i++)
-                            {
-                                //66 EA 0E 40 6E B1 1E 31 00 00 00 00
-                                //48 BF 38 40 48 BF 38 40 F7 1A D7 40
-                                f.ReadBytes(0xC);
-                            }
-                        }
-                        f.ReadBytes(0x3); //00 00 00
-                    }
-
-                    Check = f.ReadBytes(0x2); // 3
-                    if (Check[0] == 0xBB && Check[1] == 0x27)
-                    {
-                        MeshId = f.ReadInt16();
-                    }
-                    else if (Check[0] == 0xAA && Check[1] == 0x27)
-                    {
-                        MeshId = f.ReadInt16();
-                        var type = f.ReadInt32();
-                        var count = f.ReadInt32();
-                        for (int i = 0; i < count; i++)
-                        {
-                            //05 0D 00 00 00 00 00 3F
-                            //A2 09 00 00 00 00 80 3F
-                            f.ReadBytes(0x8);
-                        }
-                        Console.WriteLine($"wtf??: " + f.BaseStream.Position);
-                    }
-                }
+                    AA47Select(f);
             }
             else
             {
@@ -2136,9 +2119,7 @@ namespace _1S2Obj
             long facesSeek = f.BaseStream.Position;
             short FacesLen = f.ReadInt16();
             if (FacesLen <= 0 || FacesLen > short.MaxValue)
-            {
                 Console.WriteLine($"ERR: FacesLen: {FacesLen} Pos: {facesSeek}");
-            }
 
             // 讀取所有索引（并转换为1基）
             ushort[] indices = new ushort[FacesLen];
@@ -2231,7 +2212,7 @@ namespace _1S2Obj
             obj.Normals = normals;
             obj.Uvs = uvs;
             obj.Indices = faces;
-            Console.WriteLine($"---MeshName: Obj Id: {id} MeshId: {MeshId} VertLen: {VertLen} FacesLen: {FacesLen} Pos: {f.BaseStream.Position}");
+            Console.WriteLine($"---MeshName: Id: {id} MeshId: {MeshId} VertLen: {VertLen} FacesLen: {FacesLen} Pos: {f.BaseStream.Position}");
             //模型數據單獨存儲
             ModelList[MeshId] = (vertices, normals, uvs, faces);
             return obj;
@@ -2307,248 +2288,6 @@ namespace _1S2Obj
             obj.Bbmax = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
 
             return obj;
-        }
-        public static void MergeExportedObjs(string objFolder = ".", string outputMtl = "", string ansiName = "", int objCount = 1)
-        {
-            var objFiles = Directory.GetFiles(objFolder, "*.obj");
-            Array.Sort(objFiles);
-
-            var allVertices = new List<string>();
-            var allUVs = new List<string>();
-            var allGroupInfo = new List<(string groupName, string usemtl, List<string> faces, List<string> lines, string sourceFile)>();
-
-            int vOffset = 0, vtOffset = 0;
-
-            // 第一步：收集所有顶点、UV和组信息
-            foreach (var file in objFiles)
-            {
-                var lines = File.ReadAllLines(file, Encoding.UTF8);
-
-                var vertices = new List<string>();
-                var uvs = new List<string>();
-                var normals = new List<string>();
-                var faceLines = new List<string>();
-                var lineLines = new List<string>();
-                var groupName = "";
-                var currentUsemtl = "";
-
-                foreach (var line in lines)
-                {
-                    if (line.StartsWith("v "))
-                    {
-                        if (!line.Contains("NaN") && !line.Contains("Inf") && !line.Contains("nan"))
-                        {
-                            vertices.Add(line);
-                        }
-                        else
-                        {
-                            Console.WriteLine($"obj頂點數據異常: {line}");
-                            Console.ReadLine();
-                        }
-                    }
-                    else if (line.StartsWith("vt "))
-                    {
-                        uvs.Add(line);
-                    }
-                    else if (line.StartsWith("vn "))
-                    {
-                        normals.Add(line);
-                    }
-                    else if (line.StartsWith("g "))
-                    {
-                        // 保存前一个组的信息
-                        if (faceLines.Count > 0 || lineLines.Count > 0)
-                        {
-                            allGroupInfo.Add((groupName, currentUsemtl, new List<string>(faceLines), new List<string>(lineLines), Path.GetFileName(file)));
-                            faceLines.Clear();
-                            lineLines.Clear();
-                        }
-                        groupName = line.Substring(2).Trim();
-                    }
-                    else if (line.StartsWith("usemtl "))
-                    {
-                        currentUsemtl = line;
-                    }
-                    else if (line.StartsWith("f "))
-                    {
-                        string adjustedFace = "f";
-                        var parts = line.Substring(2).Trim().Split(' ');
-
-                        foreach (var part in parts)
-                        {
-                            if (part.Contains("/"))
-                            {
-                                var sub = part.Split('/');
-                                string vStr = sub[0];
-                                string vtStr = sub.Length > 1 && sub[1] != "" ? sub[1] : null;
-
-                                int v = int.Parse(vStr) + vOffset;
-                                if (vtStr != null)
-                                {
-                                    int vt = int.Parse(vtStr) + vtOffset;
-                                    adjustedFace += $" {v}/{vt}";
-                                }
-                                else
-                                {
-                                    adjustedFace += $" {v}";
-                                }
-                            }
-                            else
-                            {
-                                int v = int.Parse(part) + vOffset;
-                                adjustedFace += $" {v}";
-                            }
-                        }
-                        faceLines.Add(adjustedFace);
-                    }
-                    else if (line.StartsWith("l "))
-                    {
-                        //Console.WriteLine(file);
-                        string adjustedLine = Regex.Replace(line, @"\d+", match =>
-                        {
-                            int v = int.Parse(match.Value) + vOffset;
-                            return v.ToString();
-                        });
-                        lineLines.Add(adjustedLine);
-                    }
-                }
-
-                // 保存最后一个组的信息
-                if (faceLines.Count > 0 || lineLines.Count > 0)
-                {
-                    allGroupInfo.Add((groupName, currentUsemtl, new List<string>(faceLines), new List<string>(lineLines), Path.GetFileName(file)));
-                }
-
-                allVertices.AddRange(vertices);
-                allUVs.AddRange(uvs);
-                vOffset = allVertices.Count;
-                vtOffset = allUVs.Count;
-            }
-
-            // 第二步：解决 g 冲突，为每个组生成唯一名称
-            var uniqueGroups = new List<(string uniqueGroupName, string usemtl, List<string> faces, List<string> lines)>();
-            var groupNameCounter = new Dictionary<string, int>();
-
-            foreach (var info in allGroupInfo)
-            {
-                string baseGroupName = info.groupName;
-                string uniqueGroupName = baseGroupName;
-
-                // 如果组名已存在，添加计数器后缀
-                if (groupNameCounter.ContainsKey(baseGroupName))
-                {
-                    groupNameCounter[baseGroupName]++;
-                    uniqueGroupName = $"{baseGroupName}_{groupNameCounter[baseGroupName]}";
-                }
-                else
-                {
-                    groupNameCounter[baseGroupName] = 0;
-                }
-
-                uniqueGroups.Add((uniqueGroupName, info.usemtl, info.faces, info.lines));
-            }
-
-            // 第三步：计算实际需要生成的文件数量
-            int totalGroups = uniqueGroups.Count;
-            int actualObjCount = Math.Min(objCount, totalGroups); // 确保不超过实际组数
-
-            if (actualObjCount <= 0)
-            {
-                actualObjCount = 1; // 至少生成一个文件
-            }
-
-            int groupsPerFile = (int)Math.Ceiling((double)totalGroups / actualObjCount);
-
-            //Console.WriteLine($"[INFO] 总共有 {totalGroups} 个独立组，将生成 {actualObjCount} 个 .obj 文件，每个文件约 {groupsPerFile} 个组");
-            Console.WriteLine($"[INFO] ObjGroupCount : {totalGroups}");
-
-            // 第四步：生成输出文件
-            for (int i = 0; i < actualObjCount; i++)
-            {
-                string outputObj;
-                if (actualObjCount == 1)
-                {
-                    outputObj = $"{objFolder}{ansiName}.obj";
-                }
-                else
-                {
-                    outputObj = $"{objFolder}{ansiName}_{i}.obj";
-                }
-
-                var mergedLines = new List<string>();
-                mergedLines.Add($"mtllib {Path.GetFileName(outputMtl)}");
-
-                // 添加所有顶点和UV（所有文件共享）
-                mergedLines.AddRange(allVertices);
-                mergedLines.AddRange(allUVs);
-
-                // 计算当前文件应包含的组范围
-                int start = i * groupsPerFile;
-                int end = Math.Min((i + 1) * groupsPerFile, totalGroups);
-
-                // 添加当前文件包含的组
-                for (int g = start; g < end; g++)
-                {
-                    var info = uniqueGroups[g];
-                    mergedLines.Add($"g {info.uniqueGroupName}");
-                    if (!string.IsNullOrEmpty(info.usemtl))
-                        mergedLines.Add(info.usemtl);
-                    mergedLines.AddRange(info.faces);
-                    mergedLines.AddRange(info.lines);
-                }
-
-                // 写入文件
-                using (var writer = new StreamWriter(outputObj, false, Encoding.UTF8))
-                {
-                    writer.WriteLine("#Export kartrider.1s to obj By LuoHui");
-                    foreach (var line in mergedLines)
-                        writer.WriteLine(line);
-                }
-
-                Console.WriteLine($"[INFO] Saved {outputObj}");
-            }
-
-            // 第五步：合并 MTL 文件
-            var mtlFiles = Directory.GetFiles(objFolder, "*.mtl");
-            var mtlSet = new HashSet<string>();
-            var mergedMtlLines = new List<string>();
-
-            foreach (var mtlFile in mtlFiles)
-            {
-                var lines = File.ReadAllLines(mtlFile, Encoding.Default);
-                var sb = new StringBuilder();
-
-                foreach (var line in lines)
-                {
-                    if (line.StartsWith("newmtl "))
-                    {
-                        if (sb.Length > 0)
-                        {
-                            string blockStr = sb.ToString();
-                            if (mtlSet.Add(blockStr))
-                                mergedMtlLines.Add(blockStr.TrimEnd());
-                            sb.Clear();
-                        }
-                    }
-                    sb.AppendLine(line);
-                }
-
-                if (sb.Length > 0)
-                {
-                    string blockStr = sb.ToString();
-                    if (mtlSet.Add(blockStr))
-                        mergedMtlLines.Add(blockStr.TrimEnd());
-                }
-            }
-
-            using (var writer = new StreamWriter(outputMtl, false, Encoding.UTF8))
-            {
-                writer.WriteLine("#Export kartrider.1s to obj By LuoHui");
-                foreach (var line in mergedMtlLines)
-                    writer.WriteLine(line);
-            }
-
-            //Console.WriteLine($"[INFO] 合并完成！总共生成了 {actualObjCount} 个 .obj 文件，包含 {totalGroups} 个独立组");
         }
         // 通用的模式匹配方法
         private static bool SeekToPattern(BinaryReader f, byte[][] patterns)

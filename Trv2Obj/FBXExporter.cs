@@ -21,7 +21,7 @@ namespace _1S2Fbx
             _filepath = filepath;
             SavePath = Path.GetDirectoryName(outputFile);
             Scene scene = new Scene();
-            ExportPartObjToNode(scene, scene.RootNode, rootPartObj, true);
+            ExportPartObjToNode(scene, scene.RootNode, rootPartObj, false);
             //scene.Save(outputFile, FileFormat.FBX7700Binary);
             scene.Save(outputFile, FileFormat.FBX7700ASCII);
 
@@ -29,24 +29,6 @@ namespace _1S2Fbx
                 Console.WriteLine($"[警告] 貼圖 {texName} 不存在");
 
             Console.WriteLine("FBX export success: " + outputFile);
-            /*  uv動畫命令
-                select $'R_030_Geom'
-                set animate on
-                meditMaterials[1] = $.material
-                meditMaterials[1].diffuseMap.coords.U_Offset.controller = Linear_Float()
-                meditMaterials[1].diffuseMap.coords.V_Offset.controller = Linear_Float()
-                animationRange = interval 0f 200f
-                sliderTime = 200f
-                meditMaterials[1].diffuseMap.coords.U_Offset = 1
-                meditMaterials[1].diffuseMap.coords.V_Offset = 1
-                set animate off
-
-                macros.run "Track View" "Maximize_Trackbar"
-                select $*
-                actionMan.executeAction 1 "460"  -- 全部循環動畫
-                
-            sliderTime = 6.666 × 30 ≈ 200
-            */
         }
 
         static void ExportPartObjToNode(Scene scene, Node parentNode, _1S2Obj.PartObj partObj, bool EmbedMaterial = false)
@@ -72,55 +54,27 @@ namespace _1S2Fbx
                 double rx_deg = eulerAnglesInRadians.X * 180.0 / Math.PI;
                 double ry_deg = eulerAnglesInRadians.Y * 180.0 / Math.PI;
                 double rz_deg = eulerAnglesInRadians.Z * 180.0 / Math.PI;
-                //node.Transform.SetEulerAngles(rx_deg, ry_deg, rz_deg);//他的歐拉角計算不一定準確 自己寫一個
-                void QuaternionToEulerZYX(Quaternion q, out double yaw_deg, out double pitch_deg, out double roll_deg)
-                {
-                    double w = q.W;
-                    double x = q.X;
-                    double y = q.Y;
-                    double z = q.Z;
-
-                    double sinr_cosp = 2 * (w * x + y * z);
-                    double cosr_cosp = 1 - 2 * (x * x + y * y);
-                    roll_deg = Math.Atan2(sinr_cosp, cosr_cosp);
-
-                    double sinp = 2 * (w * y - z * x);
-                    if (Math.Abs(sinp) >= 1)
-                        pitch_deg = Math.Sign(sinp) * Math.PI / 2;
-                    else
-                        pitch_deg = Math.Asin(sinp);
-
-                    double siny_cosp = 2 * (w * z + x * y);
-                    double cosy_cosp = 1 - 2 * (y * y + z * z);
-                    yaw_deg = Math.Atan2(siny_cosp, cosy_cosp);
-
-                    yaw_deg *= 180.0 / Math.PI;
-                    pitch_deg *= 180.0 / Math.PI;
-                    roll_deg *= 180.0 / Math.PI;
-                }
-                QuaternionToEulerZYX(rotation, out double rz_deg_custom, out double ry_deg_custom, out double rx_deg_custom);
-                node.Transform.SetEulerAngles(rx_deg_custom, ry_deg_custom, rz_deg_custom); 
+                node.Transform.SetEulerAngles(rx_deg, ry_deg, rz_deg);
             }
-
+            if (partObj.Name == "Object97@s2")
+            {
+                Console.WriteLine();
+            }
             var finalScaling = new Vector3(
                 scaling.X * partObj.Scale[0],
                 scaling.Y * partObj.Scale[1],
                 scaling.Z * partObj.Scale[2]
             );
+            //Console.WriteLine($"scaling: ({scaling.X}, {scaling.Y}, {scaling.Z})");
+            //Console.WriteLine($"{partObj.Name}.Scale: ({partObj.Scale[0]}, {partObj.Scale[1]}, {partObj.Scale[2]})");
+            //Console.WriteLine($"finalScaling: ({finalScaling.X}, {finalScaling.Y}, {finalScaling.Z})");
             node.Transform.SetScale(finalScaling.X, finalScaling.Y, finalScaling.Z);
             node.Transform.SetTranslation(partObj.Coord[0], partObj.Coord[1], partObj.Coord[2]);
 
             //設定Property
-            string propertyValue = partObj.Properties.Values.FirstOrDefault(
-                v =>
-                !string.IsNullOrEmpty(v) &&
-                v.Contains("property")
-            );
+            string propertyValue = partObj.Properties.Values.FirstOrDefault(v =>!string.IsNullOrEmpty(v) &&v.Contains("property"));
             if (propertyValue != null)
-            {
-                //node.SetProperty("UDP3DSMAX", "$.name=property\r\n$[0].name=road\r\n$[0].surface=DF1.0");
                 node.SetProperty("UDP3DSMAX", propertyValue);
-            }
 
             //根對象處理
             if (partObj.Name == "ObjByLuoHui")
@@ -137,8 +91,8 @@ namespace _1S2Fbx
             //動畫
             if (partObj.keyframeDataList.Count > 0)
             {
-                var PositionList = partObj.keyframeDataList.Where(item => item.Type.Contains("PRSTontrollerPosition")).ToList();
                 // --- 平移动画 ---
+                var PositionList = partObj.keyframeDataList.Where(item => item.Type.Contains("PRSTontrollerPosition")).ToList();
                 if (PositionList.Count >= 2)
                 {
                     KeyframeSequence x = new KeyframeSequence();
@@ -178,8 +132,8 @@ namespace _1S2Fbx
                     bindPointTranslation.BindKeyframeSequence("Z", z);
                 }
 
-                var AngleAxisList = partObj.keyframeDataList.Where(item => item.Type.Contains("PRSTontrollerAngleAxis")).ToList();
                 // --- 歐拉角旋轉动画 ---
+                var AngleAxisList = partObj.keyframeDataList.Where(item => item.Type.Contains("PRSTontrollerAngleAxis")).ToList();
                 if (AngleAxisList.Count >= 2)
                 {
                     KeyframeSequence xSeq = new KeyframeSequence();
@@ -232,8 +186,8 @@ namespace _1S2Fbx
                     bindPointRotation.BindKeyframeSequence("Z", zSeq);
                 }
 
-                var AngleQuaternion = partObj.keyframeDataList.Where(item => item.Type.Contains("PRSTontrollerAngleQuaternion")).ToList();
                 // ---四元數旋轉动画 ---
+                var AngleQuaternion = partObj.keyframeDataList.Where(item => item.Type.Contains("PRSTontrollerAngleQuaternion")).ToList();
                 if (AngleQuaternion.Count >= 2)
                 {
                     var rxSeq = new KeyframeSequence();
@@ -271,8 +225,8 @@ namespace _1S2Fbx
                     bindR.BindKeyframeSequence("Z", rzSeq);
                 }
 
-                var ScaleList = partObj.keyframeDataList.Where(item => item.Type.Contains("PRSTontrollerScale")).ToList();
                 // --- 縮放动画 ---
+                var ScaleList = partObj.keyframeDataList.Where(item => item.Type.Contains("PRSTontrollerScale")).ToList();
                 if (ScaleList.Count >= 2)
                 {
                     KeyframeSequence x = new KeyframeSequence();
@@ -308,10 +262,35 @@ namespace _1S2Fbx
                 }
 
                 //uv 動畫
-
+                //var UvList = partObj.keyframeDataList.Where(item => item.Type.Contains("diffuseMap.coords.U_Offset")).ToList();
 
             }
 
+            //攝像機
+            if (partObj.Properties.TryGetValue("camera", out string camera))
+            {
+                var parts = camera.Split('/');
+                if (float.TryParse(parts[4], System.Globalization.NumberStyles.Float,
+                        System.Globalization.CultureInfo.InvariantCulture, out float 視野X角度) &&
+                    float.TryParse(parts[6], System.Globalization.NumberStyles.Float,
+                        System.Globalization.CultureInfo.InvariantCulture, out float 近距剪切) &&
+                    float.TryParse(parts[8], System.Globalization.NumberStyles.Float,
+                        System.Globalization.CultureInfo.InvariantCulture, out float 遠距剪切))
+                {
+                    var cam = new Camera(ProjectionType.Perspective);
+                    cam.ApertureMode = ApertureMode.HorizAndVert;
+                    cam.FieldOfViewX = 視野X角度;
+                    cam.NearPlane = Math.Max(近距剪切 / 100, 0.01);
+                    cam.FarPlane = Math.Max(遠距剪切 / 100, cam.NearPlane);
+                    Node camNode = parentNode.CreateChildNode(partObj.Name, cam);
+
+                    Vector3 eulerAnglesInRadians = rotation.EulerAngles();
+                    double rx_deg = eulerAnglesInRadians.X * 180.0 / Math.PI;
+                    double ry_deg = eulerAnglesInRadians.Y * 180.0 / Math.PI;
+                    double rz_deg = eulerAnglesInRadians.Z * 180.0 / Math.PI;
+                    camNode.Transform.SetEulerAngles(rx_deg, ry_deg - 270, rz_deg - 90);
+                }
+            }
 
             if (partObj.Vertices.Count != 0 && partObj.Indices.Count == 0)
             {
@@ -601,30 +580,42 @@ namespace _1S2Fbx
         private static void testfbx()
         {
             Scene scene = new Scene();
-            Node cube1 = scene.RootNode.CreateChildNode("cube1", new Box());
-            PhongMaterial mat = new PhongMaterial($"test_mat");
-            Texture diffuseTex = new Texture { FileName = @"C:\Users\Administrator\Desktop\1.png" };
-            diffuseTex.Content = File.ReadAllBytes(@"C:\Users\Administrator\Desktop\1.png"); // 直接嵌入貼圖數據
-            diffuseTex.WrapModeU = WrapMode.Wrap;
-            diffuseTex.WrapModeV = WrapMode.Wrap;
+            var cam = new Camera();
+            cam.ApertureMode = ApertureMode.HorizAndVert;
+            cam.FieldOfViewX = 69.70767;
+            cam.FieldOfViewY = 33;
+            cam.NearPlane = Math.Max(1 / 100, 0.01f);
+            cam.FarPlane = Math.Max(1000 / 100, cam.NearPlane);
+            cam.ProjectionType = ProjectionType.Perspective;
+            Node node = scene.RootNode.CreateChildNode("camera", cam);
+            //float angleRad = -90.0f * (float)(Math.PI / 180.0); // 转为弧度
+            //Quaternion rotX = Quaternion.FromAngleAxis(angleRad, Vector3.UnitX);
+            //node.Transform.Rotation = rotX;
 
-            mat.SetTexture("DiffuseColor", diffuseTex);
-            cube1.Material = mat;
-            var bindOffset = new BindPoint(scene, diffuseTex.FindProperty("UVTranslation"));
+            //Node cube1 = scene.RootNode.CreateChildNode("cube1", new Box());
+            //PhongMaterial mat = new PhongMaterial($"test_mat");
+            //Texture diffuseTex = new Texture { FileName = @"C:\Users\Administrator\Desktop\1.png" };
+            //diffuseTex.Content = File.ReadAllBytes(@"C:\Users\Administrator\Desktop\1.png"); // 直接嵌入貼圖數據
+            //diffuseTex.WrapModeU = WrapMode.Wrap;
+            //diffuseTex.WrapModeV = WrapMode.Wrap;
 
-            KeyframeSequence uSeq = new KeyframeSequence();
-            KeyframeSequence vSeq = new KeyframeSequence();
+            //mat.SetTexture("DiffuseColor", diffuseTex);
+            //cube1.Material = mat;
+            //var bindOffset = new BindPoint(scene, diffuseTex.FindProperty("UVTranslation"));
 
-            for (int i = 0; i <= 1; i++)
-            {
-                float time = i;        // 时间秒
-                float uOffset = i + 1; // U 方向偏移
-                float vOffset = i - 1; // V 方向偏移
-                uSeq.Add(time, uOffset, Interpolation.Linear);
-                vSeq.Add(time, vOffset, Interpolation.Linear);
-            }
-            bindOffset.BindKeyframeSequence("X", uSeq); // U
-            bindOffset.BindKeyframeSequence("Y", vSeq); // V
+            //KeyframeSequence uSeq = new KeyframeSequence();
+            //KeyframeSequence vSeq = new KeyframeSequence();
+
+            //for (int i = 0; i <= 1; i++)
+            //{
+            //    float time = i;        // 时间秒
+            //    float uOffset = i + 1; // U 方向偏移
+            //    float vOffset = i - 1; // V 方向偏移
+            //    uSeq.Add(time, uOffset, Interpolation.Linear);
+            //    vSeq.Add(time, vOffset, Interpolation.Linear);
+            //}
+            //bindOffset.BindKeyframeSequence("X", uSeq); // U
+            //bindOffset.BindKeyframeSequence("Y", vSeq); // V
 
             scene.Save(@"C:\Users\Administrator\Desktop\1\testfbx.fbx", FileFormat.FBX7700ASCII);
             Console.ReadLine();

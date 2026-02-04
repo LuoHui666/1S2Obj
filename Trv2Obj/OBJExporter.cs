@@ -133,21 +133,25 @@ namespace _1S2Obj
                                 writer.WriteLine($"vt {uv[0]:R} {uv[1]:R}");
                         }
 
-                        // 写法线
-                        if (obj.Normals != null)
-                        {
-                            foreach (var n in obj.Normals)
-                            {
-                                float[] tn = currentTransform.ApplyToNormal(n);
-                                writer.WriteLine($"vn {tn[0]:R} {tn[1]:R} {tn[2]:R}");
-                            }
-                        }
+                        // 顶点切线（Tangent）
+                        //if (obj.Tangent != null)
+                        //{
+                        //    foreach (var n in obj.Tangent)
+                        //    {
+                        //        float[] tn = currentTransform.ApplyToNormal(n);
+                        //        writer.WriteLine($"vn {tn[0]:R} {tn[1]:R} {tn[2]:R}");
+                        //    }
+                        //}
 
                         // 写面
                         for (int i = 0; i < obj.Indices.Count; i++)
                         {
                             int[] f = obj.Indices[i];
                             int[] uvf = obj.Uvindices != null && obj.Uvindices.Count > i ? obj.Uvindices[i] : null;
+                            // ★★★【新增：每个角点必须有独立法线索引】★★★
+                            int[] ninf = (obj.NormalIndices != null && obj.NormalIndices.Count > i)
+                                         ? obj.NormalIndices[i]
+                                         : null;   // <--- 关键修复点
 
                             writer.Write("f");
                             for (int j = 0; j < f.Length; j++)
@@ -155,26 +159,23 @@ namespace _1S2Obj
                                 // 读取阶段已将索引转换为1基，这里不要再+1
                                 int vi = f[j];
                                 int uvi = uvf != null ? uvf[j] + 1 : 0; // vt 需要1基
-                                int ni = (obj.Normals != null && obj.Normals.Count > 0) ? Math.Min(vi, obj.Normals.Count) : 0;
+                                int ni = (ninf != null) ? ninf[j] + 1 : 0; // ★★★ 这里必须来自「角点法线索引」★★★
 
-                                if (uvf != null && uvi > 0)
+                                if (uvi > 0 && ni > 0)
                                 {
-                                    if (ni > 0)
-                                        writer.Write($" {vi}/{uvi}/{ni}");
-                                    else
-                                        writer.Write($" {vi}/{uvi}");
+                                    writer.Write($" {vi}/{uvi}/{ni}");
                                 }
-                                else if (obj.Uvs.Count == 0)
+                                else if (uvi > 0)
                                 {
-                                    //Console.WriteLine(obj.Name);
-                                    writer.Write($" {vi}");
+                                    writer.Write($" {vi}/{uvi}");
+                                }
+                                else if (ni > 0)
+                                {
+                                    writer.Write($" {vi}/{ni}");
                                 }
                                 else
                                 {
-                                    if (ni > 0)
-                                        writer.Write($" {vi}/{ni}");
-                                    else
-                                        writer.Write($" {vi}/{vi}");
+                                    writer.Write($" {vi}/{vi}");
                                 }
                             }
                             writer.WriteLine();

@@ -1,10 +1,8 @@
-﻿using Aspose.ThreeD.Entities;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
-using System.Text.RegularExpressions;
 
 namespace _1S2Obj
 {
@@ -42,15 +40,16 @@ namespace _1S2Obj
             else
             {
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_R022\track.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\ice_R03\track.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_R04\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\abyss_R04\track.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_R04\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\1\test2.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\village_R91\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_L01_02\skydome.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\draft\slipstream_EF.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cotton1\model.1s";v
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cotton1\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\f08.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\puffet3\model.1s";
@@ -66,7 +65,7 @@ namespace _1S2Obj
             }
 
             var partObj = Read1S(filepath);
-            _1S2Fbx.FbxExporter.ExportToFbx(partObj, @"C:\Users\Administrator\Desktop\1\test.fbx", filepath);
+            _1S2Fbx.FbxExporter.ExportToFbx(partObj,Path.Combine(SavePath, $"{Path.GetFileName(Path.GetDirectoryName(filepath))}.fbx"), filepath);
             Console.WriteLine("\r\n" + _sb.ToString());
             Console.ReadLine();
             //打印樹
@@ -82,9 +81,8 @@ namespace _1S2Obj
             }
             Console.WriteLine($"OBJ: 导出完成！{SavePath}");
 
-            //Console.WriteLine("開始合併obj");
             string saveName = "1merge";
-            OBJExporter.MergeExportedObjs(SavePath, $"{SavePath}{saveName}.mtl", saveName, 1);
+            OBJExporter.MergeExportedObjs(SavePath, Path.Combine(SavePath, $"{saveName}.mtl"), saveName, 1);
         }
         // 給dll用的
         public static PartObj Convert1SToObj(string filepath)
@@ -114,11 +112,17 @@ namespace _1S2Obj
                     if (f.BaseStream.Position < f.BaseStream.Length)
                     {
                         var 功能區數量 = f.ReadInt32();
+                        //功能區數量 += 22;
                         for (int i = 0; i < 功能區數量; i++)
                         {
                             Console.WriteLine($"功能區 {i + 1}/{功能區數量}");
                             var 功能對象 = AA47Select(f);
                             objs.Add(功能對象);
+
+                            //功能區包含 Relement的數量不能算在內?
+                            功能對象.Properties.TryGetValue("type", out string type);
+                            if (type == "Relement") 
+                                功能區數量++;
                         }
                     }
                     partObj.Child = objs;
@@ -181,6 +185,7 @@ namespace _1S2Obj
 
                 Mainobj = obj;
                 Mainobj.Properties.Add("ID", id.ToString());
+                Mainobj.Properties.Add("type", "Relement");
                 if (!Mainobj.Properties.TryGetValue("TextureName", out string textureName))
                 {
                     Mainobj.Properties.Add("TextureName", "skydome");
@@ -277,8 +282,8 @@ namespace _1S2Obj
                     Uvs = uvs,
                     Indices = indices,
                     Uvindices = uvIndices,
-                    Normals = normals,
-                    Normalindice = normalIndices,
+                    Tangent = normals,
+                    //Normalindice = normalIndices,
                     Coord = new float[] { x, y, 0 },
                 };
                 Mainobj = obj;
@@ -803,9 +808,6 @@ namespace _1S2Obj
                     new int[] { 3, 2, 1 }
                 };
 
-                shadowPlane.Normals.Add(new float[] { 0, 0, 1 });
-                shadowPlane.Normals.Add(new float[] { 0, 0, 1 });
-                shadowPlane.Normalindice = new List<int>{1, 1, 1, 1, 1, 1};
                 shadowPlane.Name = "ShadowPlane";
                 shadowPlane.Properties.Add("TextureName", "shadow");
                 Mainobj.Child.Add(shadowPlane);
@@ -1866,8 +1868,11 @@ namespace _1S2Obj
                     //檢查是否文件結尾
                     if (true)
                     {
-                        var alphaBias = f.ReadSingle();
-                        Console.WriteLine($"{obj.Name}: alphaBias: {alphaBias}");
+                        //if (obj.Name != "face")
+                        //{
+                        //    var alphaBias = f.ReadSingle();
+                        //    Console.WriteLine($"{obj.Name}: alphaBias: {alphaBias}");
+                        //}
                     }
                     else
                     {
@@ -1945,6 +1950,11 @@ namespace _1S2Obj
             short id = f.ReadInt16();
             PartObj obj = StructurePRS(f);
             obj = Modelattr(f, obj, false);
+            if (obj.Name != "face")
+            {
+                var alphaBias = f.ReadSingle();//透明度?
+                Console.WriteLine($"{obj.Name}: alphaBias: {alphaBias}");
+            }
 
             byte[] flag = f.ReadBytes(2);
             if (flag[0] == 0xAA && flag[1] == 0x27)
@@ -2025,8 +2035,8 @@ namespace _1S2Obj
                 obj.Uvs = uvs;
                 obj.Indices = indices;
                 obj.Uvindices = uvindices;
-                obj.Normals = normals;
-                obj.Normalindice = normalindices;
+                obj.Tangent = normals;
+                //obj.Normalindice = normalindices;
             }
             else
             {
@@ -2040,6 +2050,11 @@ namespace _1S2Obj
             short MeshId = 0;
             PartObj obj = StructurePRS(f);
             obj = Modelattr(f, obj, false);
+            if (obj.Name != "face")
+            {
+                var alphaBias = f.ReadSingle();
+                Console.WriteLine($"{obj.Name}: alphaBias: {alphaBias}");
+            }
 
             //AA 27 01 00 到達模型開始位置
             var flag = f.ReadBytes(0x2);
@@ -2048,7 +2063,7 @@ namespace _1S2Obj
             {
                 Console.WriteLine($"---MeshName: MeshId:{MeshId} Copy Mesh!");
                 obj.Vertices = ModelList[MeshId].Vertices;
-                obj.Normals = ModelList[MeshId].Normals;
+                obj.Tangent = ModelList[MeshId].Normals;
                 obj.Uvs = ModelList[MeshId].Uvs;
                 obj.Indices = ModelList[MeshId].Indices;
                 return obj;
@@ -2056,9 +2071,8 @@ namespace _1S2Obj
             obj.Properties.Add("ModelID", MeshId.ToString());//給BB 27 材質複用
 
 
-            // 移除未使用的变量声明
             List<float[]> vertices = new List<float[]>();
-            List<float[]> normals = new List<float[]>();
+            List<float[]> tangent = new List<float[]>();
             List<float[]> uvs = new List<float[]>();
             List<int[]> faces = new List<int[]>();
 
@@ -2075,28 +2089,36 @@ namespace _1S2Obj
             else
                 Console.WriteLine($"Not Vertice: Index: {lenSeek}");
 
-            var HasNormals = f.ReadBoolean();
-            if (HasNormals)
+            //可能是顶点切线（Tangent）
+            var Tangent = f.ReadBoolean();
+            if (Tangent)
                 for (int i = 0; i < VertLen; i++)
-                    normals.Add(new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() });
-
-            long FFSeek = f.BaseStream.Position;//位置
-            var IsUnknow = f.ReadBoolean(); // 00/01   01的话跟着 FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
-            int FFCount = 0;
+                    tangent.Add(new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() });
+            //if (Tangent)
+            //{
+            //    Console.WriteLine(obj.Name);
+            //    for (int i = 0; i < VertLen; i++)
+            //    {
+            //        Console.WriteLine($"ver: {vertices[i][0]} / {vertices[i][1]} / {vertices[i][2]}");
+            //        Console.WriteLine($"tangent: {tangent[i][0]} / {tangent[i][1]} / {tangent[i][2]}");
+            //    }
+            //    Console.WriteLine();
+            //}
+            long FFSeek = f.BaseStream.Position;// 似乎是材質使用了wrap 而不是clamp的時候才有
+            var IsUnknow = f.ReadBoolean(); // 00/01 FF FF FF FF
             if (IsUnknow)
             {
-                //br.ReadBytes(0xC * 2); // FF FF FF FF FF FF FF FF FF FF FF FF 不知道有多少组 肯定是C的倍数
-                //暴力跳过
-                byte CheckNext = f.ReadByte();
-                //while (CheckNext == 255)
-                while (CheckNext != 0x1)
+                for (int i = 0; i < VertLen; i++)
                 {
-                    ++FFCount;
-                    CheckNext = f.ReadByte();
+                    var u1 = f.ReadUInt16();
+                    var u2 = f.ReadUInt16();
+                    //Console.WriteLine($"FF: {u1} / {u2}");
+                    if (u1 != u2 || u1 != 65535)
+                    {
+                        Console.WriteLine($"wtf ff {u1} / {u2}");
+                        Console.ReadLine();
+                    }
                 }
-                //不是FF的时候 
-                f.BaseStream.Seek(-0x1, SeekOrigin.Current);
-                Console.WriteLine("-----Mesh has FF");
             }
 
             var HasUV = f.ReadBoolean();
@@ -2209,12 +2231,12 @@ namespace _1S2Obj
             }
 
             obj.Vertices = vertices;
-            obj.Normals = normals;
+            obj.Tangent = tangent;
             obj.Uvs = uvs;
             obj.Indices = faces;
             Console.WriteLine($"---MeshName: Id: {id} MeshId: {MeshId} VertLen: {VertLen} FacesLen: {FacesLen} Pos: {f.BaseStream.Position}");
             //模型數據單獨存儲
-            ModelList[MeshId] = (vertices, normals, uvs, faces);
+            ModelList[MeshId] = (vertices, tangent, uvs, faces);
             return obj;
         }
         public static string PrintPropertyTree(PropertyNode node, int indent = 0)
@@ -2225,7 +2247,7 @@ namespace _1S2Obj
             string prefix = new string(' ', indent * 2);
 
             // 主节点行
-            sb.AppendLine($"{prefix}- {node.Name} : {node.Desc}");
+            sb.AppendLine($"{prefix}- {node.Name} : {node.Value}");
 
             // 显示 Attributes（如果有）
             if (node.Attributes?.Count > 0)
@@ -2256,14 +2278,12 @@ namespace _1S2Obj
             int childCount = f.ReadInt32();
             var children = new List<PropertyNode>();
             for (int i = 0; i < childCount; i++)
-            {
                 children.Add(ParseProperty(f));
-            }
 
             return new PropertyNode
             {
                 Name = name,
-                Desc = $"\"{desc}\"",
+                Value = $"\"{desc}\"",
                 Attributes = attributes,
                 Children = children
             };
@@ -2511,7 +2531,7 @@ namespace _1S2Obj
             PrintFloatArray2D("Uvs", obj.Uvs, depth + 1);
             //PrintIntArray2D("Indices", obj.Indices, depth + 1);
             //PrintIntArray2D("Uvindices", obj.Uvindices, depth + 1);
-            PrintFloatArray2D("Normals", obj.Normals, depth + 1);
+            PrintFloatArray2D("Normals", obj.Tangent, depth + 1);
             //PrintIntArray("Normalindice", obj.Normalindice, depth + 1);
             PrintFloatArray("Coord", obj.Coord, depth + 1);
 
@@ -2585,9 +2605,9 @@ namespace _1S2Obj
     public class PropertyNode
     {
         public string Name { get; set; }
-        public string Desc { get; set; }
-        public List<PropertyNode> Children { get; set; } = new List<PropertyNode>();
+        public string Value { get; set; }
         public Dictionary<string, string> Attributes { get; set; }
+        public List<PropertyNode> Children { get; set; } = new List<PropertyNode>();
     }
     public class KeyframeDataItem
     {
@@ -2619,8 +2639,8 @@ namespace _1S2Obj
         public List<float[]> Uvs { get; set; }
         public List<int[]> Uvindices { get; set; }
         public List<int[]> Indices { get; set; }
-        public List<float[]> Normals { get; set; }
-        public List<int> Normalindice { get; set; }
+        public List<float[]> Tangent { get; set; }
+        public List<int[]> NormalIndices { get; set; }
         public List<PartObj> Child { get; set; }
         public float[] Coord { get; set; }
         public Vector3[] ScaleBase { get; set; }
@@ -2639,8 +2659,8 @@ namespace _1S2Obj
             Uvs = new List<float[]>(); //vt
             Uvindices = new List<int[]>(); //f vt
             Indices = new List<int[]>(); //f
-            Normals = new List<float[]>(); //vn
-            Normalindice = new List<int>();
+            Tangent = new List<float[]>(); //vn
+            NormalIndices = new List<int[]>();
             Child = new List<PartObj>();
             Coord = new float[3];
             ScaleBase = new Vector3[] { new Vector3(1, 0, 0), new Vector3(0, 1, 0), new Vector3(0, 0, 1) };

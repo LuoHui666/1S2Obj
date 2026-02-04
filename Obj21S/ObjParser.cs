@@ -64,7 +64,7 @@ namespace Obj21S
                         if (line.StartsWith("newmtl "))
                             currentMat = line.Substring(7).Trim();
                         else if (line.StartsWith("map_Kd ") && currentMat != null)
-                            materialMap[currentMat] = line.Substring(7).Trim();
+                            materialMap[currentMat] = line.Substring(7).Trim().Replace("\"","");
                     }
                 }
             }

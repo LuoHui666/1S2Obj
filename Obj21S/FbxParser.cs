@@ -7,7 +7,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -16,7 +15,7 @@ namespace Obj21S
     public static class FbxParser
     {
         public static int id = 0,MeshId = 0;
-        public static List<ObjModel> LoadFbxModels(string fbxPath)
+        public static void LoadFbxModels(string fbxPath)
         {
             License license = new License();
             license.SetLicense("Aspose.3Dfor.NET.lic");
@@ -24,14 +23,8 @@ namespace Obj21S
             var scenes = new Scene();
             var opt = new FbxLoadOptions() { KeepBuiltinGlobalSettings = true };
             scenes.Open(fbxPath, opt);
-
-            foreach (var scene in scenes.RootNode.ChildNodes)
-            {
-                Console.WriteLine(scene.ToString());
-            }
             Write1S(scenes, @"C:\Users\Administrator\Desktop\1\test2.1s");
-
-            return null;
+            Console.ReadLine();
         }
         public static void Write1S(Scene scene,string savePath)
         {
@@ -39,6 +32,9 @@ namespace Obj21S
             {
                 var node = scene.RootNode.GetChild("ObjByLuoHui").GetChild("TrackContainer");
                 AA47Select(node, bw);
+
+
+
                 short id = 0, MeshId = 0;
                 string text;
 
@@ -512,12 +508,12 @@ namespace Obj21S
                         bw.Write(nameBytes);
                         AA47Select(node.GetChild(0), bw);
                         break;
-                    case "rootRelement":
-                        bw.Write(Str2Hex("AA 47 " + Adler32Hex("Relement")));
-                        bw.Write((short)id++);
-                        StructurePRS(node, bw);
-                        break;
-                    default:
+                    //case "rootRelement":
+                    //    bw.Write(Str2Hex("AA 47 " + Adler32Hex("Relement")));
+                    //    bw.Write((short)id++);
+                    //    StructurePRS(node, bw);
+                    //    break;
+                    default: //dummy
                         bw.Write(Str2Hex("AA 47 " + Adler32Hex("Relement")));
                         bw.Write((short)id++);
                         StructurePRS(node, bw);
@@ -534,7 +530,9 @@ namespace Obj21S
                         bw.Write(Str2Hex("AA 47 " + Adler32Hex("ReTriStrip")));
                         bw.Write((short)id++);
                         StructurePRS(node, bw);
-                        Modelattr(node,bw,true);
+                        Modelattr(node,bw,false);
+                        if (mesh.Name != "face")
+                            bw.Write((float)1);
 
                         bw.Write(Str2Hex("AA 27"));
                         bw.Write((short)MeshId++);
@@ -547,24 +545,34 @@ namespace Obj21S
                         {
                             for (int i = 0; i < mesh.ControlPoints.Count; i++)
                             {
-                                bw.Write(mesh.ControlPoints[i].X);
-                                bw.Write(mesh.ControlPoints[i].Y);
-                                bw.Write(mesh.ControlPoints[i].Z);
+                                bw.Write((float)mesh.ControlPoints[i].X);
+                                bw.Write((float)mesh.ControlPoints[i].Y);
+                                bw.Write((float)mesh.ControlPoints[i].Z);
                             }
                         }
 
                         //法線
                         var normalElement = mesh.VertexElements.OfType<VertexElementNormal>().FirstOrDefault();
-                        bw.Write(normalElement != null);
-                        if (normalElement != null)
+                        if (normalElement != null && normalElement.Data.Count != mesh.ControlPoints.Count)
                         {
-                            foreach (var normal in normalElement.Data)
+                            Console.WriteLine($"{node.Name} normal error!");
+                            //Console.ReadLine();
+                            bw.Write(false);
+                        }
+                        else
+                        {
+                            bw.Write(normalElement != null);
+                            if (normalElement != null)
                             {
-                                bw.Write(normal.X);
-                                bw.Write(normal.Y);
-                                bw.Write(normal.Z);
+                                foreach (var normal in normalElement.Data)
+                                {
+                                    bw.Write((float)normal.X);
+                                    bw.Write((float)normal.Y);
+                                    bw.Write((float)normal.Z);
+                                }
                             }
                         }
+                        
 
                         //FF 區段
                         bw.Write(false);
@@ -574,12 +582,11 @@ namespace Obj21S
                         bw.Write(uvElement != null);
                         if (uvElement != null)
                         {
-                            bw.Write(true);
                             bw.Write(false);
                             for (int i = 0; i < uvElement.Data.Count; i++)
                             {
-                                bw.Write(uvElement.Data[i].X); // 写入 U 坐标
-                                bw.Write(uvElement.Data[i].Y); // 写入 V 坐标
+                                bw.Write((float)uvElement.Data[i].X); // 写入 U 坐标
+                                bw.Write((float)uvElement.Data[i].Y); // 写入 V 坐标
                             }
                         }
                         else
@@ -599,16 +606,6 @@ namespace Obj21S
                         break;
                     case Camera cam:
                         Console.WriteLine($"{node.Name} -> Camera");
-                        Console.ReadLine();
-                        break;
-
-                    case Light light:
-                        Console.WriteLine($"{node.Name} -> Light");
-                        Console.ReadLine();
-                        break;
-
-                    case null :
-                        Console.WriteLine($"{node.Name} -> null wtf??");
                         Console.ReadLine();
                         break;
                     default:
@@ -656,6 +653,7 @@ namespace Obj21S
 
                 bw.Write(false);
                 bw.Write(false);
+                bw.Write(false);
                 //AA 47 4B 05 59 23 AlphaProperty
                 bw.Write(false);
                 //AA 47 45 06 39 32 BackFaceProperty
@@ -676,7 +674,6 @@ namespace Obj21S
                 bw.Write(false);
             }
         }
-
         public static void StructurePRS(Node node, BinaryWriter bw)
         {
             var nameBytes = Encoding.Unicode.GetBytes(node.Name);

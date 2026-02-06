@@ -20,10 +20,10 @@ namespace Obj21S
             Console.Title = "Obj21S By LuoHui v1.0.2";
             Console.OutputEncoding = Encoding.UTF8;
 
-            FbxParser.LoadFbxModels(@"C:\Users\Administrator\Desktop\1\test.fbx");
+            //FbxParser.LoadFbxModels(@"C:\Users\Administrator\Desktop\1\test.fbx");
 
             string objFile = @"C:\Users\Administrator\Desktop\1\1.obj";
-            objFile = @"C:\Users\Administrator\Desktop\王者峡谷MAP0\MAP5.obj";
+            //objFile = @"C:\Users\Administrator\Desktop\王者峡谷MAP0\MAP5.obj";
             //objFile = @"C:\Users\Administrator\Desktop\122\8.obj";
             //objFile = @"C:\Users\Administrator\Desktop\ae86.obj";
             string outputPath = @"C:\Users\Administrator\Desktop\1\test.1s";
@@ -604,7 +604,7 @@ namespace Obj21S
                     else
                         bw.Write(false);
 
-                    // ---- Normals ----
+                    // ---- Tangent? ----
                     if (obj.Normals.Count > 0)
                     {
                         bw.Write(true);
@@ -688,19 +688,10 @@ namespace Obj21S
                             bw.Write(false);
                                 
                             //檢查點和trackline自動拼接
-                            // ----------------------------------------------
-                            // ✔ 用 AutoSplitTrackLineByCheckpoints 来取代原逻辑
-                            // ----------------------------------------------
                             var segments = AutoSplitTrackLineByCheckpoints(objs);
 
                             // 寫入檢查點數量
                             bw.Write((int)segments.Count);
-
-                            //-----------------------------------------------
-                            // ✔ 建立 objByName 方便查找 CheckObj 原始資料
-                            //-----------------------------------------------
-                            var objByName = objs.ToDictionary(m => m.Name, m => m);
-
                             foreach (var seg in segments)
                             {
                                 var checkpoint = seg.CheckObj;
@@ -736,9 +727,6 @@ namespace Obj21S
                                     }
                                 }
 
-                                //------------------------------------------------------
-                                // ③ 寫入你的未知 0x10 區塊
-                                //------------------------------------------------------
                                 bw.Write(Str2Hex("02 00 00 00 00 00 01 00 03 00 00 00 03 00 02 00"));
 
                                 //------------------------------------------------------
@@ -754,37 +742,37 @@ namespace Obj21S
                                 //------------------------------------------------------
                                 // ⑤ TrackLine 來源：用 seg.Points 替換原本讀自 TrackLine obj
                                 //------------------------------------------------------
-
                                 var trackPoints = new List<(float x, float y, float z)>();
-                                foreach (var p in seg.Points)
-                                    trackPoints.Add((p[0], p[1], p[2]));
-
-                                //------------------------------------------------------
-                                // ⑥ 寫入 TrackLine 數量
-                                //------------------------------------------------------
-                                bw.Write(trackPoints.Count);
-
-                                //------------------------------------------------------
-                                // ✔ 方向計算（完全用你的原算法）
-                                //------------------------------------------------------
-                                Vector3 Normalize(Vector3 v)
+                                var count = seg.Points.Count;
+                                if (string.Equals(seg.CheckName.Split('_')[2], "end", StringComparison.OrdinalIgnoreCase) && 
+                                    objs.Any(m =>
+                                        m.Name.IndexOf("end", StringComparison.OrdinalIgnoreCase) >= 0 && // Name 包含 "end"（忽略大小写）
+                                        !string.Equals(m.Name.Split('_')[2], "end", StringComparison.OrdinalIgnoreCase)   // Name 不等于 "end"（忽略大小写）
+                                    ))
                                 {
-                                    float len = (float)Math.Sqrt(v.X * v.X + v.Y * v.Y + v.Z * v.Z);
-                                    if (len < 1e-9f) return new Vector3(0, 0, 0);
-                                    return new Vector3(v.X / len, v.Y / len, v.Z / len);
+                                    //變單圈
+                                    count -= 1;
                                 }
+                                for (int i = 0; i < count; i++)
+                                    trackPoints.Add((seg.Points[i][0], seg.Points[i][1], seg.Points[i][2]));
+                                //foreach (var p in seg.Points)
+                                //    trackPoints.Add((p[0], p[1], p[2]));
 
+                                //寫入 TrackLine 頂點數量和頂點
+                                bw.Write(trackPoints.Count);
                                 for (int i = 0; i < trackPoints.Count; i++)
                                 {
                                     var (x, y, z) = trackPoints[i];
-
-                                    //---------------------------------------------------
-                                    // 寫入座標
-                                    //---------------------------------------------------
                                     bw.Write(x);
                                     bw.Write(y);
                                     bw.Write(z);
 
+                                    Vector3 Normalize(Vector3 v)
+                                    {
+                                        float len = (float)Math.Sqrt(v.X * v.X + v.Y * v.Y + v.Z * v.Z);
+                                        if (len < 1e-9f) return new Vector3(0, 0, 0);
+                                        return new Vector3(v.X / len, v.Y / len, v.Z / len);
+                                    }
                                     //---------------------------------------------------
                                     // forward 計算（XYZ方向）
                                     //---------------------------------------------------
@@ -804,26 +792,15 @@ namespace Obj21S
                                     // 旋轉 -90°（你的原規則）
                                     Vector3 rotatedForward = new Vector3(forward.Y, -forward.X, 0);
 
-                                    // Up = Z
-                                    Vector3 up = new Vector3(0, 0, 1);
-
                                     // Right = Up × Forward
-                                    Vector3 right = Vector3.Cross(up, rotatedForward);
+                                    Vector3 right = Vector3.Cross(new Vector3(0, 0, 1), rotatedForward);
                                     right = Normalize(right);
 
                                     // Recompute Up = Forward × Right
                                     Vector3 actualUp = Vector3.Cross(rotatedForward, right);
                                     actualUp = Normalize(actualUp);
-
-                                    //---------------------------------------------------
-                                    // bx / by 寫入（你的原格式）
-                                    //---------------------------------------------------
                                     bw.Write(right.X); bw.Write(right.Y); bw.Write(right.Z);
                                     bw.Write(actualUp.X); bw.Write(actualUp.Y); bw.Write(actualUp.Z);
-
-                                    //---------------------------------------------------
-                                    // 計算 yaw（Pitch/Roll）
-                                    //---------------------------------------------------
                                     double yaw = Math.Atan2(rotatedForward.Y, rotatedForward.X) * 180.0 / Math.PI;
 
                                     Console.WriteLine($"{seg.CheckName,-8} Point:{i,-3}: x:{x,-9} y:{y,-9} z:{z,-9} Yaw:{yaw:F2}°");
@@ -959,13 +936,16 @@ namespace Obj21S
                                                         // 自動獲取 RoadObj01名字
                                                         { "name",
                                                             objs.FirstOrDefault(m => m.Name.IndexOf("trackline", StringComparison.OrdinalIgnoreCase) >= 0)
-                                                                ?.Name
-                                                                ?.Split('_')[0]
+                                                            ?.Name
+                                                            ?.Split('_')[0]
                                                             ?? ""
                                                         },
                                                         { "start", "start" },
-                                                        { "end", "end" },
-                                                        { "final", "end" }, // 最後一圈可插入自定義終點
+                                                        { "end", objs.FirstOrDefault(m => m.Name.Contains("end") && !string.Equals(m.Name, "end"))
+                                                            ?.Name
+                                                            ?.Split('_')[2]
+                                                            ?? "" },
+                                                        //{ "final", "end" }, // 最後一圈可插入自定義終點
                                                         //{ "reverse", "1" }, // 復活車頭方向掉頭
                                                     },
                                                     Children = new List<PropertyNode>()
@@ -1079,9 +1059,7 @@ namespace Obj21S
                 var WriteTrackInfos = new[] { "ToRoad", "ToMinimap", "TrackObject", };
                 bw.Write((int)WriteTrackInfos.Length);
                 foreach (string name in WriteTrackInfos)
-                {
                     trackInfos.First(t => t.Name == name).Writer(bw);
-                }
 
                 //最終寫入文件
                 File.WriteAllBytes(outputPath, ms.ToArray());
@@ -1401,19 +1379,15 @@ namespace Obj21S
 
                 // 最後一段要連回第一段的起點（閉環）
                 if (i == cpInfo.Count - 1)
-                {
                     endIndex = cpInfo[0].nearestIndex; // 連回 start 的位置
-                }
                 else
-                {
                     endIndex = cpInfo[i + 1].nearestIndex;
-                }
 
-                string checkName = cpInfo[i].ObjName.ToLower();
+                string checkName = cpInfo[i].ObjName;
                 string[] parts = checkName.Split(new string[] { "_CheckPoint_" }, 2, StringSplitOptions.None);
 
-                string prefix = parts[0]; // "RoadObj001"
-                string suffix = parts.Length > 1 ? parts[1] : ""; // "4"（或 "lifein_warpnext"）
+                //string prefix = parts[0]; // "RoadObj001"
+                //string suffix = parts.Length > 1 ? parts[1] : ""; // "4"（或 "lifein_warpnext"）
 
                 List<float[]> segmentPoints = new List<float[]>();
 

@@ -33,7 +33,7 @@ namespace _1S2Fbx
 
         static void ExportPartObjToNode(Scene scene, Node parentNode, _1S2Obj.PartObj partObj, bool EmbedMaterial = false)
         {
-            Node node = parentNode.CreateChildNode(partObj.Name);
+            Node node = parentNode;
 
             Matrix4 rotationMatrix = new Matrix4
             (
@@ -42,51 +42,80 @@ namespace _1S2Fbx
                 partObj.ScaleBase[0].Z, partObj.ScaleBase[1].Z, partObj.ScaleBase[2].Z, 0,
                 0, 0, 0, 1
             );
-
             rotationMatrix.Decompose(out Vector3 translation, out Vector3 scaling, out Quaternion rotation);
-            if (!true)
+
+            //攝像機
+            if (partObj.Properties.TryGetValue("camera", out string camera))
             {
-                node.Transform.TransformMatrix = rotationMatrix;//這個方案scale負數會自動變正 已反餽
+                var parts = camera.Split('/');
+                if (float.TryParse(parts[4], System.Globalization.NumberStyles.Float,
+                        System.Globalization.CultureInfo.InvariantCulture, out float 視野X角度) &&
+                    float.TryParse(parts[6], System.Globalization.NumberStyles.Float,
+                        System.Globalization.CultureInfo.InvariantCulture, out float 近距剪切) &&
+                    float.TryParse(parts[8], System.Globalization.NumberStyles.Float,
+                        System.Globalization.CultureInfo.InvariantCulture, out float 遠距剪切))
+                {
+                    var cam = new Camera(ProjectionType.Perspective);
+                    cam.ApertureMode = ApertureMode.HorizAndVert;
+                    cam.FieldOfViewX = 視野X角度;
+                    cam.NearPlane = Math.Max(近距剪切 / 100, 0.01);
+                    cam.FarPlane = Math.Max(遠距剪切 / 100, cam.NearPlane);
+                    node = parentNode.CreateChildNode(partObj.Name, cam);
+
+                    Vector3 eulerAnglesInRadians = rotation.EulerAngles();
+                    double rx_deg = eulerAnglesInRadians.X * 180.0 / Math.PI;
+                    double ry_deg = eulerAnglesInRadians.Y * 180.0 / Math.PI;
+                    double rz_deg = eulerAnglesInRadians.Z * 180.0 / Math.PI;
+                    node.Transform.SetEulerAngles(rx_deg, ry_deg - 270, rz_deg - 90);
+                }
             }
             else
             {
-                Vector3 eulerAnglesInRadians = rotation.EulerAngles();
-                double rx_deg = eulerAnglesInRadians.X * 180.0 / Math.PI;
-                double ry_deg = eulerAnglesInRadians.Y * 180.0 / Math.PI;
-                double rz_deg = eulerAnglesInRadians.Z * 180.0 / Math.PI;
-                node.Transform.SetEulerAngles(rx_deg, ry_deg, rz_deg);
+                node = parentNode.CreateChildNode(partObj.Name);
+                if (!true)
+                {
+                    node.Transform.TransformMatrix = rotationMatrix;//這個方案scale負數會自動變正 已反餽
+                }
+                else
+                {
+                    Vector3 eulerAnglesInRadians = rotation.EulerAngles();
+                    double rx_deg = eulerAnglesInRadians.X * 180.0 / Math.PI;
+                    double ry_deg = eulerAnglesInRadians.Y * 180.0 / Math.PI;
+                    double rz_deg = eulerAnglesInRadians.Z * 180.0 / Math.PI;
+                    node.Transform.SetEulerAngles(rx_deg, ry_deg, rz_deg);
+                }
+                if (partObj.Name == "Object97@s2")
+                {
+                    Console.WriteLine();
+                }
+                var finalScaling = new Vector3(
+                    scaling.X * partObj.Scale[0],
+                    scaling.Y * partObj.Scale[1],
+                    scaling.Z * partObj.Scale[2]
+                );
+                //Console.WriteLine($"scaling: ({scaling.X}, {scaling.Y}, {scaling.Z})");
+                //Console.WriteLine($"{partObj.Name}.Scale: ({partObj.Scale[0]}, {partObj.Scale[1]}, {partObj.Scale[2]})");
+                //Console.WriteLine($"finalScaling: ({finalScaling.X}, {finalScaling.Y}, {finalScaling.Z})");
+                node.Transform.SetScale(finalScaling.X, finalScaling.Y, finalScaling.Z);
+                node.Transform.SetTranslation(partObj.Coord[0], partObj.Coord[1], partObj.Coord[2]);
+
+                //根對象處理
+                if (partObj.Name == "ObjByLuoHui")
+                {
+                    node.Transform.SetScale(finalScaling.X * 0.01f, finalScaling.Y * 0.01f, finalScaling.Z * 0.01f); // 整体缩放
+                    float angleRad = -90.0f * (float)(Math.PI / 180.0); // 转为弧度
+                    Quaternion rotX = Quaternion.FromAngleAxis(angleRad, Vector3.UnitX);
+                    node.Transform.Rotation = rotX;
+
+                    if (partObj.Properties.TryGetValue("maxscript", out string maxscript))
+                        node.SetProperty("UDP3DSMAX", maxscript);
+                }
             }
-            if (partObj.Name == "Object97@s2")
-            {
-                Console.WriteLine();
-            }
-            var finalScaling = new Vector3(
-                scaling.X * partObj.Scale[0],
-                scaling.Y * partObj.Scale[1],
-                scaling.Z * partObj.Scale[2]
-            );
-            //Console.WriteLine($"scaling: ({scaling.X}, {scaling.Y}, {scaling.Z})");
-            //Console.WriteLine($"{partObj.Name}.Scale: ({partObj.Scale[0]}, {partObj.Scale[1]}, {partObj.Scale[2]})");
-            //Console.WriteLine($"finalScaling: ({finalScaling.X}, {finalScaling.Y}, {finalScaling.Z})");
-            node.Transform.SetScale(finalScaling.X, finalScaling.Y, finalScaling.Z);
-            node.Transform.SetTranslation(partObj.Coord[0], partObj.Coord[1], partObj.Coord[2]);
 
             //設定Property
             string propertyValue = partObj.Properties.Values.FirstOrDefault(v =>!string.IsNullOrEmpty(v) &&v.Contains("property"));
             if (propertyValue != null)
                 node.SetProperty("UDP3DSMAX", propertyValue);
-
-            //根對象處理
-            if (partObj.Name == "ObjByLuoHui")
-            {
-                node.Transform.SetScale(finalScaling.X * 0.01f, finalScaling.Y * 0.01f, finalScaling.Z * 0.01f); // 整体缩放
-                float angleRad = -90.0f * (float)(Math.PI / 180.0); // 转为弧度
-                Quaternion rotX = Quaternion.FromAngleAxis(angleRad, Vector3.UnitX);
-                node.Transform.Rotation = rotX;
-
-                if (partObj.Properties.TryGetValue("maxscript", out string maxscript))
-                    node.SetProperty("UDP3DSMAX", maxscript);
-            }
 
             //動畫
             if (partObj.keyframeDataList.Count > 0)
@@ -264,32 +293,6 @@ namespace _1S2Fbx
                 //uv 動畫
                 //var UvList = partObj.keyframeDataList.Where(item => item.Type.Contains("diffuseMap.coords.U_Offset")).ToList();
 
-            }
-
-            //攝像機
-            if (partObj.Properties.TryGetValue("camera", out string camera))
-            {
-                var parts = camera.Split('/');
-                if (float.TryParse(parts[4], System.Globalization.NumberStyles.Float,
-                        System.Globalization.CultureInfo.InvariantCulture, out float 視野X角度) &&
-                    float.TryParse(parts[6], System.Globalization.NumberStyles.Float,
-                        System.Globalization.CultureInfo.InvariantCulture, out float 近距剪切) &&
-                    float.TryParse(parts[8], System.Globalization.NumberStyles.Float,
-                        System.Globalization.CultureInfo.InvariantCulture, out float 遠距剪切))
-                {
-                    var cam = new Camera(ProjectionType.Perspective);
-                    cam.ApertureMode = ApertureMode.HorizAndVert;
-                    cam.FieldOfViewX = 視野X角度;
-                    cam.NearPlane = Math.Max(近距剪切 / 100, 0.01);
-                    cam.FarPlane = Math.Max(遠距剪切 / 100, cam.NearPlane);
-                    Node camNode = parentNode.CreateChildNode(partObj.Name, cam);
-
-                    Vector3 eulerAnglesInRadians = rotation.EulerAngles();
-                    double rx_deg = eulerAnglesInRadians.X * 180.0 / Math.PI;
-                    double ry_deg = eulerAnglesInRadians.Y * 180.0 / Math.PI;
-                    double rz_deg = eulerAnglesInRadians.Z * 180.0 / Math.PI;
-                    camNode.Transform.SetEulerAngles(rx_deg, ry_deg - 270, rz_deg - 90);
-                }
             }
 
             if (partObj.Vertices.Count != 0 && partObj.Indices.Count == 0)

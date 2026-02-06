@@ -539,68 +539,61 @@ namespace Obj21S
 
                         //頂點
                         bw.Write((short)mesh.ControlPoints.Count);
-                        bool HasVertice = mesh.ControlPoints.Count > 0;
-                        bw.Write(HasVertice);
-                        if (HasVertice)
+                        if (mesh.ControlPoints.Count > 0)
                         {
-                            for (int i = 0; i < mesh.ControlPoints.Count; i++)
+                            bw.Write((short)mesh.ControlPoints.Count);
+                            bw.Write(true);
+                            foreach (var item in mesh.ControlPoints)
                             {
-                                bw.Write((float)mesh.ControlPoints[i].X);
-                                bw.Write((float)mesh.ControlPoints[i].Y);
-                                bw.Write((float)mesh.ControlPoints[i].Z);
+                                bw.Write((float)item.X);
+                                bw.Write((float)item.Y);
+                                bw.Write((float)item.Z);
                             }
-                        }
-
-                        //法線
-                        var normalElement = mesh.VertexElements.OfType<VertexElementNormal>().FirstOrDefault();
-                        if (normalElement != null && normalElement.Data.Count != mesh.ControlPoints.Count)
-                        {
-                            Console.WriteLine($"{node.Name} normal error!");
-                            //Console.ReadLine();
-                            bw.Write(false);
                         }
                         else
-                        {
-                            bw.Write(normalElement != null);
-                            if (normalElement != null)
-                            {
-                                foreach (var normal in normalElement.Data)
-                                {
-                                    bw.Write((float)normal.X);
-                                    bw.Write((float)normal.Y);
-                                    bw.Write((float)normal.Z);
-                                }
-                            }
-                        }
-                        
+                            bw.Write(false);
+
+                        //Tangent?
+                        bw.Write(false);
 
                         //FF 區段
                         bw.Write(false);
 
                         //UV
                         var uvElement = mesh.VertexElements.OfType<VertexElementUV>().FirstOrDefault();
-                        bw.Write(uvElement != null);
+                        if (uvElement != null && uvElement.Data.Count != mesh.ControlPoints.Count)
+                        {
+                            Console.WriteLine($"wtfuv: {uvElement.Data.Count} / {mesh.ControlPoints.Count}");
+                        }
                         if (uvElement != null)
                         {
+                            bw.Write(true);
                             bw.Write(false);
-                            for (int i = 0; i < uvElement.Data.Count; i++)
+                            foreach (var item in uvElement.Data)
                             {
-                                bw.Write((float)uvElement.Data[i].X); // 写入 U 坐标
-                                bw.Write((float)uvElement.Data[i].Y); // 写入 V 坐标
+                                bw.Write(item.X);
+                                bw.Write(1 - item.Y);
                             }
+                            //AA 47 3B 06 E9 30 MorphTontroller
+                            //bw.Write(false);
                         }
                         else
                         {
                             bw.Write(false);
                         }
-                        bw.Write(false);
+                        bw.Write(false); // 結尾標記
 
                         //面
-                        if (uvElement != null)
+                        var Polygons = mesh.Polygons;
+                        if (Polygons != null)
                         {
-                            bw.Write((short)(uvElement.Indices.Count));
-                            foreach (var face in uvElement.Indices)
-                                bw.Write((short)(face));
+                            bw.Write((short)Polygons.Count * 3);
+                            foreach (var face in Polygons)
+                            {
+                                bw.Write((short)face[0]);
+                                bw.Write((short)face[1]);
+                                bw.Write((short)face[2]);
+                            }
                         }
 
                         break;

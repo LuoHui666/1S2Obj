@@ -27,6 +27,13 @@ namespace _1S2Obj
             //PrintAdler32Results(TrackObject);
             //string[] test = { "GaugeContainer", "Container", "ReBoss", "ReLampFlare", "ReBalloon", "RePet2", "ReKart", "ReCharacter", "ToLucci", "ToMovableObject", "TrackContainer" };
             //PrintAdler32Results(test);
+            //string[] test = { "ReAirMobile", "ToItemCubeEx", "ToActionCamera", "ToRailZone", "ToSoundDummy" };
+            //PrintAdler32Results(test);
+            /*ReAirMobile = 2B 04 20 18
+            ToItemCubeEx = 8E 04 5A 1D
+            ToActionCamera = 6A 05 DA 27
+            ToRailZone = E7 03 EE 14
+            ToSoundDummy = D8 04 9E 1E */
             //3dmax腳本命令
             //newPoint = point pos:[613.6188,643.3481,266.5069]
 
@@ -41,9 +48,11 @@ namespace _1S2Obj
             {
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_R022\track.1s";
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\abyss_R04\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\beach_R04\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_R04\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\sky\sv_tutorial01\skydome.1s";
+                filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\sky\sv_tutorial01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test2.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\village_R91\track.1s";
@@ -262,17 +271,17 @@ namespace _1S2Obj
                     new int[] { 0, 2, 3 }
                 };
 
-                var normals = new List<float[]>
-                {
-                    new float[] { 0, 0, 1 },
-                    new float[] { 0, 0, 1 }
-                };
+                //var normals = new List<float[]>
+                //{
+                //    new float[] { 0, 0, 1 },
+                //    new float[] { 0, 0, 1 }
+                //};
 
-                // 法線索引也用 1-based（只有一個法線，所以全是 1）
-                var normalIndices = new List<int>
-                {
-                    1, 1
-                };
+                //// 法線索引也用 1-based（只有一個法線，所以全是 1）
+                //var normalIndices = new List<int>
+                //{
+                //    1, 1
+                //};
 
                 // 建立 PartObj
                 var obj = new PartObj
@@ -282,7 +291,7 @@ namespace _1S2Obj
                     Uvs = uvs,
                     Indices = indices,
                     Uvindices = uvIndices,
-                    Tangent = normals,
+                    //Tangent = normals,
                     //Normalindice = normalIndices,
                     Coord = new float[] { x, y, 0 },
                 };
@@ -301,6 +310,8 @@ namespace _1S2Obj
                 string TypeName = "";
                 PartObj lineObj = new PartObj();
                 lineObj.Name = $"{Mainobj.Name}_TrackLine";
+                lineObj.Properties.Add("type", "ToRoad");
+                lineObj.Properties.Add("id", id.ToString());
                 Console.WriteLine($"ToRoad: {Mainobj.Name} id: {id} Pos: {f.BaseStream.Position} ");
 
                 //f.ReadBoolean();
@@ -359,7 +370,6 @@ namespace _1S2Obj
 
                     Console.WriteLine($"檢查點: {obj.Name} => \"{TypeName}\" 機關: \"{EventName}\" id: {id} Value: {count1} Pos: {f.BaseStream.Position}");
                     var count3 = f.ReadInt32();
-                    var TrackLinePoints = new List<float[]> { };
                     for (int m = 0; m < count3; m++)
                     {
                         //00 40 83 44 00 A0 8C 44 00 00 70 43 00 00 80 3F 28 19 C9 36 A2 90 4A B6 A2 90 4A 36 45 51 11 2D 00 00 80 3F
@@ -1168,18 +1178,43 @@ namespace _1S2Obj
             //AA 47 92 04 56 1A MtlProperty
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x92 && flag[3] == 0x04 && flag[4] == 0x56 && flag[5] == 0x1A)
             {
+                //DX9的材质结构 D3DMATERIAL9 包含了 Diffuse（漫反射）、Ambient（环境光）、Specular（镜面反射）、Emissive（自发光）和 Power（镜面高光指数）等成员 。
                 id = f.ReadInt16();
-                //02 00 00 00 FF FF FF FF FF FF FF FF FF FF FF FF 00 00 80 3F 00 00 00 00 FF 00 00 00 00 00 00 00 00
-                //02 00 00 00 FF FF FF FF FF FF FF FF FF FF FF FF 00 00 80 3F 00 00 00 00 FF 00 00 00 00 00 00 00 00 00
+                //02 00 00 00 FF FF FF FF FF FF FF FF FF FF FF FF 00 00 80 3F 00 00 00 00 FF 00 00 00 00
+                //02 00 00 00 FF FF FF FF FF FF FF FF FF FF FF FF 00 00 80 3F 00 00 00 00 FF 00 00 00 00
                 //02 00 00 00 00 00 00 FF 00 00 00 FF 00 00 00 FF 00 00 80 3F 00 FF FF FF FF 00 00 00
                 //00 00 00 00 00 00 00 FF FF FF FF FF E5 E5 E5 FF 00 00 20 41 00 00 00 00 FF 00 00 00
-                var u1 = f.ReadInt32();
-                var u2 = f.ReadInt32();
-                var u3 = f.ReadInt32();
-                var u4 = f.ReadSingle();
-                var u5 = f.ReadSingle();
+                var type = f.ReadInt32();
+                var packedColor = f.ReadInt32();
+                byte alpha = (byte)(packedColor >> 24);
+                byte blue = (byte)(packedColor >> 16);
+                byte green = (byte)(packedColor >> 8);
+                byte red = (byte)(packedColor);
+                Console.WriteLine($"MtlProperty: Pos: {f.BaseStream.Position} type: {type} RGBA({red}, {green}, {blue}, {alpha})");
+                packedColor = f.ReadInt32();
+                alpha = (byte)(packedColor >> 24);
+                blue = (byte)(packedColor >> 16);
+                green = (byte)(packedColor >> 8);
+                red = (byte)(packedColor);
+                Console.WriteLine($"MtlProperty: Pos: {f.BaseStream.Position} type: {type} RGBA({red}, {green}, {blue}, {alpha})");
+
+                packedColor = f.ReadInt32();
+                alpha = (byte)(packedColor >> 24);
+                blue = (byte)(packedColor >> 16);
+                green = (byte)(packedColor >> 8);
+                red = (byte)(packedColor);
+                Console.WriteLine($"MtlProperty: Pos: {f.BaseStream.Position} type: {type} RGBA({red}, {green}, {blue}, {alpha})");
+
+                var Power = f.ReadSingle();
                 var u6 = f.ReadBoolean();
-                var u7 = f.ReadInt32();
+
+                packedColor = f.ReadInt32();
+                alpha = (byte)(packedColor >> 24);
+                blue = (byte)(packedColor >> 16);
+                green = (byte)(packedColor >> 8);
+                red = (byte)(packedColor);
+                Console.WriteLine($"MtlProperty: Pos: {f.BaseStream.Position} type: {type} Power: {Power} v: {u6} RGBA({red}, {green}, {blue}, {alpha})");
+
                 if (f.ReadBoolean())
                 {
                     Console.WriteLine($"MtlProperty_debug1");
@@ -1196,7 +1231,6 @@ namespace _1S2Obj
                 {
                     Console.WriteLine($"MtlProperty_debug4");
                 }
-                Console.WriteLine($"MtlProperty: id: {id} Pos: {f.BaseStream.Position} value: {u1}/{u2}/{u3}/{u4}/{u5}/{u6}/{u7}");
             }
             //AA 47 05 05 9C 1F ToonProperty
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x05 && flag[3] == 0x05 && flag[4] == 0x9C && flag[5] == 0x1F)
@@ -2531,7 +2565,7 @@ namespace _1S2Obj
             PrintFloatArray2D("Uvs", obj.Uvs, depth + 1);
             //PrintIntArray2D("Indices", obj.Indices, depth + 1);
             //PrintIntArray2D("Uvindices", obj.Uvindices, depth + 1);
-            PrintFloatArray2D("Normals", obj.Tangent, depth + 1);
+            PrintFloatArray2D("Tangent", obj.Tangent, depth + 1);
             //PrintIntArray("Normalindice", obj.Normalindice, depth + 1);
             PrintFloatArray("Coord", obj.Coord, depth + 1);
 

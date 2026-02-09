@@ -1,6 +1,7 @@
 ﻿using Aspose.ThreeD;
 using Aspose.ThreeD.Entities;
 using Aspose.ThreeD.Formats;
+using Aspose.ThreeD.Shading;
 using Aspose.ThreeD.Utilities;
 using System;
 using System.Collections.Generic;
@@ -527,7 +528,8 @@ namespace Obj21S
                 switch (node.Entity)
                 {
                     case Mesh mesh:
-                        bw.Write(Str2Hex("AA 47 " + Adler32Hex("ReTriStrip")));
+                        //mesh = mesh.Triangulate().ToMesh();
+                        bw.Write(Str2Hex("AA 47 " + Adler32Hex("ReTriList")));
                         bw.Write((short)id++);
                         StructurePRS(node, bw);
                         Modelattr(node,bw,false);
@@ -538,7 +540,6 @@ namespace Obj21S
                         bw.Write((short)MeshId++);
 
                         //頂點
-                        bw.Write((short)mesh.ControlPoints.Count);
                         if (mesh.ControlPoints.Count > 0)
                         {
                             bw.Write((short)mesh.ControlPoints.Count);
@@ -574,21 +575,18 @@ namespace Obj21S
                                 bw.Write(item.X);
                                 bw.Write(1 - item.Y);
                             }
-                            //AA 47 3B 06 E9 30 MorphTontroller
-                            //bw.Write(false);
                         }
                         else
-                        {
                             bw.Write(false);
-                        }
+
+                        //AA 47 3B 06 E9 30 MorphTontroller
                         bw.Write(false); // 結尾標記
 
                         //面
-                        var Polygons = mesh.Polygons;
-                        if (Polygons != null)
+                        if (mesh.Polygons != null)
                         {
-                            bw.Write((short)Polygons.Count * 3);
-                            foreach (var face in Polygons)
+                            bw.Write((short)(mesh.PolygonCount * 3));
+                            foreach (var face in mesh.Polygons)
                             {
                                 bw.Write((short)face[0]);
                                 bw.Write((short)face[1]);
@@ -611,10 +609,10 @@ namespace Obj21S
 
         private static void Modelattr(Node node, BinaryWriter bw, bool IsGroup = true)
         {
+            bw.Write(Str2Hex("00 00 00 00 00 EE E3 6C 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01"));
+            string text;
             if (IsGroup)
             {
-                bw.Write(Str2Hex("00 00 00 00 00 EE E3 6C 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01"));
-
                 //AA 47 67 05 0D 25 VisTontroller
                 bw.Write(false);
                 //AA 47 2A 05 4B 22 PRSTontroller
@@ -642,8 +640,6 @@ namespace Obj21S
             }
             else
             {
-                bw.Write(Str2Hex("00 00 00 00 00 EE E3 6C 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01"));
-
                 bw.Write(false);
                 bw.Write(false);
                 bw.Write(false);
@@ -656,7 +652,127 @@ namespace Obj21S
                 //AA 47 92 04 56 1A MtlProperty
                 bw.Write(false);
                 //TexProperty / ColorTontroller 
-                bw.Write(false);
+                var mat = node.Materials[0].GetTexture(Material.MapDiffuse) as Texture;
+                if (mat != null)
+                {
+                    bw.Write(true);
+                    bw.Write(Str2Hex("AA 47 " + Adler32Hex("TexProperty")));
+                    bw.Write((short)id++);
+                    bw.Write((int)1);
+
+                    //使用材質貼圖
+                    bw.Write(true);
+                    bw.Write(Str2Hex("AA 27"));
+                    bw.Write((short)MeshId++);
+
+                    text = Path.GetFileNameWithoutExtension(mat.FileName); //材質名字不需要格式
+                    bw.Write((int)text.Length);
+                    bw.Write(Encoding.Unicode.GetBytes(text));
+                    bw.Write((int)mat.WrapModeU + 1);
+                    bw.Write((int)mat.WrapModeV + 1);
+                    int MinFilter = 2; // MINFILTER if == 3, MAXANISOTROPY = u9
+                    //Console.WriteLine(mat.MinFilter);
+                    bw.Write(MinFilter);
+                    int MagFilter = 2;
+                    //Console.WriteLine(mat.MagFilter);
+                    bw.Write(MagFilter);
+                    int MipFilter = 2;
+                    //Console.WriteLine(mat.MipFilter);
+                    bw.Write(MipFilter);
+                    int MaxAnisotropy = 1;
+                    bw.Write(MaxAnisotropy);
+
+                    //TextureOffsetU_Offset 材質滾動
+                    bw.Write(false);
+                    //TextureOffsetV_Offset
+                    bw.Write(false);
+                    //TextureOffsetU_Tiling
+                    bw.Write(false);
+                    //TextureOffsetV_Tiling
+                    bw.Write(false);
+                    //TextureOffsetAngle
+                    bw.Write(false);
+                    //TextureAlpha
+                    string[] possibleNames = { "opacity", "transparency", "alpha", "TransparencyFactor", "Alpha", "Opacity" };
+
+                    object opacityValue = null;
+                    string foundName = null;
+
+                    foreach (var name in possibleNames)
+                    {
+                        opacityValue = mat.GetProperty(name);
+                        if (opacityValue != null)
+                        {
+                            foundName = name;
+                            break;
+                        }
+                    }
+
+                    if (opacityValue != null && foundName != null)
+                        if (opacityValue is double dVal)
+                            bw.Write((float)dVal);
+                    else
+                        bw.Write((float)1);
+
+                    //AlphaTontroller
+                    bw.Write(false);
+
+                    //Property
+                    string[] NoColKeywords = { "TREE", "GRASS", "NOCOL" }; //沒碰撞體關鍵字
+                    if (true)
+                    {
+                        bw.Write(true);
+                        bw.Write(Str2Hex("AA 27"));
+                        bw.Write((short)MeshId++);
+
+
+                        // === 根據 obj.Name 決定 road 的 Attributes ===
+                        var roadAttributes = new Dictionary<string, string>();
+                        var Property = new PropertyNode
+                        {
+                            Name = "property",
+                            Desc = "",
+                            Attributes = new Dictionary<string, string>(),
+                            Children = new List<PropertyNode>
+                                {
+                                    new PropertyNode
+                                    {
+                                        Name = "road", //碰撞體
+                                        Desc = "",
+                                        Attributes = roadAttributes,
+                                        Children = new List<PropertyNode>()
+                                    },
+                                    //new PropertyNode
+                                    //{
+                                    //    Name = "shadowed",
+                                    //    Desc = "",
+                                    //    Attributes = new Dictionary<string, string>
+                                    //    {
+                                    //        //{ "r", "128" },
+                                    //        //{ "g", "128" },
+                                    //        //{ "b", "128" },
+                                    //    },
+                                    //    Children = new List<PropertyNode>()
+                                    //},
+                                    //new PropertyNode
+                                    //{
+                                    //    Name = "alphaBias",
+                                    //    Desc = "",
+                                    //    Attributes = new Dictionary<string, string>
+                                    //    {
+                                    //        { "val", "9900" },
+                                    //    },
+                                    //    Children = new List<PropertyNode>()
+                                    //}
+                                }
+                        };
+                        Program.WriteProperty(Property, bw);
+                    }
+                }
+                else
+                {
+                    bw.Write(false);
+                }
                 //ToonProperty
                 bw.Write(false);
                 //WireProperty
@@ -692,14 +808,16 @@ namespace Obj21S
             bw.Write((float)node.Transform.TransformMatrix.m02);
             bw.Write((float)node.Transform.TransformMatrix.m12);
             bw.Write((float)node.Transform.TransformMatrix.m22);
+
             //obj.Coord = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
             bw.Write((float)node.Transform.Translation.X);
             bw.Write((float)node.Transform.Translation.Y);
             bw.Write((float)node.Transform.Translation.Z);
             //obj.Scale = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
-            bw.Write((float)node.Transform.Scaling.X);
-            bw.Write((float)node.Transform.Scaling.Y);
-            bw.Write((float)node.Transform.Scaling.Z);
+            node.Transform.TransformMatrix.Decompose(out _, out Aspose.ThreeD.Utilities.Vector3 scaling, out _);
+            bw.Write((float)(node.Transform.Scaling.X / scaling.X));
+            bw.Write((float)(node.Transform.Scaling.Y / scaling.Y));
+            bw.Write((float)(node.Transform.Scaling.Z / scaling.Z));
             //obj.Bbmin = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
             //obj.Bbmax = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
             BoundingBox bb = node.GetBoundingBox();

@@ -42,10 +42,10 @@ namespace _1S2Fbx
                 partObj.ScaleBase[0].Z, partObj.ScaleBase[1].Z, partObj.ScaleBase[2].Z, 0,
                 0, 0, 0, 1
             );
-            rotationMatrix.Decompose(out Vector3 translation, out Vector3 scaling, out Quaternion rotation);
+            rotationMatrix.Decompose(out _, out Vector3 scaling, out Quaternion rotation);
 
             //攝像機
-            if (partObj.Properties.TryGetValue("camera", out string camera))
+            if (partObj.Properties.TryGetValue("ReCamera", out string camera))
             {
                 var parts = camera.Split('/');
                 if (float.TryParse(parts[4], System.Globalization.NumberStyles.Float,
@@ -84,10 +84,7 @@ namespace _1S2Fbx
                     double rz_deg = eulerAnglesInRadians.Z * 180.0 / Math.PI;
                     node.Transform.SetEulerAngles(rx_deg, ry_deg, rz_deg);
                 }
-                if (partObj.Name == "Object97@s2")
-                {
-                    Console.WriteLine();
-                }
+
                 var finalScaling = new Vector3(
                     scaling.X * partObj.Scale[0],
                     scaling.Y * partObj.Scale[1],
@@ -181,19 +178,6 @@ namespace _1S2Fbx
                         float xDegrees = (float)(item.Value1 * (180.0 / Math.PI));
                         xSeq.Add(timeInSec, xDegrees, Interpolation.Linear);
                         //Console.WriteLine($"X Axis - Time: {timeInSec}s, Value: {xDegrees:F2}°");
-                        var type = item.Type.Split('_')[1];
-                        switch (type)
-                        {
-                            case "0":
-                                //xSeq.Add(timeInSec, xDegrees, Interpolation.Constant);
-                                break;
-                            case "1":
-                                break;
-                            case "4":
-                                break;
-                            default:
-                                break;
-                        }
                     }
                     foreach (var item in yDataItems)
                     {

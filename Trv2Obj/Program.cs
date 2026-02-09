@@ -52,9 +52,10 @@ namespace _1S2Obj
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_R04\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\sky\sv_tutorial01\skydome.1s";
-                filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\sky\sv_tutorial01\track.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\sky\sv_tutorial01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test2.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\beach_R04\test2.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\village_R91\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_L01_02\skydome.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\draft\slipstream_EF.1s";
@@ -170,6 +171,7 @@ namespace _1S2Obj
                 Console.WriteLine($"TrackContainer: {Mainobj.Name} id: {id} Pos: {f.BaseStream.Position} ");
                 Mainobj.Name = "TrackContainer";
                 Mainobj.Properties.Add("ID", id.ToString());
+                Mainobj.Properties.Add("type", Mainobj.Name);
                 Mainobj.Child.Add(AA47Select(f));
             }
             //AA 47 3C 03 07 0E Relement
@@ -205,12 +207,14 @@ namespace _1S2Obj
             {
                 Console.WriteLine($"ReTriStrip: {f.BaseStream.Position}");
                 Mainobj = ReadTrackMesh(f, true); //使用 strip
+                Mainobj.Properties.Add("type", "ReTriStrip");
             }
             //AA 47 82 03 D4 10 ReTriList
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x82 && flag[3] == 0x03 && flag[4] == 0xD4 && flag[5] == 0x10)
             {
                 Console.WriteLine($"ReTriList: {f.BaseStream.Position}");
                 Mainobj = ReadTrackMesh(f);
+                Mainobj.Properties.Add("type", "ReTriList");
             }
             //AA 47 8E 03 40 11 ToMinimap
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x8E && flag[3] == 0x03 && flag[4] == 0x40 && flag[5] == 0x11) //ToMinimap
@@ -298,6 +302,7 @@ namespace _1S2Obj
                 Mainobj = obj;
                 Mainobj.Properties.Add("TextureName", "xt_minimap");
                 Mainobj.Properties.Add("ID", id.ToString());
+                Mainobj.Properties.Add("type", "ToMinimap");
                 //00 01 00 00 00 01 00 00 04 00 00 00
                 f.ReadBytes(0xC);
             }
@@ -404,6 +409,7 @@ namespace _1S2Obj
             {
                 id = f.ReadInt16();
                 Mainobj.Properties.Add("ID", id.ToString());
+                Mainobj.Properties.Add("type", "ToDummy");
                 Mainobj.Name = "ToDummy_" + Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //start
                 Console.WriteLine($"ToDummy: \"{Mainobj.Name}\" id: {id} Pos: {f.BaseStream.Position}");
 
@@ -468,7 +474,8 @@ namespace _1S2Obj
                     var 遠距剪切 = f.ReadSingle();
                     var b5 = f.ReadBoolean();
                     Console.WriteLine($"{unknowf1}/{b1}/{unknowf2}/{b2}/{視野X角度}/{b3}/{近距剪切}/{b4}/{遠距剪切}/{b5}");
-                    Mainobj.Properties.Add("camera", $"{unknowf1}/{b1}/{unknowf2}/{b2}/{視野X角度}/{b3}/{近距剪切}/{b4}/{遠距剪切}/{b5}");
+                    Mainobj.Properties.Add("ReCamera", $"{unknowf1}/{b1}/{unknowf2}/{b2}/{視野X角度}/{b3}/{近距剪切}/{b4}/{遠距剪切}/{b5}");
+                    Mainobj.Properties.Add("type", "ReCamera");
                 }
             }
             //AA 47 4C 04 53 19 TrackObject
@@ -476,6 +483,7 @@ namespace _1S2Obj
             {
                 id = f.ReadInt16();
                 Mainobj.Properties.Add("ID", id.ToString());
+                Mainobj.Properties.Add("type", "TrackObject");
                 Mainobj.Name = "TrackObject_" + Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //track
                 Console.WriteLine($"TrackObject: \"{Mainobj.Name}\" id: {id} Pos: {f.BaseStream.Position}");
 
@@ -501,6 +509,7 @@ namespace _1S2Obj
             {
                 id = f.ReadInt16();
                 Mainobj.Properties.Add("ID", id.ToString());
+                Mainobj.Properties.Add("type", "ToItemCube");
                 Mainobj.Name = "ToItemCube_" + Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //ic57
                 Console.WriteLine($"ToItemCube: \"{Mainobj.Name}\" id: {id} Pos: {f.BaseStream.Position}");
 
@@ -541,6 +550,7 @@ namespace _1S2Obj
             {
                 id = f.ReadInt16();
                 Mainobj.Properties.Add("ID", id.ToString());
+                Mainobj.Properties.Add("type", "ToMovableObject");
                 Mainobj.Name = "ToMovableObject_" + Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //mo_enemy11
                 Console.WriteLine($"ToMovableObject: \"{Mainobj.Name}\" id: {id} Pos: {f.BaseStream.Position}");
 
@@ -581,6 +591,7 @@ namespace _1S2Obj
             {
                 id = f.ReadInt16();
                 Mainobj.Properties.Add("ID", id.ToString());
+                Mainobj.Properties.Add("type", "ToBlackPlane");
                 Mainobj.Name = "ToBlackPlane_" + Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
                 Console.WriteLine($"ToBlackPlane: \"{Mainobj.Name}\" id: {id} Pos: {f.BaseStream.Position}");
 
@@ -624,6 +635,7 @@ namespace _1S2Obj
             {
                 id = f.ReadInt16();
                 Mainobj.Properties.Add("ID", id.ToString());
+                Mainobj.Properties.Add("type", "ToLucci");
                 Mainobj.Name = "ToLucci_" + Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //lc1110
                 Console.WriteLine($"ToLucci: \"{Mainobj.Name}\" id: {id} Pos: {f.BaseStream.Position}");
 
@@ -665,12 +677,14 @@ namespace _1S2Obj
             {
                 Console.WriteLine($"ReToonRigid: {f.BaseStream.Position}");
                 Mainobj = ReadMesh(f);
+                Mainobj.Properties.Add("type", "ReToonRigid");
             }
             //AA 47 23 05 33 23 ReToonSkinned
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x23 && flag[3] == 0x05 && flag[4] == 0x33 && flag[5] == 0x23)
             {
                 Console.WriteLine($"ReToonSkinned: {f.BaseStream.Position}");
                 Mainobj = ReadMesh(f, true);
+                Mainobj.Properties.Add("type", "ReToonSkinned");
 
                 // unknow
                 int count = f.ReadInt32();
@@ -685,6 +699,7 @@ namespace _1S2Obj
             {
                 id = f.ReadInt16();
                 Mainobj.Properties.Add("ID", id.ToString());
+                Mainobj.Properties.Add("type", "ReBillboard");
                 Mainobj = StructurePRS(f);
                 Mainobj = Modelattr(f, Mainobj);
                 int index = f.ReadInt32();
@@ -698,6 +713,7 @@ namespace _1S2Obj
             {
                 id = f.ReadInt16();
                 Mainobj.Properties.Add("ID", id.ToString());
+                Mainobj.Properties.Add("type", "ReCharacter");
 
                 var obj = StructurePRS(f);
                 Mainobj.Name = obj.Name;
@@ -729,6 +745,7 @@ namespace _1S2Obj
             {
                 id = f.ReadInt16();
                 Mainobj.Properties.Add("ID", id.ToString());
+                Mainobj.Properties.Add("type", "ReKart");
 
                 var obj = StructurePRS(f);
                 Mainobj.Name = obj.Name;
@@ -829,6 +846,7 @@ namespace _1S2Obj
             {
                 id = f.ReadInt16();
                 Mainobj.Properties.Add("ID", id.ToString());
+                Mainobj.Properties.Add("type", "RePet2");
 
                 var obj = StructurePRS(f);
                 Mainobj.Name = obj.Name;
@@ -850,6 +868,7 @@ namespace _1S2Obj
             {
                 id = f.ReadInt16();
                 Mainobj.Properties.Add("ID", id.ToString());
+                //Mainobj.Properties.Add("type", "fff?");
 
                 var obj = StructurePRS(f);
                 Mainobj.Name = obj.Name;
@@ -870,6 +889,8 @@ namespace _1S2Obj
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x67 && flag[3] == 0x05 && flag[4] == 0x0D && flag[5] == 0x25)
             {
                 id = f.ReadInt16();
+                Mainobj.Properties.Add("ID", id.ToString());
+                Mainobj.Properties.Add("type", "VisTontroller");
                 //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 2A 04 00 00
                 var u1 = f.ReadInt32();
                 var _loopCount = f.ReadInt32();
@@ -933,6 +954,8 @@ namespace _1S2Obj
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x2B && flag[3] == 0x06 && flag[4] == 0xFF && flag[5] == 0x2F)
             {
                 id = f.ReadInt16();
+                Mainobj.Properties.Add("ID", id.ToString());
+                Mainobj.Properties.Add("type", "FloatTontroller");
                 //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 E8 03 00 00 
                 var u1 = f.ReadInt32();
                 var _loopCount = f.ReadInt32();
@@ -1001,6 +1024,8 @@ namespace _1S2Obj
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x3B && flag[3] == 0x06 && flag[4] == 0xE9 && flag[5] == 0x30)
             {
                 id = f.ReadInt16();
+                Mainobj.Properties.Add("ID", id.ToString());
+                Mainobj.Properties.Add("type", "MorphTontroller");
                 var u1 = f.ReadInt32();
                 var _loopCount = f.ReadInt32();
                 var u3 = f.ReadInt32();
@@ -1115,6 +1140,8 @@ namespace _1S2Obj
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x4B && flag[3] == 0x05 && flag[4] == 0x59 && flag[5] == 0x23)
             {
                 id = f.ReadInt16();
+                Mainobj.Properties.Add("ID", id.ToString());
+                Mainobj.Properties.Add("type", "AlphaProperty");
                 bool UseBlend = f.ReadBoolean(); //是否啟用混合（透明物體）
                 int SourceColorFactor = f.ReadInt32(); //源顏色因子
                 int DestinationColorFactor = f.ReadInt32(); //目標顏色因子
@@ -1147,6 +1174,8 @@ namespace _1S2Obj
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x45 && flag[3] == 0x06 && flag[4] == 0x39 && flag[5] == 0x32)
             {
                 id = f.ReadInt16();
+                Mainobj.Properties.Add("ID", id.ToString());
+                Mainobj.Properties.Add("type", "BackFaceProperty");
                 //D3D12_CULL_MODE  不渲染的面
                 string GetCullMode(int mode) =>
                     mode == 1 ? "None" :
@@ -1160,6 +1189,8 @@ namespace _1S2Obj
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x81 && flag[3] == 0x04 && flag[4] == 0xAA && flag[5] == 0x19)
             {
                 id = f.ReadInt16();
+                Mainobj.Properties.Add("ID", id.ToString());
+                Mainobj.Properties.Add("type", "FogProperty");
                 //00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 80 3F
                 var FogPropertyMode = f.ReadInt32() == 1 ? "enable" : "disable"; //D3DRS_FOGENABLE
                 var FogMode = f.ReadInt32(); // Default: 1 FogVertexMode or FogTableMode
@@ -1180,6 +1211,8 @@ namespace _1S2Obj
             {
                 //DX9的材质结构 D3DMATERIAL9 包含了 Diffuse（漫反射）、Ambient（环境光）、Specular（镜面反射）、Emissive（自发光）和 Power（镜面高光指数）等成员 。
                 id = f.ReadInt16();
+                Mainobj.Properties.Add("ID", id.ToString());
+                Mainobj.Properties.Add("type", "MtlProperty");
                 //02 00 00 00 FF FF FF FF FF FF FF FF FF FF FF FF 00 00 80 3F 00 00 00 00 FF 00 00 00 00
                 //02 00 00 00 FF FF FF FF FF FF FF FF FF FF FF FF 00 00 80 3F 00 00 00 00 FF 00 00 00 00
                 //02 00 00 00 00 00 00 FF 00 00 00 FF 00 00 00 FF 00 00 80 3F 00 FF FF FF FF 00 00 00
@@ -1236,6 +1269,8 @@ namespace _1S2Obj
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x05 && flag[3] == 0x05 && flag[4] == 0x9C && flag[5] == 0x1F)
             {
                 id = f.ReadInt16();
+                Mainobj.Properties.Add("ID", id.ToString());
+                Mainobj.Properties.Add("type", "ToonProperty");
                 //01 01 01 00 00 00 04 00 00 00 FF FF FF FF 00 00 80 3F 00 00 00 00 02 00 00 00 00 00 00 00 00 00 00 FF 00 00 00 7F
 
                 var u1 = f.ReadByte() == 1 ? "enable":"disable"; //1
@@ -1247,14 +1282,22 @@ namespace _1S2Obj
                 var u7 = f.ReadSingle(); //0.015625 輪廓檢測閾值（0.0 = 最敏感）
                 var u8 = f.ReadInt32(); //2 先畫背面（描邊），再畫正面
                 var u9 = f.ReadInt32(); //flags?
-                var ARGB = f.ReadInt32(); //ARGB 0xFF000000 = 黑色描邊
+                var packedColor = f.ReadInt32(); //ARGB 0xFF000000 = 黑色描邊
+                byte alpha = (byte)(packedColor >> 24);
+                byte blue = (byte)(packedColor >> 16);
+                byte green = (byte)(packedColor >> 8);
+                byte red = (byte)(packedColor);
+                Console.WriteLine($"ToonProperty: Pos: {f.BaseStream.Position} RGBA({red}, {green}, {blue}, {alpha})");
+
                 var u10 = f.ReadSingle(); //透明度?
-                Console.WriteLine($"ToonProperty: value: {u1}/{u2}/{u3}/{u4}/{u5}/{u6}/{u7}/{u8}/{u9}/{ARGB}/{u10} id: {id} Pos: {f.BaseStream.Position}");
+                Console.WriteLine($"ToonProperty: value: {u1}/{u2}/{u3}/{u4}/{u5}/{u6}/{u7}/{u8}/{u9}/{packedColor}/{u10} id: {id} Pos: {f.BaseStream.Position}");
             }
             //AA 47 FC 04 4B 1F WireProperty
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xFC && flag[3] == 0x04 && flag[4] == 0x4B && flag[5] == 0x1F)
             {
                 id = f.ReadInt16();
+                Mainobj.Properties.Add("ID", id.ToString());
+                Mainobj.Properties.Add("type", "WireProperty");
                 var FillMode = f.ReadByte();//00
                 string GetFillMode(int mode) =>
                     mode == 0 ? "FillPoint" :
@@ -1268,6 +1311,8 @@ namespace _1S2Obj
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xDC && flag[3] == 0x04 && flag[4] == 0xE9 && flag[5] == 0x1D)
             {
                 id = f.ReadInt16();
+                Mainobj.Properties.Add("ID", id.ToString());
+                Mainobj.Properties.Add("type", "ZBufProperty");
                 //04 00 00 00 00
                 //04 00 00 00 01
                 var DepthFunction = f.ReadInt32();
@@ -1390,6 +1435,7 @@ namespace _1S2Obj
                                 break;
                             default:
                                 Console.WriteLine($"NEW CASE PRSTontrollerPosition??");
+                                Console.ReadLine();
                                 break;
                         }
 

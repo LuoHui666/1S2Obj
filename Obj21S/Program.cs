@@ -20,7 +20,7 @@ namespace Obj21S
             Console.Title = "Obj21S By LuoHui v1.0.2";
             Console.OutputEncoding = Encoding.UTF8;
 
-            //FbxParser.LoadFbxModels(@"C:\Users\Administrator\Desktop\1\test.fbx");
+            FbxParser.LoadFbxModels(@"C:\Users\Administrator\Desktop\1\test.fbx");
 
             string objFile = @"C:\Users\Administrator\Desktop\1\1.obj";
             //objFile = @"C:\Users\Administrator\Desktop\王者峡谷MAP0\MAP5.obj";
@@ -635,6 +635,7 @@ namespace Obj21S
                     else
                         bw.Write(false);
 
+                    //AA 47 3B 06 E9 30 MorphTontroller
                     bw.Write(false); // 結尾標記
 
                     // ---- Faces ----

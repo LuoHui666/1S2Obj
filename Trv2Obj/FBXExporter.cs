@@ -37,7 +37,6 @@ namespace _1S2Fbx
             // 从本地矩阵分解出缩放和旋转，用于正交对象
             Matrix4 localMatrix = partObj.GetLocalMatrix();
             localMatrix.Decompose(out _, out Vector3 scaling, out Quaternion rotation);
-            Matrix4 worldMatrix = currentAccumulatedMatrix * localMatrix;
             bool IsNonOrthogonal(_1S2Obj.Vector3[] ScaleBase, double epsilon = 1e-5)
             {
                 var x = ScaleBase[0];
@@ -84,23 +83,17 @@ namespace _1S2Fbx
                 node = parentNode.CreateChildNode(partObj.Name);
                 if (IsNonOrthogonal(partObj.ScaleBase))
                 {
-                    Matrix4 bakeToParent = localMatrix;
+                    Console.WriteLine($"IsNonOrthogonal: {partObj.Name}");
                     // 烘焙顶点到世界矩阵
                     for (int i = 0; i < partObj.Vertices.Count; i++)
                     {
                         var v = partObj.Vertices[i];
-                        var transformed = bakeToParent * new Vector4(v[0], v[1], v[2], 1.0f);
+                        var transformed = localMatrix * new Vector4(v[0], v[1], v[2], 1.0f);
                         v[0] = (float)transformed.X;
                         v[1] = (float)transformed.Y;
                         v[2] = (float)transformed.Z;
                     }
-
-                    partObj.Coord = new float[3] { 0, 0, 0 };
-                    partObj.ScaleBase = new _1S2Obj.Vector3[] { new _1S2Obj.Vector3(1, 0, 0), new _1S2Obj.Vector3(0, 1, 0), new _1S2Obj.Vector3(0, 0, 1) };
-                    partObj.Scale = new float[3] { 1, 1, 1 };
-                    node.Transform.SetEulerAngles(0, 0, 0);
-                    node.Transform.SetTranslation(0, 0, 0);
-                    node.Transform.SetScale(1, 1, 1);
+                    node.Transform.SetTranslation(partObj.Coord[0], partObj.Coord[1], partObj.Coord[2]);
                 }
                 else
                 {

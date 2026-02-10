@@ -21,28 +21,39 @@ namespace _1S2Fbx
             _filepath = filepath;
             SavePath = Path.GetDirectoryName(outputFile);
             Scene scene = new Scene();
-            ExportPartObjToNode(scene, scene.RootNode, rootPartObj, false);
-            scene.Save(outputFile, FileFormat.FBX7700Binary);
-            //scene.Save(outputFile, FileFormat.FBX7700ASCII);
+            ExportPartObjToNode(scene, scene.RootNode, rootPartObj, Matrix4.Identity, false);
+            //scene.Save(outputFile, FileFormat.FBX7700Binary);
+            scene.Save(outputFile, FileFormat.FBX7700ASCII);
 
             foreach (var texName in FileNotFoundList)
                 Console.WriteLine($"[警告] 貼圖 {texName} 不存在");
 
             Console.WriteLine("FBX export success: " + outputFile);
         }
-
-        static void ExportPartObjToNode(Scene scene, Node parentNode, _1S2Obj.PartObj partObj, bool EmbedMaterial = false)
+        static void ExportPartObjToNode(Scene scene, Node parentNode, _1S2Obj.PartObj partObj, Matrix4 currentAccumulatedMatrix, bool EmbedMaterial = false)
         {
             Node node = parentNode;
 
-            Matrix4 rotationMatrix = new Matrix4
-            (
-                partObj.ScaleBase[0].X, partObj.ScaleBase[1].X, partObj.ScaleBase[2].X, 0,
-                partObj.ScaleBase[0].Y, partObj.ScaleBase[1].Y, partObj.ScaleBase[2].Y, 0,
-                partObj.ScaleBase[0].Z, partObj.ScaleBase[1].Z, partObj.ScaleBase[2].Z, 0,
-                0, 0, 0, 1
-            );
-            rotationMatrix.Decompose(out _, out Vector3 scaling, out Quaternion rotation);
+            // 从本地矩阵分解出缩放和旋转，用于正交对象
+            Matrix4 localMatrix = partObj.GetLocalMatrix();
+            localMatrix.Decompose(out _, out Vector3 scaling, out Quaternion rotation);
+            Matrix4 worldMatrix = currentAccumulatedMatrix * localMatrix;
+            Matrix4 parentWorldMatrix = currentAccumulatedMatrix;
+            bool IsNonOrthogonal(_1S2Obj.Vector3[] ScaleBase, double epsilon = 1e-5)
+            {
+                var x = ScaleBase[0];
+                var y = ScaleBase[1];
+                var z = ScaleBase[2];
+
+                double lenX = Math.Sqrt(_1S2Obj.Vector3.Dot(x, x));
+                double lenY = Math.Sqrt(_1S2Obj.Vector3.Dot(y, y));
+                double lenZ = Math.Sqrt(_1S2Obj.Vector3.Dot(z, z));
+
+                return
+                    Math.Abs(lenX - 1.0) > epsilon ||
+                    Math.Abs(lenY - 1.0) > epsilon ||
+                    Math.Abs(lenZ - 1.0) > epsilon;
+            }
 
             //攝像機
             if (partObj.Properties.TryGetValue("ReCamera", out string camera))
@@ -72,9 +83,25 @@ namespace _1S2Fbx
             else
             {
                 node = parentNode.CreateChildNode(partObj.Name);
-                if (!true)
+                if (false || IsNonOrthogonal(partObj.ScaleBase))
                 {
-                    node.Transform.TransformMatrix = rotationMatrix;//這個方案scale負數會自動變正 已反餽
+                    Matrix4 bakeToParent = localMatrix;
+                    // 烘焙顶点到世界矩阵
+                    for (int i = 0; i < partObj.Vertices.Count; i++)
+                    {
+                        var v = partObj.Vertices[i];
+                        var transformed = bakeToParent * new Vector4(v[0], v[1], v[2], 1.0f);
+                        v[0] = (float)transformed.X;
+                        v[1] = (float)transformed.Y;
+                        v[2] = (float)transformed.Z;
+                    }
+
+                    partObj.Coord = new float[3] { 0, 0, 0 };
+                    partObj.ScaleBase = new _1S2Obj.Vector3[] { new _1S2Obj.Vector3(1, 0, 0), new _1S2Obj.Vector3(0, 1, 0), new _1S2Obj.Vector3(0, 0, 1) };
+                    partObj.Scale = new float[3] { 1, 1, 1 };
+                    node.Transform.SetEulerAngles(0, 0, 0);
+                    node.Transform.SetTranslation(0, 0, 0);
+                    node.Transform.SetScale(1, 1, 1);
                 }
                 else
                 {
@@ -83,23 +110,15 @@ namespace _1S2Fbx
                     double ry_deg = eulerAnglesInRadians.Y * 180.0 / Math.PI;
                     double rz_deg = eulerAnglesInRadians.Z * 180.0 / Math.PI;
                     node.Transform.SetEulerAngles(rx_deg, ry_deg, rz_deg);
+                    node.Transform.SetScale(scaling.X, scaling.Y, scaling.Z);
+                    node.Transform.SetTranslation(partObj.Coord[0], partObj.Coord[1], partObj.Coord[2]);
                 }
 
-                var finalScaling = new Vector3(
-                    scaling.X * partObj.Scale[0],
-                    scaling.Y * partObj.Scale[1],
-                    scaling.Z * partObj.Scale[2]
-                );
-                //Console.WriteLine($"scaling: ({scaling.X}, {scaling.Y}, {scaling.Z})");
-                //Console.WriteLine($"{partObj.Name}.Scale: ({partObj.Scale[0]}, {partObj.Scale[1]}, {partObj.Scale[2]})");
-                //Console.WriteLine($"finalScaling: ({finalScaling.X}, {finalScaling.Y}, {finalScaling.Z})");
-                node.Transform.SetScale(finalScaling.X, finalScaling.Y, finalScaling.Z);
-                node.Transform.SetTranslation(partObj.Coord[0], partObj.Coord[1], partObj.Coord[2]);
 
                 //根對象處理
                 if (partObj.Name == "ObjByLuoHui")
                 {
-                    node.Transform.SetScale(finalScaling.X * 0.01f, finalScaling.Y * 0.01f, finalScaling.Z * 0.01f); // 整体缩放
+                    node.Transform.SetScale(scaling.X * 0.01f, scaling.Y * 0.01f, scaling.Z * 0.01f); // 整体缩放
                     float angleRad = -90.0f * (float)(Math.PI / 180.0); // 转为弧度
                     Quaternion rotX = Quaternion.FromAngleAxis(angleRad, Vector3.UnitX);
                     node.Transform.Rotation = rotX;
@@ -561,20 +580,27 @@ namespace _1S2Fbx
             {
                 if (partObj.Name == "skydome" && child.Name == "")
                     child.Properties = partObj.Properties;
-                ExportPartObjToNode(scene, node, child, EmbedMaterial);
+
+                Matrix4 nextAccumulated = IsNonOrthogonal(partObj.ScaleBase)
+                    ? parentWorldMatrix   // 🔥 關鍵：被烘焙節點不再貢獻 Transform
+                    : currentAccumulatedMatrix * localMatrix;
+                ExportPartObjToNode(scene, node, child, nextAccumulated, EmbedMaterial);
             }
         }
         private static void testfbx()
         {
             Scene scene = new Scene();
-            var cam = new Camera();
-            cam.ApertureMode = ApertureMode.HorizAndVert;
-            cam.FieldOfViewX = 69.70767;
-            cam.FieldOfViewY = 33;
-            cam.NearPlane = Math.Max(1 / 100, 0.01f);
-            cam.FarPlane = Math.Max(1000 / 100, cam.NearPlane);
-            cam.ProjectionType = ProjectionType.Perspective;
-            Node node = scene.RootNode.CreateChildNode("camera", cam);
+            var node = scene.RootNode.CreateChildNode("Test_Matrix_Node");
+            Matrix4 M = new Matrix4(
+        0.9999996f, -0.0000006f, -0.0000019f, -0.172365f,
+       -0.0000004f, 0.8130127f, -0.8577289f, -6.060380f,
+        0.0000010f, 0.3952425f, 0.8130124f, -6.940460f,
+        0, 0, 0, 1
+    );
+
+            // 直接寫入矩陣
+            node.Transform.TransformMatrix = M;
+            node.Entity = new Box().ToMesh();
 
             scene.Save(@"C:\Users\Administrator\Desktop\1\testfbx.fbx", FileFormat.FBX7700ASCII);
             Console.ReadLine();

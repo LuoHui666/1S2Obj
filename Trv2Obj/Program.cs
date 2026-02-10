@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Aspose.ThreeD.Utilities;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -2377,7 +2378,6 @@ namespace _1S2Obj
             var unknow = f.ReadInt16(); //98 00
             for (int z = 0; z < numberOfChild; z++)
                 obj.Child.Add(AA47Select(f));
-
             Vector3 scaleX = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
             Vector3 scaleY = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
             Vector3 scaleZ = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
@@ -2681,6 +2681,10 @@ namespace _1S2Obj
                 a.X * b.Y - a.Y * b.X
             );
         }
+        public static float Dot(Vector3 a, Vector3 b)
+        {
+            return a.X * b.X + a.Y * b.Y + a.Z * b.Z;
+        }
     }
     public class PropertyNode
     {
@@ -2727,11 +2731,9 @@ namespace _1S2Obj
         public float[] Scale { get; set; }
         public float[] Bbmax { get; set; }
         public float[] Bbmin { get; set; }
-        //鍵值
         public Dictionary<string, string> Properties { get; set; }
-        //關鍵幀動畫
-        public List<KeyframeDataItem> keyframeDataList = new List<KeyframeDataItem>();
 
+        public List<KeyframeDataItem> keyframeDataList = new List<KeyframeDataItem>();
         public PartObj()
         {
             Name = "";
@@ -2751,6 +2753,36 @@ namespace _1S2Obj
 
             Properties = new Dictionary<string, string>();
             keyframeDataList = new List<KeyframeDataItem>();
+        }
+        public Matrix4 GetLocalMatrix()
+        {
+            // 局部矩陣 = ScaleBase * Scale + Coord
+            Matrix4 localMatrix = new Matrix4(
+                ScaleBase[0].X, ScaleBase[1].X, ScaleBase[2].X, 0,
+                ScaleBase[0].Y, ScaleBase[1].Y, ScaleBase[2].Y, 0,
+                ScaleBase[0].Z, ScaleBase[1].Z, ScaleBase[2].Z, 0,
+                0, 0, 0, 1
+            );
+
+            Matrix4 scaleMatrix = Matrix4.Identity;
+            scaleMatrix.m00 = Scale[0];
+            scaleMatrix.m11 = Scale[1];
+            scaleMatrix.m22 = Scale[2];
+
+            localMatrix = localMatrix * scaleMatrix;
+
+            localMatrix.m03 = Coord[0];
+            localMatrix.m13 = Coord[1];
+            localMatrix.m23 = Coord[2];
+
+            return localMatrix;
+        }
+
+        // 遞歸累計父級矩陣
+        public Matrix4 GetWorldMatrix(Matrix4 parentWorldMatrix)
+        {
+            Matrix4 localMatrix = GetLocalMatrix();
+            return localMatrix * parentWorldMatrix; // 注意顺序：局部变换 * 父级变换
         }
     }
 

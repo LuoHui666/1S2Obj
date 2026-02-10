@@ -38,7 +38,6 @@ namespace _1S2Fbx
             Matrix4 localMatrix = partObj.GetLocalMatrix();
             localMatrix.Decompose(out _, out Vector3 scaling, out Quaternion rotation);
             Matrix4 worldMatrix = currentAccumulatedMatrix * localMatrix;
-            Matrix4 parentWorldMatrix = currentAccumulatedMatrix;
             bool IsNonOrthogonal(_1S2Obj.Vector3[] ScaleBase, double epsilon = 1e-5)
             {
                 var x = ScaleBase[0];
@@ -83,7 +82,7 @@ namespace _1S2Fbx
             else
             {
                 node = parentNode.CreateChildNode(partObj.Name);
-                if (false || IsNonOrthogonal(partObj.ScaleBase))
+                if (IsNonOrthogonal(partObj.ScaleBase))
                 {
                     Matrix4 bakeToParent = localMatrix;
                     // 烘焙顶点到世界矩阵
@@ -582,7 +581,7 @@ namespace _1S2Fbx
                     child.Properties = partObj.Properties;
 
                 Matrix4 nextAccumulated = IsNonOrthogonal(partObj.ScaleBase)
-                    ? parentWorldMatrix   // 🔥 關鍵：被烘焙節點不再貢獻 Transform
+                    ? currentAccumulatedMatrix   // 🔥 關鍵：被烘焙節點不再貢獻 Transform
                     : currentAccumulatedMatrix * localMatrix;
                 ExportPartObjToNode(scene, node, child, nextAccumulated, EmbedMaterial);
             }

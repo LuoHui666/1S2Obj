@@ -22,8 +22,8 @@ namespace _1S2Fbx
             SavePath = Path.GetDirectoryName(outputFile);
             Scene scene = new Scene();
             ExportPartObjToNode(scene, scene.RootNode, rootPartObj, Matrix4.Identity, false);
-            //scene.Save(outputFile, FileFormat.FBX7700Binary);
-            scene.Save(outputFile, FileFormat.FBX7700ASCII);
+            scene.Save(outputFile, FileFormat.FBX7700Binary);
+            //scene.Save(outputFile, FileFormat.FBX7700ASCII);
 
             foreach (var texName in FileNotFoundList)
                 Console.WriteLine($"[警告] 貼圖 {texName} 不存在");
@@ -392,78 +392,6 @@ namespace _1S2Fbx
                     }
                 }
 
-                //if (partObj.Normals != null && partObj.Normals.Count > 0)
-                //{
-                //    // --- 檢查法線索引 ---
-                //    int[] normalsId = null;
-                //    if (partObj.Normalindice != null && partObj.Normalindice.Count > 0 && partObj.Normalindice.Count == partObj.Indices.Count)
-                //    {
-                //        normalsId = partObj.Normalindice.ToArray(); // 直接轉換為數組
-                //    }
-                //    else
-                //    {
-                //        if (partObj.Vertices != null && partObj.Vertices.Count == partObj.Normals.Count)
-                //        {
-                //            VertexElementNormal elementNormal = (VertexElementNormal)mesh.CreateElement(VertexElementType.Normal, MappingMode.ControlPoint, ReferenceMode.Direct);
-                //            var normals = new FVector4[partObj.Normals.Count];
-                //            for (int i = 0; i < partObj.Normals.Count; i++)
-                //            {
-                //                var n = partObj.Normals[i];
-                //                normals[i] = new FVector4(n[0], n[1], n[2], 0f); // W 分量通常為 0 表示向量
-                //            }
-                //            elementNormal.Data.AddRange(normals);
-                //        }
-                //        else
-                //        {
-                //            // 如果頂點數量不等於法線數量，則假設法線與頂點索引順序一一對應 (PolygonVertex 映射)
-                //            Console.WriteLine($"{partObj.Name}: Normals count does not match Vertices count. Assuming 1:1 Normal/Vertex mapping based on vertex index order (PolygonVertex mapping).");
-                //            // UV 索引列表 = 頂點索引列表 (展平) - 使用之前計算的 fixedFacesForUVs
-                //            normalsId = fixedFacesForUVs.SelectMany(face => face).ToArray(); // 使用修正後的索引
-                //        }
-                //    }
-
-                //    // 如果需要 PolygonVertex 映射 (normalsId 被賦值)
-                //    if (normalsId != null && normalsId.Length > 0)
-                //    {
-                //        // --- 驗證法線索引是否有效 ---
-                //        bool normalIndicesValid = true;
-                //        int maxNormalIndex = partObj.Normals.Count - 1; // 最大有效索引
-                //        foreach (int idx in normalsId)
-                //        {
-                //            if (idx < 0 || idx > maxNormalIndex) // 檢查是否在法線數組範圍內
-                //            {
-                //                normalIndicesValid = false;
-                //                Console.WriteLine($"Warning: Invalid Normal index {idx} found (max valid index is {maxNormalIndex}), skipping Normal element for {partObj.Name}.");
-                //                break; // 跳出循環，標記為無效
-                //            }
-                //        }
-
-                //        if (normalIndicesValid)
-                //        {
-                //            // --- 再次確認長度 (對於 PolygonVertex) ---
-                //            int polygonVertexCount = mesh.Polygons.Count;
-                //            if (normalsId.Length != polygonVertexCount)
-                //            {
-                //                Console.WriteLine($"ERROR: Normal indices count ({normalsId.Length}) does not match Polygon vertex count ({polygonVertexCount}) for {partObj.Name}. Skipping Normal element.");
-                //                // 跳過當前這個 mesh 的法線設置，繼續下一個
-                //            }
-                //            else
-                //            {
-                //                VertexElementNormal elementNormal = (VertexElementNormal)mesh.CreateElement(VertexElementType.Normal, MappingMode.PolygonVertex, ReferenceMode.IndexToDirect);
-                //                var normals = new FVector4[partObj.Normals.Count];
-                //                for (int i = 0; i < partObj.Normals.Count; i++)
-                //                {
-                //                    var n = partObj.Normals[i];
-                //                    normals[i] = new FVector4(n[0], n[1], n[2], 0f);
-                //                }
-
-                //                elementNormal.Data.AddRange(normals);
-                //                elementNormal.Indices.AddRange(normalsId);
-                //            }
-                //        }
-                //    }
-                //}
-
                 node.Entity = mesh;
             }
             // ---- 材质 ----
@@ -522,7 +450,7 @@ namespace _1S2Fbx
                 if (foundPath != null)
                 {
                     var matName = "";
-                    if (partObj.Properties.TryGetValue("ModelID", out string id))
+                    if (partObj.Properties.TryGetValue("TextureID", out string id))
                         matName = $"{partObj.Name}_{id}_mat";
                     else
                         matName = $"{partObj.Name}_mat";

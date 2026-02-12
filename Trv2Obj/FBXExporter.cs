@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace _1S2Fbx
 {
@@ -120,11 +121,12 @@ namespace _1S2Fbx
             }
 
             //設定Property
-            var propertyValue = partObj.Properties
-                .FirstOrDefault(kv => kv.Key.IndexOf("Property", StringComparison.OrdinalIgnoreCase) >= 0)
-                .Value;
-            //string propertyValue = partObj.Properties.Values.FirstOrDefault(v => !string.IsNullOrEmpty(v) && v.Contains("property"));
-            if (propertyValue != null)
+            var propertyValue = string.Join("\r\n",
+                partObj.Properties
+                    .Where(kv => kv.Key.IndexOf("Property", StringComparison.OrdinalIgnoreCase) >= 0)
+                    .Select(kv => $"{kv.Key}={kv.Value}")
+            );
+            if (!string.IsNullOrEmpty(propertyValue))
                 node.SetProperty("UDP3DSMAX", propertyValue);
 
             //動畫

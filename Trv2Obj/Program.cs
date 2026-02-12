@@ -50,7 +50,7 @@ namespace _1S2Obj
             {
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_R022\track.1s";
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\ice_R05\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_I15\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_R04\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\sky\sv_tutorial01\skydome.1s";
@@ -619,7 +619,6 @@ namespace _1S2Obj
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x90 && flag[3] == 0x04 && flag[4] == 0xF8 && flag[5] == 0x1C)
             {
                 id = f.ReadInt16();
-                Mainobj.Properties[$"ToBlackPlaneID"] = id.ToString();
                 Mainobj.Name = "ToBlackPlane_" + Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
                 Console.WriteLine($"ToBlackPlane: \"{Mainobj.Name}\" id: {id} Pos: {f.BaseStream.Position}");
 
@@ -1505,9 +1504,9 @@ namespace _1S2Obj
                     mode == 3 ? "Back" :
                     $"Unknown({mode})";
                 int CullMode = f.ReadInt32();
-                Mainobj.Properties[$"BackFace"] = $"{GetCullMode(CullMode)}";
-                CopyList[id] = ("BackFace", $"{GetCullMode(CullMode)}");//給BB 47 材質複用
-                Console.WriteLine($"BackFace: id: {id} Pos: {f.BaseStream.Position} D3D12_CULL_MODE: {GetCullMode(CullMode)}");
+                Mainobj.Properties[$"BackFaceProperty"] = $"{GetCullMode(CullMode)}";
+                CopyList[id] = ("BackFaceProperty", $"{GetCullMode(CullMode)}");//給BB 47 材質複用
+                Console.WriteLine($"BackFaceProperty: id: {id} Pos: {f.BaseStream.Position} D3D12_CULL_MODE: {GetCullMode(CullMode)}");
             }
             //AA 47 81 04 AA 19 FogProperty
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x81 && flag[3] == 0x04 && flag[4] == 0xAA && flag[5] == 0x19)
@@ -2350,15 +2349,10 @@ namespace _1S2Obj
             for (int i = 0; i < FacesLen; i++)
                 indices[i] = (ushort)(f.ReadUInt16() + 1);
 
-            if (obj.Name == "Cylinder1254@s0")
-            {
-                Console.WriteLine();
-            }
             //直接實現法線反轉
             bool BackFaceProperty = false;
-            obj.Properties.TryGetValue("BackFace", out string value);
-            if (value == "Back")
-                BackFaceProperty = true;
+            obj.Properties.TryGetValue("BackFaceProperty", out string value);
+            if (value == "Back") BackFaceProperty = true;
             ushort a, b, c;
             if (!isStrip)
             {
@@ -2377,6 +2371,7 @@ namespace _1S2Obj
                             faces.Add(new int[] { a, b, c });
                     }
                 }
+                if (BackFaceProperty) obj.Properties.Remove("BackFaceProperty");
             }
             else
             {
@@ -2399,15 +2394,15 @@ namespace _1S2Obj
                     if (a != b && b != c && a != c)
                     {
                         if (BackFaceProperty)
-                            faces.Add(new int[] { c, b, a });
+                        {
+                            //faces.Add(new int[] { c, b, a });// 有的會反轉失敗
+                            faces.Add(new int[] { a, b, c });
+                        }
                         else
                             faces.Add(new int[] { a, b, c });
-
                     }
                 }
             }
-
-
             obj.Vertices = vertices;
             obj.Tangent = tangent;
             obj.Uvs = uvs;

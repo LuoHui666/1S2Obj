@@ -106,7 +106,6 @@ namespace _1S2Fbx
                     node.Transform.SetTranslation(partObj.Coord[0], partObj.Coord[1], partObj.Coord[2]);
                 }
 
-
                 //根對象處理
                 if (partObj.Name == "ObjByLuoHui")
                 {
@@ -121,7 +120,10 @@ namespace _1S2Fbx
             }
 
             //設定Property
-            string propertyValue = partObj.Properties.Values.FirstOrDefault(v =>!string.IsNullOrEmpty(v) &&v.Contains("property"));
+            var propertyValue = partObj.Properties
+                .FirstOrDefault(kv => kv.Key.IndexOf("Property", StringComparison.OrdinalIgnoreCase) >= 0)
+                .Value;
+            //string propertyValue = partObj.Properties.Values.FirstOrDefault(v => !string.IsNullOrEmpty(v) && v.Contains("property"));
             if (propertyValue != null)
                 node.SetProperty("UDP3DSMAX", propertyValue);
 

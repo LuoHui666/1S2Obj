@@ -399,8 +399,9 @@ namespace _1S2Fbx
                 node.Entity = mesh;
             }
             // ---- 材质 ----
-            if (partObj.Properties != null && partObj.Properties.TryGetValue("TextureName", out var texName))
+            if (partObj.Properties != null && partObj.Properties.TryGetValue("TextureName", out var texNameValue))
             {
+                var texName = texNameValue?.Split(',')[0];
                 string objDir = Path.GetDirectoryName(_filepath); //先從根目錄尋找貼圖
                 string themeName = Path.GetFileName(objDir).Split('_')[0]; //根據目錄獲得主題名字
                 string themeDir = Path.Combine(objDir, "..", "..", "theme", themeName, "texture"); //去自己主題尋找貼圖

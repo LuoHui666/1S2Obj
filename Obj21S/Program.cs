@@ -384,7 +384,7 @@ namespace Obj21S
 
                             // === 根據 obj.Name 決定 road 的 Attributes ===
                             var roadAttributes = new Dictionary<string, string>();
-                            string nameUpper = obj.Name.ToUpperInvariant(); // 統一轉大寫方便比對
+                            string nameUpper = obj.Name.ToUpperInvariant(); // 統一轉大寫方便比對 [rail = "highSpeed"]自動軌道
                             // 1. 表面類型 (surface)
                             if (nameUpper.Contains("_DF"))
                             {

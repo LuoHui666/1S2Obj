@@ -50,7 +50,7 @@ namespace _1S2Obj
             {
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_R022\track.1s";
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\transFormer_I01\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\desert_I10\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_R04\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\sky\sv_tutorial01\skydome.1s";
@@ -78,7 +78,10 @@ namespace _1S2Obj
 
             var partObj = Read1S(filepath);
             _1S2Fbx.FbxExporter.ExportToFbx(partObj,Path.Combine(SavePath, $"{Path.GetFileName(Path.GetDirectoryName(filepath))}.fbx"), filepath);
+            //輸出3dmax腳本
+            _sb.Insert(0, $"animationRange = interval 0f {(int)Math.Round((float)partObj.GetMaxTimeRecursive() / 1000 * 30, MidpointRounding.AwayFromZero)}f\r\n");
             Console.WriteLine("\r\n" + _sb.ToString());
+            partObj.Properties.Add("maxscript", _sb.ToString());
             Console.ReadLine();
             //打印樹
             if (true)
@@ -88,9 +91,7 @@ namespace _1S2Obj
                 Console.ReadLine();
             }
             foreach (var obj in partObj.Child)
-            {
                 OBJExporter.ExportEachChildObj(obj, SavePath, Path.GetFileNameWithoutExtension(filepath), filepath);
-            }
             Console.WriteLine($"OBJ: 导出完成！{SavePath}");
 
             string saveName = "1merge";
@@ -136,7 +137,6 @@ namespace _1S2Obj
                     }
                 }
                 partObj.Child = objs;
-                partObj.Properties.Add("maxscript", _sb.ToString());
             }
 
             if (IncludeSkydome)
@@ -1230,7 +1230,7 @@ namespace _1S2Obj
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x2B && flag[3] == 0x06 && flag[4] == 0xFF && flag[5] == 0x2F)
             {
                 id = f.ReadInt16();
-                Mainobj.Properties[$"FloatTontroller_{valueName.Split('/')[2]}"] = id.ToString();
+                Mainobj.Properties[$"FloatTontroller_{valueName}"] = id.ToString();
                 //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 E8 03 00 00 
                 var u1 = f.ReadInt32();
                 var _loopCount = f.ReadInt32();
@@ -1240,10 +1240,7 @@ namespace _1S2Obj
                 var u6 = f.ReadInt32();
                 var startTime = f.ReadInt32();
                 var endTime = f.ReadInt32();
-                Console.WriteLine($"{valueName.Split('/')[1]}: {valueName.Split('/')[0]} Id: {id} value: {u1}/{_loopCount}/{u3}/{u4}/{u5}/{u6}/{startTime}/{endTime} Pos: {f.BaseStream.Position}");
-
-                var sb = new StringBuilder();
-
+                Console.WriteLine($"{Mainobj.Name}: {valueName}: Id: {id} value: {u1}/{_loopCount}/{u3}/{u4}/{u5}/{u6}/{startTime}/{endTime} Pos: {f.BaseStream.Position}");
                 var check = f.ReadBytes(0x2);
                 if (check[0] == 0xBB && check[1] == 0x27)
                 {
@@ -1251,76 +1248,45 @@ namespace _1S2Obj
                     if (CopyChildList.TryGetValue(id, out var Copy))
                     {
                         CopyChildList[id] = (Copy.Item1, Copy.Item2);//複用也要成為模板
-                        //過濾重複
-                        List<KeyframeDataItem> retrievedList = KeyframeListSerializer.Deserialize(Copy.Item2)
-                            .GroupBy(item => item.ToString()) // Group by the full string representation
-                            .Where(group => group.Count() == 1)
-                            .SelectMany(group => group) // SelectMany 将单元素组展开为单个元素
-                            .ToList();
-                        var allSameGroup = retrievedList
-                            .GroupBy(item => new { item.Value6, item.Type }) // Group by both Value6 and Type
-                            .ToList()
-                            .FirstOrDefault(g => g.Count() == retrievedList.Count); // Find the group that has all items
-                        string type = "Linear_Float()";
-                        if (allSameGroup != null && retrievedList.Count == allSameGroup.Count())
-                        {
-                            switch (retrievedList[1].Value6)
-                            {
-                                case 3:
-                                    type = "Bezier_Float()";
-                                    break;
-                                case 0:
-                                    type = "Linear_Float()";
-                                    break;
-                            }
-                            sb.AppendLine($"meditMaterials[1] = sceneMaterials[\"{valueName.Split('/')[0]}_{valueName.Split('/')[2]}_mat\"]\r\nset animate on");
-                            sb.AppendLine($"meditMaterials[1].{valueName.Split('/')[1]}.controller = {type}\r\nanimationRange = interval 0f {(int)Math.Round(((float)endTime / 1000) * 30, MidpointRounding.AwayFromZero)}f");
-                            foreach (var item in retrievedList)
-                            {
-                                sb.AppendLine($"sliderTime = {(int)Math.Round(((float)item.Time / 1000) * 30, MidpointRounding.AwayFromZero)}f;meditMaterials[1].{valueName.Split('/')[1]} = {item.Value1};");
-                                Mainobj.keyframeDataList.Add(item);
-                            }
-                            
-                        sb.AppendLine($"set animate off");
-                        //Console.WriteLine($"---- 3dmax 腳本動畫 -----\r\n{sb.ToString()}");
-                        _sb.AppendLine(sb.ToString());
-                        }
-                        Console.WriteLine($"Copied FloatTontroller_{valueName.Split('/')[1]} Id: {id}");
+                        List<KeyframeDataItem> retrievedList = KeyframeListSerializer.Deserialize(Copy.Item2);
+                        foreach (var item in retrievedList)
+                            Mainobj.keyframeDataList.Add(item);
+                        Console.WriteLine($"Copied FloatTontroller_{Mainobj.Name} Id: {id}");
+                    }
+                    else
+                    {
+                        Console.WriteLine($"aa 27 copy not found!");
+                        Console.ReadLine();
                     }
                 }
                 else if (check[0] == 0xAA && check[1] == 0x27)
                 {
-                    sb.AppendLine($"meditMaterials[1] = sceneMaterials[\"{valueName.Split('/')[0]}_{valueName.Split('/')[2]}_mat\"]\r\nset animate on");
                     id = f.ReadInt16();
                     var type = f.ReadInt32();
                     var count = f.ReadInt32();
                     switch (type)
                     {
                         case 3://Bezier_Float()
-                            sb.AppendLine($"meditMaterials[1].{valueName.Split('/')[1]}.controller = Bezier_Float()\r\nanimationRange = interval 0f {(int)Math.Round(((float)endTime / 1000) * 30, MidpointRounding.AwayFromZero)}f");
                             for (int i = 0; i < count; i++)
                             {
                                 int time = f.ReadInt32();
                                 float value = f.ReadSingle();
-                                if (valueName.Split('/')[1].Contains("opacity"))
+                                if (valueName.Contains("opacity"))
                                     value *= 100;
-                                Console.WriteLine($"{valueName.Split('/')[1]}(Bezier): {valueName.Split('/')[0]} Id: {id} time: {time} value: {value}");
-                                sb.AppendLine($"sliderTime = {(int)Math.Round(((float)time / 1000) * 30, MidpointRounding.AwayFromZero)}f;meditMaterials[1].{valueName.Split('/')[1]} = {value};");
+                                Console.WriteLine($"{Mainobj.Name}(Bezier): {valueName} Id: {id} time: {time} value: {value}");
                                 Mainobj.keyframeDataList.Add(new KeyframeDataItem(valueName, time, value, 0, 0, 0, 0, type));
                             }
                             break;
                         case 0://Linear_Float()
-                            sb.AppendLine($"meditMaterials[1].{valueName.Split('/')[1]}.controller = Linear_Float()\r\nanimationRange = interval 0f {(int)Math.Round(((float)endTime / 1000) * 30, MidpointRounding.AwayFromZero)}f");
                             for (int i = 0; i < count; i++)
                             {
                                 int time = f.ReadInt32();
                                 float value = f.ReadSingle();
                                 float leftSlop = f.ReadSingle();
                                 float rightSlop = f.ReadSingle();
-                                if (valueName.Split('/')[1].Contains("opacity"))
+                                if (valueName.Contains("opacity"))
                                     value *= 100;
-                                Console.WriteLine($"{valueName.Split('/')[1]}(Linear): {valueName.Split('/')[0]} Id: {id} time: {time} value: {value} / {leftSlop} / {rightSlop}");
-                                sb.AppendLine($"sliderTime = {(int)Math.Round(((float)time / 1000) * 30, MidpointRounding.AwayFromZero)}f;meditMaterials[1].{valueName.Split('/')[1]} = {value};");
+                                Console.WriteLine($"{Mainobj.Name}(Linear): {valueName} Id: {id} time: {time} value: {value} / {leftSlop} / {rightSlop}");
                                 Mainobj.keyframeDataList.Add(new KeyframeDataItem(valueName, time, value, 0, 0, 0, 0, type));
                             }
                             break;
@@ -1329,12 +1295,7 @@ namespace _1S2Obj
                             Console.ReadLine();
                             break;
                     }
-                    if (endTime != 0)
-                    {
-                        sb.AppendLine($"set animate off");
-                        //Console.WriteLine($"---- 3dmax 腳本動畫 -----\r\n{sb.ToString()}");
-                        _sb.AppendLine(sb.ToString());
-                    }
+                    CopyChildList[id] = ("keyframeDataList", KeyframeListSerializer.Serialize(Mainobj.keyframeDataList));//給BB 47 材質複用
                 }
                 CopyList[id] = ("keyframeDataList", KeyframeListSerializer.Serialize(Mainobj.keyframeDataList));//給BB 47 材質複用
             }
@@ -1697,26 +1658,45 @@ namespace _1S2Obj
                     Console.ReadLine();
                 }
                 if (f.ReadBoolean())
-                    AA47Select(f, $"{Mainobj.Name}/diffuseMap.coords.U_Offset/{TextureID}", Mainobj);
+                    AA47Select(f, $"diffuseMap.coords.U_Offset", Mainobj);
                 if (f.ReadBoolean())
-                    AA47Select(f, $"{Mainobj.Name}/diffuseMap.coords.V_Offset/{TextureID}", Mainobj);
+                    AA47Select(f, $"diffuseMap.coords.V_Offset", Mainobj);
                 if (f.ReadBoolean())
-                    AA47Select(f, $"{Mainobj.Name}/diffuseMap.coords.U_Tiling/{TextureID}", Mainobj);
+                    AA47Select(f, $"diffuseMap.coords.U_Tiling", Mainobj);
                 if (f.ReadBoolean())
-                    AA47Select(f, $"{Mainobj.Name}/diffuseMap.coords.V_Tiling/{TextureID}", Mainobj);
+                    AA47Select(f, $"diffuseMap.coords.V_Tiling", Mainobj);
                 if (f.ReadBoolean())
-                    AA47Select(f, $"{Mainobj.Name}/diffuseMap.coords.Angle/{TextureID}", Mainobj);
+                    AA47Select(f, $"diffuseMap.coords.W_Angle", Mainobj);
+
+                if (CopyList.TryGetValue(mainid, out tuple))
+                {
+                    tuple.Item2 += $",keyframeDataList,{KeyframeListSerializer.Serialize(Mainobj.keyframeDataList)}";   // 副本追加內容
+                    CopyList[mainid] = tuple;
+                }
+                else
+                {
+                    CopyList[mainid] = ("keyframeDataList", KeyframeListSerializer.Serialize(Mainobj.keyframeDataList));//給BB 47 材質複用
+                }
+                //3dmax maxscript腳本
                 if (Mainobj.keyframeDataList.Count > 1)
                 {
-                    if (CopyList.TryGetValue(mainid, out tuple))
+                    var sb = new StringBuilder();
+                    sb.AppendLine($"meditMaterials[1] = sceneMaterials[\"{Mainobj.Name}_{TextureID}_mat\"]\r\nset animate on");
+                    //分類
+                    Dictionary<string, List<KeyframeDataItem>> groupedByKeyType = Mainobj.keyframeDataList
+                        .GroupBy(item => item.Type) // 以 item.Type 作為分組鍵
+                        .ToDictionary(group => group.Key, group => group.ToList()); // 轉換為 Dictionary
+                    foreach (var keyframeGroup in groupedByKeyType)
                     {
-                        tuple.Item2 += $",keyframeDataList,{KeyframeListSerializer.Serialize(Mainobj.keyframeDataList)}";   // 副本追加內容
-                        CopyList[mainid] = tuple;
+                        sb.AppendLine($"meditMaterials[1].{keyframeGroup.Key}.controller = {(keyframeGroup.Value[1].Value6 == 3 ? "Bezier" : "Linear")}_Float()");
+                        foreach (var keyframe in keyframeGroup.Value)
+                        {
+                            sb.AppendLine($"sliderTime = {(int)Math.Round(((float)keyframe.Time / 1000) * 30, MidpointRounding.AwayFromZero)}f;meditMaterials[1].{keyframe.Type} = {keyframe.Value1};");
+                        }
                     }
-                    else
-                    {
-                        CopyList[mainid] = ("keyframeDataList", KeyframeListSerializer.Serialize(Mainobj.keyframeDataList));//給BB 47 材質複用
-                    }
+                    sb.AppendLine($"set animate off");
+                    Console.WriteLine($"---- 3dmax 腳本動畫 -----\r\n{sb.ToString()}");
+                    _sb.AppendLine(sb.ToString());
                 }
 
                 //透明度
@@ -1933,6 +1913,7 @@ namespace _1S2Obj
                 id = f.ReadInt16();
                 if (CopyList.TryGetValue(id, out var Copy))
                 {
+                    CopyList[id] = (Copy.Item1, Copy.Item2);//複用也要成為模板
                     //拆分property
                     Dictionary<string, string> dict = new Dictionary<string, string>();
                     var parts = Copy.Item2.Split(',');
@@ -1998,7 +1979,6 @@ namespace _1S2Obj
                         }
                         Console.WriteLine($"Copied BB 47:{kv.Key}/{kv.Value} Id: {id}");
                     }
-                    CopyList[id] = (Copy.Item1,Copy.Item2);//複用也要成為模板
                 }
                 else
                 {
@@ -2955,12 +2935,25 @@ namespace _1S2Obj
 
             return localMatrix;
         }
-
-        // 遞歸累計父級矩陣
-        public Matrix4 GetWorldMatrix(Matrix4 parentWorldMatrix)
+        public int GetMaxTimeRecursive()
         {
-            Matrix4 localMatrix = GetLocalMatrix();
-            return localMatrix * parentWorldMatrix; // 注意顺序：局部变换 * 父级变换
+            int currentMax = int.MinValue; // 使用 int.MinValue 作為初始值，確保任何實際 Time 值都比它大
+            if (this.keyframeDataList != null && this.keyframeDataList.Any())
+                currentMax = this.keyframeDataList.Max(item => item.Time);
+
+            if (this.Child != null) // 檢查 Child 列表是否為 null
+            {
+                foreach (var child in this.Child)
+                {
+                    if (child != null) // 確保 child 物件本身不是 null
+                    {
+                        int childMaxTime = child.GetMaxTimeRecursive(); // 遞迴取得子樹的最大 Time
+                        if (childMaxTime > currentMax)
+                            currentMax = childMaxTime; // 更新最大值
+                    }
+                }
+            }
+            return currentMax;
         }
     }
 

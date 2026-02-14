@@ -1,4 +1,5 @@
-﻿using Aspose.ThreeD.Utilities;
+﻿using Aspose.ThreeD.Animation;
+using Aspose.ThreeD.Utilities;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -50,7 +51,7 @@ namespace _1S2Obj
             {
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_R022\track.1s";
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\desert_I10\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_C106\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_R04\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\sky\sv_tutorial01\skydome.1s";
@@ -1247,7 +1248,6 @@ namespace _1S2Obj
                     id = f.ReadInt16();
                     if (CopyChildList.TryGetValue(id, out var Copy))
                     {
-                        CopyChildList[id] = (Copy.Item1, Copy.Item2);//複用也要成為模板
                         List<KeyframeDataItem> retrievedList = KeyframeListSerializer.Deserialize(Copy.Item2);
                         foreach (var item in retrievedList)
                             Mainobj.keyframeDataList.Add(item);
@@ -1262,6 +1262,7 @@ namespace _1S2Obj
                 else if (check[0] == 0xAA && check[1] == 0x27)
                 {
                     id = f.ReadInt16();
+                    var tempObj = new PartObj();
                     var type = f.ReadInt32();
                     var count = f.ReadInt32();
                     switch (type)
@@ -1275,6 +1276,7 @@ namespace _1S2Obj
                                     value *= 100;
                                 Console.WriteLine($"{Mainobj.Name}(Bezier): {valueName} Id: {id} time: {time} value: {value}");
                                 Mainobj.keyframeDataList.Add(new KeyframeDataItem(valueName, time, value, 0, 0, 0, 0, type));
+                                tempObj.keyframeDataList.Add(new KeyframeDataItem(valueName, time, value, 0, 0, 0, 0, type));
                             }
                             break;
                         case 0://Linear_Float()
@@ -1288,6 +1290,7 @@ namespace _1S2Obj
                                     value *= 100;
                                 Console.WriteLine($"{Mainobj.Name}(Linear): {valueName} Id: {id} time: {time} value: {value} / {leftSlop} / {rightSlop}");
                                 Mainobj.keyframeDataList.Add(new KeyframeDataItem(valueName, time, value, 0, 0, 0, 0, type));
+                                tempObj.keyframeDataList.Add(new KeyframeDataItem(valueName, time, value, 0, 0, 0, 0, type));
                             }
                             break;
                         default:
@@ -1295,9 +1298,8 @@ namespace _1S2Obj
                             Console.ReadLine();
                             break;
                     }
-                    CopyChildList[id] = ("keyframeDataList", KeyframeListSerializer.Serialize(Mainobj.keyframeDataList));//給BB 47 材質複用
+                    CopyChildList[id] = ("keyframeDataList", KeyframeListSerializer.Serialize(tempObj.keyframeDataList));//給BB 47 材質複用
                 }
-                CopyList[id] = ("keyframeDataList", KeyframeListSerializer.Serialize(Mainobj.keyframeDataList));//給BB 47 材質複用
             }
             //AA 47 3B 06 E9 30 MorphTontroller
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x3B && flag[3] == 0x06 && flag[4] == 0xE9 && flag[5] == 0x30)
@@ -1689,13 +1691,14 @@ namespace _1S2Obj
                     foreach (var keyframeGroup in groupedByKeyType)
                     {
                         sb.AppendLine($"meditMaterials[1].{keyframeGroup.Key}.controller = {(keyframeGroup.Value[1].Value6 == 3 ? "Bezier" : "Linear")}_Float()");
-                        foreach (var keyframe in keyframeGroup.Value)
-                        {
-                            sb.AppendLine($"sliderTime = {(int)Math.Round(((float)keyframe.Time / 1000) * 30, MidpointRounding.AwayFromZero)}f;meditMaterials[1].{keyframe.Type} = {keyframe.Value1};");
-                        }
+                        if (keyframeGroup.Value[0].ToString() != keyframeGroup.Value[1].ToString())
+                            foreach (var keyframe in keyframeGroup.Value)
+                                sb.AppendLine($"sliderTime = {(int)Math.Round((float)keyframe.Time / 1000 * 30, MidpointRounding.AwayFromZero)}f;meditMaterials[1].{keyframe.Type} = {keyframe.Value1};");
+                        else
+                            sb.AppendLine($"sliderTime = {(int)Math.Round((float)keyframeGroup.Value[0].Time / 1000 * 30, MidpointRounding.AwayFromZero)}f;meditMaterials[1].{keyframeGroup.Value[0].Type} = {keyframeGroup.Value[0].Value1};");
                     }
                     sb.AppendLine($"set animate off");
-                    Console.WriteLine($"---- 3dmax 腳本動畫 -----\r\n{sb.ToString()}");
+                    //Console.WriteLine($"---- 3dmax 腳本動畫 -----\r\n{sb.ToString()}");
                     _sb.AppendLine(sb.ToString());
                 }
 

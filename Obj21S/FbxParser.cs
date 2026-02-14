@@ -16,6 +16,7 @@ namespace Obj21S
     public static class FbxParser
     {
         public static int id = 0,MeshId = 0;
+        public static Node 功能區 = new Node();
         public static void LoadFbxModels(string fbxPath)
         {
             License license = new License();
@@ -31,21 +32,63 @@ namespace Obj21S
         {
             using (var bw = new BinaryWriter(new FileStream(savePath, FileMode.Create,FileAccess.Write)))
             {
-                var node = scene.RootNode.GetChild("ObjByLuoHui").GetChild("TrackContainer");
-                AA47Select(node, bw);
-
-
-
-                short id = 0, MeshId = 0;
-                string text;
-
-                text = scene.RootNode.Name;
-
-                var count = scene.RootNode.ChildNodes.Count;
-                for (int i = 0; i < count; i++)
+                Node node = scene.RootNode.GetChild("ObjByLuoHui");
+                if (node != null)
+                    AA47Select(node, bw);
+                else
                 {
-
+                    var NewScene = new Scene();
+                    var trackContainer = new Node("TrackContainer");
+                    scene.RootNode.Name = "rootRelement";
+                    trackContainer.AddChildNode(scene.RootNode);
+                    NewScene.RootNode.AddChildNode(trackContainer);
+                    AA47Select(NewScene.RootNode.ChildNodes[0], bw);
                 }
+
+                //寫入功能區
+                bw.Write((int)功能區.ChildNodes.Count);
+                foreach (var 功能 in 功能區.ChildNodes)
+                {
+                    if (功能.Name.IndexOf("xt_minimap", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        //Console.WriteLine(功能.Name);
+                        bw.Write(Str2Hex("AA 47 " + Adler32Hex("ToMinimap")));
+                        bw.Write((short)id++);
+                        bw.Write(Str2Hex("00 00 00 00 00")); // unknow
+
+                        var mesh = 功能.Entities.OfType<Mesh>().FirstOrDefault();
+                        var v0 = mesh.ControlPoints[0];
+                        var v1 = mesh.ControlPoints[1];
+                        var v2 = mesh.ControlPoints[2];
+                        var v3 = mesh.ControlPoints[3];
+
+                        // 1) 中心點 = minimapX, minimapY
+                        float centerX = (float)(v0.X + v2.X) * 0.5f;
+                        float centerY = (float)(v0.Y + v1.Y) * 0.5f;
+
+                        // 2) 邊長（假設 axis-aligned）
+                        float sideX = (float)Math.Abs(v2.X - v0.X);
+                        float sideY = (float)Math.Abs(v0.Y - v1.Y);
+                        float side = (sideX + sideY) * 0.5f;
+
+                        // 3) 反推出 Scale
+                        float scale = 256.0f / side;
+
+                        // 4) 寫入
+                        bw.Write(centerX);
+                        bw.Write(centerY);
+                        bw.Write(scale);
+                    }
+                    else if (功能.Name.IndexOf("CheckPoint", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        Console.WriteLine("還沒寫CheckPoint");
+                    }
+                }
+                return;
+
+
+                //short id = 0, MeshId = 0;
+                string text;
                 var objs = new List<ObjModel>();
                 //正常模型對象數量處理
                 var TrackModels = objs.Where(m =>
@@ -507,13 +550,10 @@ namespace Obj21S
                         nameBytes = Encoding.Unicode.GetBytes("");
                         bw.Write(nameBytes.Length / 2);
                         bw.Write(nameBytes);
-                        AA47Select(node.GetChild(0), bw);
+
+                        for (int i = 0; i < node.ChildNodes.Count; i++)
+                            AA47Select(node.ChildNodes[i], bw);
                         break;
-                    //case "rootRelement":
-                    //    bw.Write(Str2Hex("AA 47 " + Adler32Hex("Relement")));
-                    //    bw.Write((short)id++);
-                    //    StructurePRS(node, bw);
-                    //    break;
                     default: //dummy
                         bw.Write(Str2Hex("AA 47 " + Adler32Hex("Relement")));
                         bw.Write((short)id++);
@@ -528,11 +568,10 @@ namespace Obj21S
                 switch (node.Entity)
                 {
                     case Mesh mesh:
-                        //mesh = mesh.Triangulate().ToMesh();
                         bw.Write(Str2Hex("AA 47 " + Adler32Hex("ReTriList")));
                         bw.Write((short)id++);
                         StructurePRS(node, bw);
-                        Modelattr(node,bw,false);
+                        Modelattr(node, bw, false);
                         if (mesh.Name != "face")
                             bw.Write((float)1);
 
@@ -593,7 +632,6 @@ namespace Obj21S
                                 bw.Write((short)face[2]);
                             }
                         }
-
                         break;
                     case Camera cam:
                         Console.WriteLine($"{node.Name} -> Camera");
@@ -789,11 +827,30 @@ namespace Obj21S
             bw.Write(nameBytes.Length / 2);
             bw.Write(nameBytes);
 
-            var count = node.ChildNodes.Count;
-            bw.Write((short)count);
+            //過濾功能
+            var filteredNodes = node.ChildNodes
+                .Cast<Node>()  // 如果 ChildNodes 是非泛型 IList，需要 Cast
+                .Where(n =>
+                    n.Name.IndexOf("CheckPoint", StringComparison.OrdinalIgnoreCase) < 0 &&
+                    n.Name.IndexOf("xt_minimap", StringComparison.OrdinalIgnoreCase) < 0
+                )
+                .ToList(); // 如果需要 List<Node>
+            bw.Write((short)filteredNodes.Count);
             bw.Write((short)0);
-            for (int i = 0; i < count; i++)
-                AA47Select(node.GetChild(i), bw);
+            foreach (var nodes in filteredNodes)
+                AA47Select(nodes, bw);
+
+            //匹配功能
+            var matchedNodes = node.ChildNodes
+                .Cast<Node>() // 如果 ChildNodes 是非泛型 IList，需要 Cast
+                .Where(n =>
+                    n.Name.IndexOf("CheckPoint", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.Name.IndexOf("xt_minimap", StringComparison.OrdinalIgnoreCase) >= 0
+                )
+                .Reverse() // 可选，反转顺序
+                .ToList(); // List<Node>
+            foreach (var nodes in matchedNodes)
+                功能區.AddChildNode(nodes);
 
             //Vector3 scaleX = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
             //Vector3 scaleY = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());

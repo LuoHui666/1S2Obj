@@ -20,7 +20,7 @@ namespace Obj21S
             Console.Title = "Obj21S By LuoHui v1.0.2";
             Console.OutputEncoding = Encoding.UTF8;
 
-            FbxParser.LoadFbxModels(@"C:\Users\Administrator\Desktop\1\test.fbx");
+            FbxParser.LoadFbxModels(@"C:\Users\Administrator\Desktop\1\1.fbx");
 
             string objFile = @"C:\Users\Administrator\Desktop\1\1.obj";
             //objFile = @"C:\Users\Administrator\Desktop\王者峡谷MAP0\MAP5.obj";
@@ -890,7 +890,7 @@ namespace Obj21S
                                             Desc = "",
                                             Attributes = new Dictionary<string, string>
                                             {
-                                                { "far", "1000" }
+                                                { "far", "600" }
                                             },
                                             Children = new List<PropertyNode>()
                                         },
@@ -904,7 +904,7 @@ namespace Obj21S
                                                 { "r", "255" },
                                                 { "g", "255" },
                                                 { "b", "255" },
-                                                { "start", "0.5" },
+                                                { "start", "0.3" },
                                                 { "end", "1.0" }
                                             },
                                             Children = new List<PropertyNode>()
@@ -941,12 +941,15 @@ namespace Obj21S
                                                             ?.Split('_')[0]
                                                             ?? ""
                                                         },
-                                                        { "start", "start" },
+                                                        { "start", objs.FirstOrDefault(m => m.Name.Contains("start"))
+                                                            ?.Name
+                                                            ?? "" },
                                                         { "end", objs.FirstOrDefault(m => m.Name.Contains("end") && !string.Equals(m.Name, "end"))
                                                             ?.Name
-                                                            ?.Split('_')[2]
                                                             ?? "" },
-                                                        //{ "final", "end" }, // 最後一圈可插入自定義終點
+                                                        { "final", objs.FirstOrDefault(m => m.Name.Contains("end"))
+                                                            ?.Name
+                                                            ?? "" }, // 最後一圈可插入自定義終點
                                                         //{ "reverse", "1" }, // 復活車頭方向掉頭
                                                     },
                                                     Children = new List<PropertyNode>()
@@ -1033,14 +1036,14 @@ namespace Obj21S
                                 WriteProperty(Property, bw);
 
                                 // ScaleBase (3 Vector3 = 9 floats)
-                                bw.Write((float)1); bw.Write((float)0); bw.Write((float)0);
-                                bw.Write((float)0); bw.Write((float)1); bw.Write((float)0);
-                                bw.Write((float)0); bw.Write((float)0); bw.Write((float)1);
+                                bw.Write((float)-0.5218871235847473); bw.Write((float)-0.8530145287513733); bw.Write((float)3.982358054432922e-10);
+                                bw.Write((float)0.8530145287513733); bw.Write((float)-0.5218871235847473); bw.Write((float)1.6791519286130097e-8);
+                                bw.Write((float)-1.4115576263407092e-8); bw.Write((float)9.10297881517863e-9); bw.Write((float)1);
 
                                 // Coord (3 floats)
-                                bw.Write((float)98);
-                                bw.Write((float)190);
-                                bw.Write((float)20);
+                                bw.Write((float)172.93115234375);
+                                bw.Write((float)333.76776123046875);
+                                bw.Write((float)22.955799102783203);
 
                                 // Scale (3 floats)
                                 bw.Write((float)1);
@@ -1057,7 +1060,7 @@ namespace Obj21S
                 };
 
                 // 按指定順序寫入 TrackInfos
-                var WriteTrackInfos = new[] { "ToRoad", "ToMinimap", "TrackObject", };
+                var WriteTrackInfos = new[] { "ToRoad", "ToMinimap", "TrackObject" };
                 bw.Write((int)WriteTrackInfos.Length);
                 foreach (string name in WriteTrackInfos)
                     trackInfos.First(t => t.Name == name).Writer(bw);

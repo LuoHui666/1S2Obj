@@ -20,7 +20,7 @@ namespace Obj21S
             Console.Title = "Obj21S By LuoHui v1.0.2";
             Console.OutputEncoding = Encoding.UTF8;
 
-            FbxParser.LoadFbxModels(@"C:\Users\Administrator\Desktop\1\1.fbx");
+            //FbxParser.LoadFbxModels(@"C:\Users\Administrator\Desktop\1\1.fbx");
 
             string objFile = @"C:\Users\Administrator\Desktop\1\1.obj";
             //objFile = @"C:\Users\Administrator\Desktop\王者峡谷MAP0\MAP5.obj";
@@ -676,9 +676,6 @@ namespace Obj21S
                             bw.Write(Str2Hex("AA 47 49 02 DE 07"));
                             bw.Write((short)id++);
 
-                            //傳送檢查點名字 lifein/lifeup  liftin01/liftup01  liftin02/liftup02
-                            //機關名字 warpnext 傳送 rail滑軌
-
                             text = objs.FirstOrDefault(m => m.Name.IndexOf("trackline", StringComparison.OrdinalIgnoreCase) >= 0)
                                                                 ?.Name
                                                                 ?.Split('_')[0]
@@ -686,7 +683,7 @@ namespace Obj21S
                             bw.Write((int)text.Length);
                             bw.Write(Encoding.Unicode.GetBytes(text));
                             bw.Write(false);
-                            bw.Write(false);
+                            bw.Write(true);//有傳送的時候是true?
                                 
                             //檢查點和trackline自動拼接
                             var segments = AutoSplitTrackLineByCheckpoints(objs);
@@ -695,18 +692,17 @@ namespace Obj21S
                             bw.Write((int)segments.Count);
                             foreach (var seg in segments)
                             {
-                                var checkpoint = seg.CheckObj;
-
-                                //------------------------------------------------------
-                                // ① 檢查點名字（使用 seg.CheckName: start/1/2/.../end）
-                                //------------------------------------------------------
-                                text = seg.CheckName;
+                                //傳送檢查點名字 lifein/lifeup  liftin01/liftup01  liftin02/liftup02
+                                string[] CheckPointParts = seg.CheckName.Split('_');
+                                if (CheckPointParts.Length > 2)
+                                    text = CheckPointParts[2];
+                                else
+                                    text = seg.CheckName;
                                 bw.Write((int)text.Length);
                                 bw.Write(Encoding.Unicode.GetBytes(text));
 
-                                //------------------------------------------------------
-                                // ② 寫入檢查點模型頂點（原 CheckObj 的 Vertices）
-                                //------------------------------------------------------
+                                //寫入檢查點模型頂點（原 CheckObj 的 Vertices）
+                                var checkpoint = seg.CheckObj;
                                 bw.Write((int)checkpoint.Vertices.Count);
 
                                 if (checkpoint.Vertices.Count == 4)
@@ -730,36 +726,29 @@ namespace Obj21S
 
                                 bw.Write(Str2Hex("02 00 00 00 00 00 01 00 03 00 00 00 03 00 02 00"));
 
-                                //------------------------------------------------------
-                                // ④ event（你目前留空）
-                                //------------------------------------------------------
-                                text = ""; // 保留你的格式
+                                //機關名字 warpnext 傳送 rail滑軌
+                                if (CheckPointParts.Length > 3)
+                                    text = CheckPointParts[3];
+                                else
+                                    text = "";
                                 bw.Write((int)text.Length);
                                 bw.Write(Encoding.Unicode.GetBytes(text));
 
-                                //機關數量（你原本寫0）
-                                bw.Write((int)0);
-
-                                //------------------------------------------------------
-                                // ⑤ TrackLine 來源：用 seg.Points 替換原本讀自 TrackLine obj
-                                //------------------------------------------------------
-                                var trackPoints = new List<(float x, float y, float z)>();
-                                var count = seg.Points.Count;
-                                if (string.Equals(seg.CheckName.Split('_')[2], "end", StringComparison.OrdinalIgnoreCase) && 
-                                    objs.Any(m =>
-                                        m.Name.IndexOf("end", StringComparison.OrdinalIgnoreCase) >= 0 && // Name 包含 "end"（忽略大小写）
-                                        !string.Equals(m.Name.Split('_')[2], "end", StringComparison.OrdinalIgnoreCase)   // Name 不等于 "end"（忽略大小写）
-                                    ))
+                                //face索引數量,平面則0
+                                if (checkpoint.Faces.Count == 2 && checkpoint.Indices.Count == 6)
+                                    bw.Write((int)0);
+                                else
                                 {
-                                    //變單圈
-                                    count -= 1;
+                                    bw.Write((int)(checkpoint.Indices.Count / 3));
+                                    foreach (var indice in checkpoint.Indices)
+                                        bw.Write((UInt16)indice - 1);
                                 }
-                                for (int i = 0; i < count; i++)
-                                    trackPoints.Add((seg.Points[i][0], seg.Points[i][1], seg.Points[i][2]));
-                                //foreach (var p in seg.Points)
-                                //    trackPoints.Add((p[0], p[1], p[2]));
 
                                 //寫入 TrackLine 頂點數量和頂點
+                                var trackPoints = new List<(float x, float y, float z)>();
+                                foreach (var p in seg.Points)
+                                    trackPoints.Add((p[0], p[1], p[2]));
+
                                 bw.Write(trackPoints.Count);
                                 for (int i = 0; i < trackPoints.Count; i++)
                                 {
@@ -774,9 +763,7 @@ namespace Obj21S
                                         if (len < 1e-9f) return new Vector3(0, 0, 0);
                                         return new Vector3(v.X / len, v.Y / len, v.Z / len);
                                     }
-                                    //---------------------------------------------------
                                     // forward 計算（XYZ方向）
-                                    //---------------------------------------------------
                                     Vector3 forward;
                                     if (i < trackPoints.Count - 1)
                                     {
@@ -943,12 +930,15 @@ namespace Obj21S
                                                         },
                                                         { "start", objs.FirstOrDefault(m => m.Name.Contains("start"))
                                                             ?.Name
+                                                            ?.Split('_')[2]
                                                             ?? "" },
                                                         { "end", objs.FirstOrDefault(m => m.Name.Contains("end") && !string.Equals(m.Name, "end"))
                                                             ?.Name
+                                                            ?.Split('_')[2]
                                                             ?? "" },
                                                         { "final", objs.FirstOrDefault(m => m.Name.Contains("end"))
                                                             ?.Name
+                                                            ?.Split('_')[2]
                                                             ?? "" }, // 最後一圈可插入自定義終點
                                                         //{ "reverse", "1" }, // 復活車頭方向掉頭
                                                     },

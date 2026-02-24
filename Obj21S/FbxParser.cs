@@ -34,7 +34,9 @@ namespace Obj21S
             {
                 Node node = scene.RootNode.GetChild("ObjByLuoHui");
                 if (node != null)
+                {
                     AA47Select(node, bw);
+                }
                 else
                 {
                     var NewScene = new Scene();

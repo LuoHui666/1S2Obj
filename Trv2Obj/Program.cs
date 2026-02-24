@@ -30,8 +30,8 @@ namespace _1S2Obj
             //PrintAdler32Results(TrackObject);
             //string[] test = { "GaugeContainer", "Container", "ReBoss", "ReLampFlare", "ReBalloon", "RePet2", "ReKart", "ReCharacter", "ToLucci", "ToMovableObject", "TrackContainer" };
             //PrintAdler32Results(test);
-            //string[] test = { "ReAirMobile", "ToItemCubeEx", "ToActionCamera", "ToRailZone", "ToSoundDummy" };
-            //PrintAdler32Results(test);
+            //string[] test2 = { "ReAirMobile", "ToItemCubeEx", "ToActionCamera", "ToRailZone", "ToSoundDummy" };
+            //PrintAdler32Results(test2);
             /*ReAirMobile = 2B 04 20 18
             ToItemCubeEx = 8E 04 5A 1D
             ToActionCamera = 6A 05 DA 27
@@ -51,13 +51,13 @@ namespace _1S2Obj
             {
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_R022\track.1s";
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_C106\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\maple_R02\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_R04\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\sky\sv_tutorial01\skydome.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\sky\sv_tutorial01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
-                filepath = @"C:\Users\Administrator\Desktop\1\test2.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\1\test2.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\beach_R04\test2.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\village_R91\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_L01_02\skydome.1s";
@@ -120,7 +120,12 @@ namespace _1S2Obj
             using (BinaryReader f = new BinaryReader(fs))
             {
                 List<PartObj> objs = new List<PartObj>();
-                objs.Add(AA47Select(f, "", new PartObj()));
+                var TrackContainer = AA47Select(f, "", new PartObj());
+                //track.xml 存在TrackContainer處理
+                var TrackXml = $"{Path.GetDirectoryName(filepath)}\\track.xml";
+                if (File.Exists(TrackXml))
+                    TrackContainer.Properties.Add("maxscript", File.ReadAllText(TrackXml, Encoding.Unicode));
+                objs.Add(TrackContainer);
 
                 if (f.BaseStream.Position < f.BaseStream.Length)
                 {
@@ -345,9 +350,8 @@ namespace _1S2Obj
                     {
                         ushort[] indices = new ushort[PointZoneCountF * 3];
                         for (int m = 0; m < PointZoneCountF * 3; m++)
-                        {
                             indices[m] = (ushort)(f.ReadUInt16() + 1);
-                        }
+
                         // Triangle List 模式
                         for (int m = 0; m < indices.Length; m += 3)
                         {

@@ -114,9 +114,6 @@ namespace _1S2Fbx
                     float angleRad = -90.0f * (float)(Math.PI / 180.0); // 转为弧度
                     Quaternion rotX = Quaternion.FromAngleAxis(angleRad, Vector3.UnitX);
                     node.Transform.Rotation = rotX;
-
-                    if (partObj.Properties.TryGetValue("maxscript", out string maxscript))
-                        node.SetProperty("UDP3DSMAX", maxscript);
                 }
             }
 
@@ -128,6 +125,9 @@ namespace _1S2Fbx
             );
             if (!string.IsNullOrEmpty(propertyValue))
                 node.SetProperty("UDP3DSMAX", propertyValue);
+
+            if (partObj.Properties.TryGetValue("maxscript", out string maxscript))
+                node.SetProperty("UDP3DSMAX", maxscript);
 
             //動畫
             if (partObj.keyframeDataList.Count > 0)

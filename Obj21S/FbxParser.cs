@@ -669,8 +669,56 @@ namespace Obj21S
         }
         private static void Modelattr(Node node, BinaryWriter bw, bool IsGroup = true)
         {
+            Dictionary<string, string> ParseKeyValueBlock(string text)
+            {
+                var result = new Dictionary<string, string>();
+                if (string.IsNullOrWhiteSpace(text))
+                    return result;
+
+                string currentKey = null;
+                StringBuilder currentValue = new StringBuilder();
+
+                var lines = text.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
+
+                foreach (var rawLine in lines)
+                {
+                    if (string.IsNullOrWhiteSpace(rawLine))
+                        continue;
+
+                    bool isNewKey = !rawLine.StartsWith(" ") && rawLine.Contains("=");
+
+                    if (isNewKey)
+                    {
+                        // 保存上一组
+                        if (currentKey != null)
+                            result[currentKey] = currentValue.ToString().TrimEnd();
+
+                        int index = rawLine.IndexOf('=');
+                        currentKey = rawLine.Substring(0, index).Trim();
+                        string valuePart = rawLine.Substring(index + 1);
+
+                        currentValue.Clear();
+                        currentValue.AppendLine(valuePart);
+                    }
+                    else
+                    {
+                        currentValue.AppendLine(rawLine);
+                    }
+                }
+
+                // 最后一组
+                if (currentKey != null)
+                    result[currentKey] = currentValue.ToString().TrimEnd();
+
+                return result;
+            }
+            //property轉鍵值
+            var udp = node.GetProperty("UDP3DSMAX");
+            var dict = udp != null
+                ? ParseKeyValueBlock(udp.ToString())
+                : new Dictionary<string, string>();
+
             bw.Write(Str2Hex("00 00 00 00 00 EE E3 6C 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01"));
-            string text;
             if (IsGroup)
             {
                 //AA 47 67 05 0D 25 VisTontroller
@@ -725,7 +773,7 @@ namespace Obj21S
                     bw.Write(Str2Hex("AA 27"));
                     bw.Write((short)MeshId++);
 
-                    text = Path.GetFileNameWithoutExtension(mat.FileName); //材質名字不需要格式
+                    string text = Path.GetFileNameWithoutExtension(mat.FileName); //材質名字不需要格式
                     bw.Write((int)text.Length);
                     bw.Write(Encoding.Unicode.GetBytes(text));
                     bw.Write((int)mat.WrapModeU + 1);
@@ -778,55 +826,57 @@ namespace Obj21S
                     bw.Write(false);
 
                     //Property
-                    string[] NoColKeywords = { "TREE", "GRASS", "NOCOL" }; //沒碰撞體關鍵字
-                    if (true)
+                    if (dict.TryGetValue("TextureProperty", out string textureTree))
                     {
                         bw.Write(true);
                         bw.Write(Str2Hex("AA 27"));
                         bw.Write((short)MeshId++);
 
-
-                        // === 根據 obj.Name 決定 road 的 Attributes ===
-                        var roadAttributes = new Dictionary<string, string>();
-                        var Property = new PropertyNode
-                        {
-                            Name = "property",
-                            Desc = "",
-                            Attributes = new Dictionary<string, string>(),
-                            Children = new List<PropertyNode>
-                                {
-                                    new PropertyNode
-                                    {
-                                        Name = "road", //碰撞體
-                                        Desc = "",
-                                        Attributes = roadAttributes,
-                                        Children = new List<PropertyNode>()
-                                    },
-                                    //new PropertyNode
-                                    //{
-                                    //    Name = "shadowed",
-                                    //    Desc = "",
-                                    //    Attributes = new Dictionary<string, string>
-                                    //    {
-                                    //        //{ "r", "128" },
-                                    //        //{ "g", "128" },
-                                    //        //{ "b", "128" },
-                                    //    },
-                                    //    Children = new List<PropertyNode>()
-                                    //},
-                                    //new PropertyNode
-                                    //{
-                                    //    Name = "alphaBias",
-                                    //    Desc = "",
-                                    //    Attributes = new Dictionary<string, string>
-                                    //    {
-                                    //        { "val", "9900" },
-                                    //    },
-                                    //    Children = new List<PropertyNode>()
-                                    //}
-                                }
-                        };
+                        //var roadAttributes = new Dictionary<string, string>();
+                        //var Property = new PropertyNode
+                        //{
+                        //    Name = "property",
+                        //    Desc = "",
+                        //    Attributes = new Dictionary<string, string>(),
+                        //    Children = new List<PropertyNode>
+                        //        {
+                        //            new PropertyNode
+                        //            {
+                        //                Name = "road", //碰撞體
+                        //                Desc = "",
+                        //                Attributes = roadAttributes,
+                        //                Children = new List<PropertyNode>()
+                        //            },
+                        //            new PropertyNode
+                        //            {
+                        //                Name = "shadowed",
+                        //                Desc = "",
+                        //                Attributes = new Dictionary<string, string>
+                        //                {
+                        //                    //{ "r", "128" },
+                        //                    //{ "g", "128" },
+                        //                    //{ "b", "128" },
+                        //                },
+                        //                Children = new List<PropertyNode>()
+                        //            },
+                        //            new PropertyNode
+                        //            {
+                        //                Name = "alphaBias",
+                        //                Desc = "",
+                        //                Attributes = new Dictionary<string, string>
+                        //                {
+                        //                    { "val", "9900" },
+                        //                },
+                        //                Children = new List<PropertyNode>()
+                        //            }
+                        //        }
+                        //};
+                        var Property = ParsePropertyText(textureTree);
                         Program.WriteProperty(Property, bw);
+                    }
+                    else
+                    {
+                        bw.Write(false);
                     }
                 }
                 else

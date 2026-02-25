@@ -1862,7 +1862,7 @@ namespace _1S2Obj
                         id = f.ReadInt16();
                         var PropertyList = ParseProperty(f);
                         Console.WriteLine($"Tree: {f.BaseStream.Position}\r\n{PrintPropertyTree(PropertyList)}");
-                        Mainobj.Properties["ColorTontrollerID"] = id.ToString();
+                        //Mainobj.Properties["ColorTontrollerID"] = id.ToString();
                         Mainobj.Properties["ColorTontrollerProperty"] = PrintPropertyTree(PropertyList);
                         CopyChildList[id] = ("ColorTontrollerProperty", PrintPropertyTree(PropertyList));//給BB 27 材質複用
                     }

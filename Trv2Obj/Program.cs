@@ -39,6 +39,12 @@ namespace _1S2Obj
             ToSoundDummy = D8 04 9E 1E */
             //3dmax腳本命令
             //newPoint = point pos:[613.6188,643.3481,266.5069]
+            /*下雨
+             * - attributes:
+                rainVolume: '1.0'
+                uvRect: 0 0 64 64
+              name: LightningEffect
+             * */
 
 
             string filepath = "", SavePath = "";
@@ -51,7 +57,7 @@ namespace _1S2Obj
             {
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_R022\track.1s";
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\maple_R02\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_I11\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_R04\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\sky\sv_tutorial01\skydome.1s";
@@ -122,6 +128,17 @@ namespace _1S2Obj
                 List<PartObj> objs = new List<PartObj>();
                 var TrackContainer = AA47Select(f, "", new PartObj());
                 //track.xml 存在TrackContainer處理
+                /*
+                 * <track filename='track'>
+		                <warp
+			                inType='fairy'
+			                outType='fairy' outTime='1500' outFovAdjust='true' outFovBase='1500.0'/>
+		                <rainEffect
+			                enable='true'
+			                onStart='false'/>
+	                </track>
+                 * */
+
                 var TrackXml = $"{Path.GetDirectoryName(filepath)}\\track.xml";
                 if (File.Exists(TrackXml))
                     TrackContainer.Properties.Add("maxscript", File.ReadAllText(TrackXml, Encoding.Unicode));
@@ -317,7 +334,7 @@ namespace _1S2Obj
                 Console.WriteLine($"ToRoad: {Mainobj.Name} id: {id} Pos: {f.BaseStream.Position} ");
 
                 //f.ReadBoolean();
-                //f.ReadBoolean();
+                //f.ReadBoolean(); //有傳送的時候是true
                 Console.WriteLine($"ToRoad: {f.ReadBoolean()} {f.ReadBoolean()}");
 
                 var count1 = f.ReadInt32();
@@ -345,6 +362,7 @@ namespace _1S2Obj
                     //02 00 00 00 00 00 01 00 03 00 00 00 03 00 02 00 00 00 00 00 04 00 00 00 04 00 06 00 07 00 04 00 07 00 05 00 08 00 0A 00 0B 00 08 00 0B 00 09 00
                     f.ReadBytes(0x10);
                     string EventName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //event:devil / slowRight / slow / 機關
+                    //face索引數量
                     var PointZoneCountF = f.ReadInt32();
                     if (PointZoneCountF != 0)
                     {

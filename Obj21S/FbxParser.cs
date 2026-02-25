@@ -32,13 +32,22 @@ namespace Obj21S
         {
             using (var bw = new BinaryWriter(new FileStream(savePath, FileMode.Create,FileAccess.Write)))
             {
-                Node node = scene.RootNode.GetChild("ObjByLuoHui");
-                if (node != null)
+                Node nodess = scene.RootNode.GetChild("ObjByLuoHui");
+                if (nodess != null)
                 {
-                    AA47Select(node, bw);
+                    // 在循環開始前，創建 ChildNodes 的副本
+                    var childNodesSnapshot = nodess.ChildNodes.ToList();
+                    foreach (var nodes in childNodesSnapshot)
+                    {
+                        if (nodes.Name == "TrackContainer")
+                            AA47Select(nodes, bw);
+                        else
+                            功能區.AddChildNode(nodes);
+                    }
                 }
                 else
                 {
+                    //非標准格式
                     var NewScene = new Scene();
                     var trackContainer = new Node("TrackContainer");
                     scene.RootNode.Name = "rootRelement";
@@ -53,7 +62,6 @@ namespace Obj21S
                 {
                     if (功能.Name.IndexOf("xt_minimap", StringComparison.OrdinalIgnoreCase) >= 0)
                     {
-                        //Console.WriteLine(功能.Name);
                         bw.Write(Str2Hex("AA 47 " + Adler32Hex("ToMinimap")));
                         bw.Write((short)id++);
                         bw.Write(Str2Hex("00 00 00 00 00")); // unknow
@@ -80,17 +88,47 @@ namespace Obj21S
                         bw.Write(centerX);
                         bw.Write(centerY);
                         bw.Write(scale);
+
+                        bw.Write(Str2Hex("00 01 00 00 00 01 00 00 04 00 00 00")); //minimap 其他參數 每個地圖都一樣
                     }
                     else if (功能.Name.IndexOf("CheckPoint", StringComparison.OrdinalIgnoreCase) >= 0)
                     {
-                        Console.WriteLine("還沒寫CheckPoint");
+                        bw.Write(Str2Hex("AA 47 " + Adler32Hex("ToRoad")));
+                        bw.Write((short)id++);
+
+                        var CheckPointName = 功能.Name.Split('_')[0];
+                        bw.Write((int)CheckPointName.Length);
+                        bw.Write(Encoding.Unicode.GetBytes(CheckPointName));
+                        bw.Write(false);
+                        bw.Write(true);//有傳送的時候是true?
+
+                        AutoSplitTrackLineByCheckpoints(功能, bw);
+                    }
+                    else if (功能.Name.IndexOf("TrackObject_track", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        bw.Write(Str2Hex("AA 47 " + Adler32Hex("TrackObject")));
+                        bw.Write((short)id++);
+
+                        byte[] nameBytes = Encoding.Unicode.GetBytes("track");
+                        bw.Write(nameBytes.Length / 2); // Unicode 每个字符 2 字节
+                        bw.Write(nameBytes);
+                        bw.Write(Str2Hex("01 AA 27"));
+                        bw.Write((short)MeshId++);
+
+                        string TrackProperty = 功能.GetProperty("UDP3DSMAX").ToString().Remove(0, 20);
+                        Program.WriteProperty(ParsePropertyText(TrackProperty), bw);
+                    }
+                    else
+                    {
+                        Console.WriteLine($"no {功能.Name}");
+                        Console.ReadLine();
                     }
                 }
                 return;
 
 
                 //short id = 0, MeshId = 0;
-                string text;
+                //string text;
                 var objs = new List<ObjModel>();
                 //正常模型對象數量處理
                 var TrackModels = objs.Where(m =>
@@ -103,9 +141,9 @@ namespace Obj21S
                 {
                     bw.Write(Str2Hex("AA 47 82 03 D4 10")); //ReTriList
                     bw.Write((short)id++);
-                    text = obj.Name;
-                    bw.Write((int)text.Length);
-                    bw.Write(Encoding.Unicode.GetBytes(text));
+                    //text = obj.Name;
+                    //bw.Write((int)text.Length);
+                    //bw.Write(Encoding.Unicode.GetBytes(text));
                     bw.Write((int)0);//no child
 
                     Program.StructurePRS(obj, bw);
@@ -218,9 +256,9 @@ namespace Obj21S
                         bw.Write(Str2Hex("AA 27"));
                         bw.Write((short)MeshId++);
 
-                        text = Path.GetFileNameWithoutExtension(obj.TexturePath); //材質名字不需要格式
-                        bw.Write((int)text.Length);
-                        bw.Write(Encoding.Unicode.GetBytes(text));
+                        //text = Path.GetFileNameWithoutExtension(obj.TexturePath); //材質名字不需要格式
+                        //bw.Write((int)text.Length);
+                        //bw.Write(Encoding.Unicode.GetBytes(text));
                         int uMode = 1; // 1=Wrap, 2=Mirror, 3=Clamp, 4=Border, 5=MirrorOnce
                         bw.Write(uMode);
                         int vMode = 1; // 1=Wrap, 2=Mirror, 3=Clamp, 4=Border, 5=MirrorOnce
@@ -486,22 +524,6 @@ namespace Obj21S
                         bw.Write(false);
                     }
 
-                    // ---- Normals ----
-                    if (obj.Normals.Count > 0)
-                    {
-                        bw.Write(true);
-                        foreach (var n in obj.Normals)
-                        {
-                            bw.Write(n[0]);
-                            bw.Write(n[1]);
-                            bw.Write(n[2]);
-                        }
-                    }
-                    else
-                    {
-                        bw.Write(false);
-                    }
-
                     // ---- FF 區段 ----
                     bw.Write(false);
 
@@ -537,7 +559,6 @@ namespace Obj21S
                 }
             }
         }
-
         private static void AA47Select(Node node, BinaryWriter bw)
         {
             byte[] nameBytes;
@@ -646,7 +667,6 @@ namespace Obj21S
                 }
             }
         }
-
         private static void Modelattr(Node node, BinaryWriter bw, bool IsGroup = true)
         {
             bw.Write(Str2Hex("00 00 00 00 00 EE E3 6C 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01"));
@@ -829,30 +849,10 @@ namespace Obj21S
             bw.Write(nameBytes.Length / 2);
             bw.Write(nameBytes);
 
-            //過濾功能
-            var filteredNodes = node.ChildNodes
-                .Cast<Node>()  // 如果 ChildNodes 是非泛型 IList，需要 Cast
-                .Where(n =>
-                    n.Name.IndexOf("CheckPoint", StringComparison.OrdinalIgnoreCase) < 0 &&
-                    n.Name.IndexOf("xt_minimap", StringComparison.OrdinalIgnoreCase) < 0
-                )
-                .ToList(); // 如果需要 List<Node>
-            bw.Write((short)filteredNodes.Count);
+            bw.Write((short)node.ChildNodes.Count);
             bw.Write((short)0);
-            foreach (var nodes in filteredNodes)
+            foreach (var nodes in node.ChildNodes)
                 AA47Select(nodes, bw);
-
-            //匹配功能
-            var matchedNodes = node.ChildNodes
-                .Cast<Node>() // 如果 ChildNodes 是非泛型 IList，需要 Cast
-                .Where(n =>
-                    n.Name.IndexOf("CheckPoint", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    n.Name.IndexOf("xt_minimap", StringComparison.OrdinalIgnoreCase) >= 0
-                )
-                .Reverse() // 可选，反转顺序
-                .ToList(); // List<Node>
-            foreach (var nodes in matchedNodes)
-                功能區.AddChildNode(nodes);
 
             //Vector3 scaleX = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
             //Vector3 scaleY = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
@@ -919,6 +919,361 @@ namespace Obj21S
             .Split(' ', (char)StringSplitOptions.RemoveEmptyEntries)   // 按空格分割
             .Select(b => Convert.ToByte(b, 16))                 // 每個轉成byte
             .ToArray();
+        }
+        public static void AutoSplitTrackLineByCheckpoints(Node node, BinaryWriter bw)
+        {
+            var track = node.ChildNodes.FirstOrDefault(o => o.Name.IndexOf("CheckPoint_TrackLine", StringComparison.OrdinalIgnoreCase) >= 0);
+            if (track == null)
+            {
+                Console.WriteLine($"Obj not found: CheckPoint_TrackLine");
+                Console.ReadLine();
+            }
+            //CheckPoint_TrackLine的頂點收集
+            var tlPoints = track.Entities.OfType<Line>().FirstOrDefault().ControlPoints;
+
+            //CheckPoint_檢查點的頂點收集
+            var cpNodes = node.ChildNodes.Where(o => o.Name.IndexOf("CheckPoint_", StringComparison.OrdinalIgnoreCase) >= 0 && o.Name.IndexOf("CheckPoint_trackline", StringComparison.OrdinalIgnoreCase) < 0).ToList();
+            if (cpNodes.Count <= 0)
+            {
+                Console.WriteLine($"Obj not found: CheckPoint_*");
+                Console.ReadLine();
+            }
+            var cpInfo = new List<(Node cp, float[] pos, int nearestIndex, string ObjName)>();
+
+            // 计算每个CP中心 + TrackLine最近点
+            foreach (var cpNode in cpNodes)
+            {
+                float[] center = new float[3];
+                var cpVertices = cpNode.Entities.OfType<Mesh>().FirstOrDefault().ControlPoints;
+                foreach (var v in cpVertices)
+                {
+                    center[0] += (float)v.X;
+                    center[1] += (float)v.Y;
+                    center[2] += (float)v.Z;
+                }
+                center[0] /= cpVertices.Count;
+                center[1] /= cpVertices.Count;
+                center[2] /= cpVertices.Count;
+
+                // --- 找 TrackLine 最近點 ---
+                int nearest = 0;
+                float minDist = float.MaxValue;
+
+                for (int i = 0; i < tlPoints.Count; ++i)
+                {
+                    var t = tlPoints[i];
+                    float dx = (float)t.X - center[0];
+                    float dy = (float)t.Y - center[1];
+                    float dz = (float)t.Z - center[2];
+                    float dist = dx * dx + dy * dy + dz * dz;
+
+                    if (dist < minDist)
+                    {
+                        minDist = dist;
+                        nearest = i;
+                    }
+                }
+                // --- ✅ 嚴格幾何檢查：最近點是否落在 CheckPoint 四邊形面內---
+                if (cpVertices.Count == 4)
+                {
+                    var pVector = tlPoints[nearest]; // pVector 是 Vector3 (或 Vector4) 類型
+                    float[] p = new float[] { (float)pVector.X, (float)pVector.Y, (float)pVector.Z }; // 手動轉換為 float[]
+                    var v0 = cpVertices[0];
+                    var v1 = cpVertices[1];
+                    var v2 = cpVertices[2];
+                    var v3 = cpVertices[3];
+
+                    float minX = Math.Min(Math.Min((float)v0.X, (float)v1.X), Math.Min((float)v2.X, (float)v3.X));
+                    float maxX = Math.Max(Math.Max((float)v0.X, (float)v1.X), Math.Max((float)v2.X, (float)v3.X));
+                    float minY = Math.Min(Math.Min((float)v0.Y, (float)v1.Y), Math.Min((float)v2.Y, (float)v3.Y));
+                    float maxY = Math.Max(Math.Max((float)v0.Y, (float)v1.Y), Math.Max((float)v2.Y, (float)v3.Y));
+                    float minZ = Math.Min(Math.Min((float)v0.Z, (float)v1.Z), Math.Min((float)v2.Z, (float)v3.Z));
+                    float maxZ = Math.Max(Math.Max((float)v0.Z, (float)v1.Z), Math.Max((float)v2.Z, (float)v3.Z));
+
+                    // ✅ 關鍵：放寬容差到 （0.01 米）
+                    const float axisTol = 0.01f;
+
+                    bool isXFixed = (maxX - minX) <= axisTol;
+                    bool isYFixed = (maxY - minY) <= axisTol;
+                    bool isZFixed = (maxZ - minZ) <= axisTol;
+
+                    bool valid = false;
+
+                    if (isYFixed)
+                    {
+                        // Y 固定 → CheckPoint 在 XZ 平面（最常見的賽道拱門）
+                        if (p[0] >= minX && p[0] <= maxX &&
+                            p[2] >= minZ && p[2] <= maxZ)
+                        {
+                            valid = true;
+                        }
+                    }
+                    else if (isXFixed)
+                    {
+                        if (p[1] >= minY && p[1] <= maxY &&
+                            p[2] >= minZ && p[2] <= maxZ)
+                        {
+                            valid = true;
+                        }
+                    }
+                    else if (isZFixed)
+                    {
+                        if (p[0] >= minX && p[0] <= maxX &&
+                            p[1] >= minY && p[1] <= maxY)
+                        {
+                            valid = true;
+                        }
+                    }
+                    else
+                    {
+                        // 🛑 真正非軸對齊（極少見）：可選擇放寬為 3D AABB 或報錯
+                        // 這裡保守起見，用 3D 包圍盒（最寬鬆）
+                        if (p[0] >= minX && p[0] <= maxX &&
+                            p[1] >= minY && p[1] <= maxY &&
+                            p[2] >= minZ && p[2] <= maxZ)
+                        {
+                            valid = true;
+                        }
+                    }
+
+                    if (!valid)
+                    {
+                        Console.WriteLine($"'{cpNode.Name}' 不在TrackLine點上 ({p[0]:F3},{p[1]:F3},{p[2]:F3})");
+                        Console.ReadLine();
+                    }
+                }
+
+                cpInfo.Add((cpNode, center, nearest, cpNode.Name));
+            }
+
+            // 按所在 trackline index 排序
+            cpInfo = cpInfo.OrderBy(c => c.nearestIndex).ToList();
+            var segments = new List<(string CheckName, Node cp,int TrackStartIndex, int TrackEndIndex, List<float[]> Points)>();
+
+            for (int i = 0; i < cpInfo.Count; i++)
+            {
+                int startIndex = cpInfo[i].nearestIndex;
+                int endIndex;
+
+                // 最後一段要連回第一段的起點（閉環）
+                if (i == cpInfo.Count - 1)
+                    endIndex = cpInfo[0].nearestIndex; // 連回 start 的位置
+                else
+                    endIndex = cpInfo[i + 1].nearestIndex;
+
+                string checkName = cpInfo[i].ObjName;
+                string[] parts = checkName.Split(new string[] { "_CheckPoint_" }, 2, StringSplitOptions.None);
+
+                //string prefix = parts[0]; // "RoadObj001"
+                //string suffix = parts.Length > 1 ? parts[1] : ""; // "4"（或 "lifein_warpnext"）
+
+                List<float[]> segmentPoints = new List<float[]>();
+
+                // 處理閉環（end 跨越數組末尾）
+                if (i == cpInfo.Count - 1 && endIndex <= startIndex)
+                {
+                    // 從 startIndex 到結尾
+                    segmentPoints.AddRange(tlPoints.Skip(startIndex).Take(tlPoints.Count - startIndex).Select(v => new float[] { (float)v.X, (float)v.Y, (float)v.Z }).ToList()); // ✅ 使用 LINQ + 轉換
+                    // 從開頭到 endIndex（包含）
+                    segmentPoints.AddRange(tlPoints.Skip(0).Take(endIndex + 1).Select(v => new float[] { (float)v.X, (float)v.Y, (float)v.Z }).ToList()); // ✅ 使用 LINQ + 轉換
+                }
+                else
+                {
+                    if (endIndex < startIndex) continue; // 安全檢查
+                    int count = endIndex - startIndex + 1;
+                    if (count < 2) continue;
+                    segmentPoints = tlPoints.Skip(startIndex).Take(count).Select(v => new float[] { (float)v.X, (float)v.Y, (float)v.Z }).ToList(); // ✅ 使用 LINQ + 轉換
+                }
+                segments.Add((checkName, cpInfo[i].cp, startIndex, endIndex, segmentPoints));
+            }
+
+            // 寫入檢查點數量
+            bw.Write((int)segments.Count);
+            string text = "";
+            foreach (var seg in segments)
+            {
+                //傳送檢查點名字 lifein/lifeup  liftin01/liftup01  liftin02/liftup02
+                string[] CheckPointParts = seg.CheckName.Split('_');
+                if (CheckPointParts.Length > 2)
+                    text = CheckPointParts[2];
+                else
+                    text = seg.CheckName;
+                bw.Write((int)text.Length);
+                bw.Write(Encoding.Unicode.GetBytes(text));
+
+                //寫入檢查點模型頂點（原 CheckObj 的 Vertices）
+                var checkpoint = seg.cp.Entities.OfType<Mesh>().FirstOrDefault();
+                bw.Write((int)checkpoint.ControlPoints.Count);
+                foreach (var cp in checkpoint.ControlPoints)
+                {
+                    bw.Write((float)cp.X); bw.Write((float)cp.Y); bw.Write((float)cp.Z);
+                }
+                //unknow
+                bw.Write(Str2Hex("02 00 00 00 00 00 01 00 03 00 00 00 03 00 02 00"));
+
+                //機關名字 warpnext 傳送 rail滑軌
+                if (CheckPointParts.Length > 3)
+                    text = CheckPointParts[3];
+                else
+                    text = "";
+                bw.Write((int)text.Length);
+                bw.Write(Encoding.Unicode.GetBytes(text));
+
+                //face索引數量,平面則0
+                if (checkpoint.PolygonCount == 2)
+                    bw.Write((int)0);
+                else
+                {
+                    bw.Write((int)checkpoint.PolygonCount);
+                    foreach (var indice in checkpoint.Polygons)
+                    {
+                        bw.Write((UInt16)indice[0]);
+                        bw.Write((UInt16)indice[1]);
+                        bw.Write((UInt16)indice[2]);
+                    }
+                }
+
+                //寫入 TrackLine 頂點數量和頂點
+                var trackPoints = new List<(float x, float y, float z)>();
+                foreach (var p in seg.Points)
+                    trackPoints.Add((p[0], p[1], p[2]));
+
+                bw.Write(trackPoints.Count);
+                for (int i = 0; i < trackPoints.Count; i++)
+                {
+                    var (x, y, z) = trackPoints[i];
+                    bw.Write((float)x);
+                    bw.Write((float)y);
+                    bw.Write((float)z);
+
+                    Vector3 Normalize(Vector3 v)
+                    {
+                        float len = (float)Math.Sqrt(v.X * v.X + v.Y * v.Y + v.Z * v.Z);
+                        if (len < 1e-9f) return new Vector3(0, 0, 0);
+                        return new Vector3(v.X / len, v.Y / len, v.Z / len);
+                    }
+                    // forward 計算（XYZ方向）
+                    Vector3 forward;
+                    if (i < trackPoints.Count - 1)
+                    {
+                        var next = trackPoints[i + 1];
+                        forward = new Vector3(next.x - x, next.y - y, 0);
+                    }
+                    else
+                    {
+                        var prev = trackPoints[i - 1];
+                        forward = new Vector3(x - prev.x, y - prev.y, 0);
+                    }
+                    forward = Normalize(forward);
+
+                    // 旋轉 -90°（你的原規則）
+                    Vector3 rotatedForward = new Vector3(forward.Y, -forward.X, 0);
+
+                    // Right = Up × Forward
+                    Vector3 right = Vector3.Cross(new Vector3(0, 0, 1), rotatedForward);
+                    right = Normalize(right);
+
+                    // Recompute Up = Forward × Right
+                    Vector3 actualUp = Vector3.Cross(rotatedForward, right);
+                    actualUp = Normalize(actualUp);
+                    bw.Write(right.X); bw.Write(right.Y); bw.Write(right.Z);
+                    bw.Write(actualUp.X); bw.Write(actualUp.Y); bw.Write(actualUp.Z);
+                    double yaw = Math.Atan2(rotatedForward.Y, rotatedForward.X) * 180.0 / Math.PI;
+
+                    Console.WriteLine($"{seg.CheckName,-8} Point:{i,-3}: x:{x,-9} y:{y,-9} z:{z,-9} Yaw:{yaw:F2}°");
+                }
+            }
+        }
+        public static PropertyNode ParsePropertyText(string text)
+        {
+            string ParseQuotedValue(string raw)
+            {
+                raw = raw.Trim();
+
+                if (raw.Length >= 2 && raw.StartsWith("\"") && raw.EndsWith("\""))
+                {
+                    // 去掉外层引号
+                    string inner = raw.Substring(1, raw.Length - 2);
+
+                    // 处理转义字符
+                    inner = inner.Replace("\\\"", "\"");
+                    inner = inner.Replace("\\\\", "\\");
+
+                    return inner;
+                }
+
+                return raw;
+            }
+
+            if (string.IsNullOrWhiteSpace(text))
+                return null;
+
+            var lines = text
+                .Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries)
+                .ToList();
+
+            Stack<(PropertyNode node, int indent)> stack = new Stack<(PropertyNode node, int indent)>();
+            PropertyNode root = null;
+
+            foreach (var rawLine in lines)
+            {
+                int spaceCount = rawLine.TakeWhile(c => c == ' ').Count();
+                int indent = spaceCount / 2;
+                string line = rawLine.Trim();
+
+                // 1️⃣ 节点
+                if (line.StartsWith("- "))
+                {
+                    // 解析 name : value
+                    string content = line.Substring(2);
+                    int splitIndex = content.IndexOf(':');
+
+                    string name = content.Substring(0, splitIndex).Trim();
+                    string rawValue = content.Substring(splitIndex + 1).Trim();
+                    string value = ParseQuotedValue(rawValue);
+
+                    var node = new PropertyNode
+                    {
+                        Name = name,
+                        Desc = value,
+                        Attributes = new Dictionary<string, string>(),
+                        Children = new List<PropertyNode>()
+                    };
+
+                    if (stack.Count == 0)
+                    {
+                        root = node;
+                        stack.Push((node, indent));
+                        continue;
+                    }
+
+                    // 回退到正确层级
+                    while (stack.Count > 0 && stack.Peek().indent >= indent)
+                        stack.Pop();
+
+                    if (stack.Count > 0)
+                        stack.Peek().node.Children.Add(node);
+
+                    stack.Push((node, indent));
+                }
+
+                // 2️⃣ 属性
+                else if (line.StartsWith("["))
+                {
+                    var current = stack.Peek().node;
+
+                    string content = line.Trim('[', ']');
+                    int splitIndex = content.IndexOf('=');
+
+                    string key = content.Substring(0, splitIndex).Trim();
+                    string rawValue = content.Substring(splitIndex + 1).Trim();
+                    string value = ParseQuotedValue(rawValue);
+
+                    current.Attributes[key] = value;
+                }
+            }
+
+            return root;
         }
     }
 }

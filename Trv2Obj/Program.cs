@@ -67,11 +67,11 @@ namespace _1S2Obj
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\beach_R04\test2.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\village_R91\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_L01_02\skydome.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\draft\slipstream_EF.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\enchant.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cotton1\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\f08.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\puffet3\model.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\flyingDevil\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\pet\pig1\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\booster\8main\booster.1s";
                 SavePath = @"C:\Users\Administrator\Desktop\1\";
@@ -86,7 +86,7 @@ namespace _1S2Obj
             var partObj = Read1S(filepath);
             _1S2Fbx.FbxExporter.ExportToFbx(partObj,Path.Combine(SavePath, $"{Path.GetFileName(Path.GetDirectoryName(filepath))}.fbx"), filepath);
             //輸出3dmax腳本
-            _sb.Insert(0, $"animationRange = interval 0f {(int)Math.Round((float)partObj.GetMaxTimeRecursive() / 1000 * 30, MidpointRounding.AwayFromZero)}f\r\n");
+            if (_sb.Length != 0) _sb.Insert(0, $"animationRange = interval 0f {(int)Math.Round((float)partObj.GetMaxTimeRecursive() / 1000 * 30, MidpointRounding.AwayFromZero)}f\r\n");
             Console.WriteLine("\r\n" + _sb.ToString());
             partObj.Properties.Add("maxscript", _sb.ToString());
             Console.ReadLine();
@@ -2331,11 +2331,11 @@ namespace _1S2Obj
                 {
                     var u1 = f.ReadUInt16();
                     var u2 = f.ReadUInt16();
-                    //Console.WriteLine($"FF: {u1} / {u2}");
                     if (u1 != u2 || u1 != 65535)
                     {
+                        //wtf ff 32896 / 65408
                         Console.WriteLine($"wtf ff {u1} / {u2}");
-                        Console.ReadLine();
+                        //Console.ReadLine();
                     }
                 }
             }

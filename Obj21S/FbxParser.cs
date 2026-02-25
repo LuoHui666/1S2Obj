@@ -879,13 +879,25 @@ namespace Obj21S
             bw.Write((float)(node.Transform.Scaling.Z / scaling.Z));
             //obj.Bbmin = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
             //obj.Bbmax = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
-            BoundingBox bb = node.GetBoundingBox();
-            bw.Write((float)bb.Minimum.X);
-            bw.Write((float)bb.Minimum.Y);
-            bw.Write((float)bb.Minimum.Z);
-            bw.Write((float)bb.Maximum.X);
-            bw.Write((float)bb.Maximum.Y);
-            bw.Write((float)bb.Maximum.Z);
+            if (node.Entity is Mesh mesh)
+            {
+                BoundingBox bb = mesh.GetBoundingBox();
+                bw.Write((float)bb.Minimum.X);
+                bw.Write((float)bb.Minimum.Y);
+                bw.Write((float)bb.Minimum.Z);
+                bw.Write((float)bb.Maximum.X);
+                bw.Write((float)bb.Maximum.Y);
+                bw.Write((float)bb.Maximum.Z);
+            }
+            else
+            {
+                bw.Write((float)9.999999680285692e+37);
+                bw.Write((float)0);
+                bw.Write((float)0);
+                bw.Write((float)0);
+                bw.Write((float)0);
+                bw.Write((float)0);
+            }
 
         }
         public static string Adler32Hex(string s)

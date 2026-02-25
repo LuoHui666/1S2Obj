@@ -22,7 +22,7 @@ namespace _1S2Fbx
             _filepath = filepath;
             SavePath = Path.GetDirectoryName(outputFile);
             Scene scene = new Scene();
-            ExportPartObjToNode(scene, scene.RootNode, rootPartObj, Matrix4.Identity, false);
+            ExportPartObjToNode(scene, scene.RootNode, rootPartObj, Matrix4.Identity, true);
             scene.Save(outputFile, FileFormat.FBX7700Binary);
             //scene.Save(outputFile, FileFormat.FBX7700ASCII);
 

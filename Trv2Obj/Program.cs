@@ -124,8 +124,8 @@ PetSmoothSequence = DC 06 FB 3C
                 //filepath = @"C:\Users\Administrator\Desktop\village_R91\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_L01_02\skydome.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\enchant.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\transparentkart\model.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\transparentkart\f01.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\luna9\model.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\luna9\f01.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\f08.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\flyingDevil\model.1s";
@@ -1001,8 +1001,9 @@ PetSmoothSequence = DC 06 FB 3C
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xCB && flag[3] == 0x04 && flag[4] == 0x8A && flag[5] == 0x1E)
             {
                 id = f.ReadInt16();
-                Mainobj.Properties[$"KartSequence"] = id.ToString();
-                Mainobj.Name = "KartSequence";
+                var KartAni = new PartObj();
+                KartAni.Properties[$"KartSequence"] = id.ToString();
+                KartAni.Name = "KartSequence";
                 //00 00 00 00 00 00 00 00 00 00 00 00
                 f.ReadBytes(0xC);
 
@@ -1038,10 +1039,63 @@ PetSmoothSequence = DC 06 FB 3C
                 };
                 for (int i = 0; i < KartAniTable.Length; i++)
                 {
-                    var KartAni = new PartObj();
-                    KartAni.Name = KartAniTable[i];
-                    Mainobj.Child.Add(AA47Select(f, "Sequence", KartAni));//PRS
-                    Mainobj.Child.Add(AA47Select(f, "Sequence", KartAni));//VIS
+                    // PRS
+                    var prsNode = new PartObj();
+                    prsNode.Name = KartAniTable[i];
+                    KartAni.Child.Add(AA47Select(f, "Sequence", prsNode));
+
+                    // VIS
+                    var visNode = new PartObj();
+                    visNode.Name = KartAniTable[i];
+                    KartAni.Child.Add(AA47Select(f, "Sequence", visNode));
+                }
+
+                //讀取車並添加動畫
+                var filePath = Path.Combine(Path.GetDirectoryName(((FileStream)f.BaseStream).Name), "model.1s");
+                using (BinaryReader f2 = new BinaryReader(new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read)))
+                {
+                    var KartObj = AA47Select(f2, "", new PartObj());
+
+                    // 1. 建立動畫 lookup（同名可能有PRS+VIS）
+                    Dictionary<string, List<PartObj>> aniLookup = new Dictionary<string, List<PartObj>>();
+                    foreach (var aniNode in KartAni.Child)
+                    {
+                        if (!aniLookup.TryGetValue(aniNode.Name, out var list))
+                        {
+                            list = new List<PartObj>();
+                            aniLookup.Add(aniNode.Name, list);
+                        }
+                        list.Add(aniNode);
+                    }
+
+                    // 2. 遍歷 KartObj，把動畫複製過去
+                    Stack<PartObj> stack = new Stack<PartObj>();
+                    stack.Push(KartObj);
+
+                    while (stack.Count > 0)
+                    {
+                        var node = stack.Pop();
+
+                        if (aniLookup.TryGetValue(node.Name, out var aniList))
+                        {
+                            node.keyframeDataList = new List<KeyframeDataItem>();
+                            foreach (var ani in aniList)
+                            {
+                                if (ani.keyframeDataList != null)
+                                {
+                                    foreach (var k in ani.keyframeDataList)
+                                    {
+                                        node.keyframeDataList.Add(k);
+                                    }
+                                }
+                            }
+                        }
+
+                        // push 子節點
+                        foreach (var child in node.Child)
+                            stack.Push(child);
+                    }
+                    Mainobj = KartObj;
                 }
 
                 Console.WriteLine($"KartSequence: id: {id} Pos: {f.BaseStream.Position}");

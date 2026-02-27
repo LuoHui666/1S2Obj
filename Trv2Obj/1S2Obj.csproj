@@ -85,5 +85,11 @@
     <Content Include="KartRider_1s_Importer\Operator.py" />
     <Content Include="KartRider_1s_Importer\ReToonRigid.java" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Obj21S\Obj21S.csproj">
+      <Project>{9BC69E53-82D4-4AAD-97D2-4BF6F507610C}</Project>
+      <Name>Obj21S</Name>
+    </ProjectReference>
+  </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

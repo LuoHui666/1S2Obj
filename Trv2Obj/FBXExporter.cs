@@ -8,7 +8,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text.RegularExpressions;
 
 namespace _1S2Fbx
 {
@@ -130,6 +129,286 @@ namespace _1S2Fbx
             if (partObj.Properties.TryGetValue("maxscript", out string maxscript))
                 node.SetProperty("UDP3DSMAX", maxscript);
 
+            AddAnimation(partObj,node,scene);
+            
+            if (partObj.Vertices.Count != 0 && partObj.Indices.Count == 0)
+            {
+                //是樣條線
+                Line line = new Line();
+
+                HashSet<string> uniquePoints = new HashSet<string>();
+                foreach (var v in partObj.Vertices)
+                {
+                    string pointKey = $"{v[0]},{v[1]},{v[2]}";
+                    if (!uniquePoints.Contains(pointKey))
+                    {
+                        line.ControlPoints.Add(new Vector4(v[0], v[1], v[2], 1));
+                        uniquePoints.Add(pointKey);
+                    }
+                    else
+                    {
+                        Console.WriteLine($"Duplicate point found and skipped: [{v[0]}, {v[1]}, {v[2]}]");
+                    }
+                }
+                line.MakeDefaultIndices();
+                //for (int i = 0; i < line.ControlPoints.Count; i++)
+                //    line.Segments.Add(new int[] { i + 1, i + 2 });
+                //for (int i = 0; i < line.ControlPoints.Count - 1; i++)
+                //{
+                //    line.Segments.Add(new int[] { i, i + 1 });
+                //}
+
+                node.Entity = line;
+            }
+            else if (partObj.Vertices != null && partObj.Vertices.Count > 0)
+            {
+                Mesh mesh = new Mesh();
+
+                // ---- 顶点 ----
+                foreach (var v in partObj.Vertices)
+                    mesh.ControlPoints.Add(new Vector4(v[0], v[1], v[2], 1));
+
+                //權重表
+                if (partObj.Weights != null)
+                {
+                    SkinDeformer skin = new SkinDeformer();
+                    mesh.Deformers.Add(skin);
+
+                    Dictionary<int, Bone> boneDict = new Dictionary<int, Bone>();
+                    //綁定骨骼
+                    for (int i = 0; i < partObj.Child.Count; i++)
+                    {
+                        var name = partObj.Child[i].Name;
+                        Node dummy = new Node(name);
+                        parentNode.GetChild("body").AddChildNode(dummy);
+
+                        Bone bone = new Bone();
+                        bone.Node = dummy;
+                        skin.Bones.Add(bone);
+                        boneDict.Add(i, bone);
+
+                        AddAnimation(partObj.Child[i], dummy, scene);
+                    }
+                    partObj.Child = new List<_1S2Obj.PartObj>();
+                    //設置控制點權重
+                    for (int vertexIndex = 0; vertexIndex < partObj.Weights.Count; vertexIndex++)
+                    {
+                        var w = partObj.Weights[vertexIndex];
+
+                        if (w.BoneIndex1 != 255 && w.Weight1 > 0)
+                            boneDict[w.BoneIndex1].SetWeight(vertexIndex, w.Weight1);
+
+                        if (w.BoneIndex2 != 255 && w.Weight2 > 0)
+                            boneDict[w.BoneIndex2].SetWeight(vertexIndex, w.Weight2);
+                    }
+
+                    Pose bindPose = new Pose("BindPose");
+                    bindPose.PoseType = PoseType.BindPose; // 必須是綁定姿勢類型
+
+                    AddNodeAndChildrenToBindPose(bindPose, parentNode);
+                    void AddNodeAndChildrenToBindPose(Pose pose, Node node2)
+                    {
+                        var t = node2.Transform;
+                        Matrix4 transM = Matrix4.Translate(t.Translation);
+                        Matrix4 rotM = Matrix4.Rotate(t.Rotation);
+                        Matrix4 scaleM = Matrix4.Scale(t.Scaling);
+                        pose.AddBonePose(node2, transM * rotM * scaleM, true); // localMatrix=true
+
+                        foreach (var child in node2.ChildNodes)
+                            AddNodeAndChildrenToBindPose(pose, child);
+                    }
+                    scene.Poses.Add(bindPose);
+                }
+
+                // ---- Faces and Collect Fixed Faces for UVs (if needed) ----
+                List<int[]> fixedFacesForUVs = new List<int[]>(); // 用於存儲修正後的面索引
+                for (int i = 0; i < partObj.Indices.Count; i++)
+                {
+                    int[] face = partObj.Indices[i];
+                    int[] fixedFace = new int[face.Length];
+                    for (int j = 0; j < face.Length; j++)
+                    {
+                        fixedFace[j] = face[j] - 1; // OBJ 是 1-based，这里必须转成 0-based
+                    }
+                    mesh.CreatePolygon(fixedFace);
+                    fixedFacesForUVs.Add(fixedFace); // 保存修正後的面索引
+                }
+
+                if (partObj.Uvs != null)
+                {
+                    var uvs = new FVector4[partObj.Uvs.Count];
+                    for (int i = 0; i < partObj.Uvs.Count; i++)
+                    {
+                        var uvCoord = partObj.Uvs[i];
+                        uvs[i] = new FVector4(uvCoord[0], uvCoord[1], 0f, 1f);
+                    }
+                    int[] uvsId = null;
+                    if (partObj.Uvindices != null && partObj.Uvindices.Count > 0 && partObj.Uvindices.Count == partObj.Indices.Count)
+                    {
+                        uvsId = partObj.Uvindices.SelectMany(face => face).ToArray();
+                    }
+                    else
+                    {
+                        // 備用情況：沒有顯式的 UVindices，但頂點和 UV 一一對應
+                        if (partObj.Vertices != null && partObj.Vertices.Count == partObj.Uvs.Count)
+                        {
+                            uvsId = fixedFacesForUVs.SelectMany(face => face).ToArray(); // 使用修正後的索引
+                        }
+                        else
+                        {
+                            uvsId = new int[0]; // 跳過 UV 設置
+                        }
+                    }
+
+                    // 只有在 uvsId 有效且非空時才創建 UV 元素
+                    if (uvsId != null && uvsId.Length > 0)
+                    {
+                        // 驗證索引是否有效 (可選，但建議)
+                        bool indicesValid = true;
+                        foreach (int idx in uvsId)
+                        {
+                            if (idx < 0 || idx >= uvs.Length) // uvs.Length 等於 partObj.Uvs.Count
+                            {
+                                indicesValid = false;
+                                Console.WriteLine($"Warning: Invalid UV index {idx} found (>= {uvs.Length}), skipping UV element.");
+                                break;
+                            }
+                        }
+
+                        if (indicesValid)
+                        {
+                            VertexElementUV elementUV = mesh.CreateElementUV(TextureMapping.Diffuse, MappingMode.PolygonVertex, ReferenceMode.IndexToDirect);
+
+                            elementUV.Data.AddRange(uvs);
+                            elementUV.Indices.AddRange(uvsId);
+                        }
+                    }
+                }
+
+                node.Entity = mesh;
+            }
+            else
+            {
+                //test
+                //Console.WriteLine(partObj.Name);
+            }
+            // ---- 材质 ----
+            if (partObj.Properties != null && partObj.Properties.TryGetValue("TextureName", out var texNameValue))
+            {
+                var texName = texNameValue?.Split(',')[0];
+                string objDir = Path.GetDirectoryName(_filepath); //先從根目錄尋找貼圖
+                string themeName = Path.GetFileName(objDir).Split('_')[0]; //根據目錄獲得主題名字
+                string themeDir = Path.Combine(objDir, "..", "..", "theme", themeName, "texture"); //去自己主題尋找貼圖
+                string themeCommonDir = Path.Combine(objDir, "..", "..", "theme", "common", "texture"); //最後去theme\common\texture
+                string themeDir2 = Path.Combine(objDir, "..", "..", "theme_", themeName, "texture"); //去自己主題尋找貼圖
+                string themeCommonDir2 = Path.Combine(objDir, "..", "..", "theme_", "common", "texture"); //最後去theme\common\texture
+                string ad = Path.Combine(objDir, "..", "..", "zeta_"); //最終廣告牌貼圖
+                string stuff = Path.Combine(objDir, "..", "..", "stuff");//動畫模型的貼圖
+                string foundPath = null;
+
+                foreach (var dir in new[] { objDir, themeDir2, themeCommonDir2, themeDir, themeCommonDir, ad, stuff })
+                {
+                    if (!Directory.Exists(dir)) continue;
+
+                    bool isRecursive = (dir == stuff || dir == ad); // 只有 stuff、ad 遞迴搜尋
+                    foreach (var ext in new[] { ".png", ".dds", ".tga" })
+                    {
+                        if (isRecursive)
+                        {
+                            try
+                            {
+                                // 🔁 遞迴搜尋所有子資料夾
+                                var matches = Directory.EnumerateFiles(dir, texName + ext, SearchOption.AllDirectories);
+                                string match = matches.FirstOrDefault();
+                                if (match != null)
+                                {
+                                    foundPath = match;
+                                    break;
+                                }
+                            }
+                            catch (Exception e)
+                            {
+                                Console.WriteLine($"ERROR(Texture): {e.Message}");
+                            }
+                        }
+                        else
+                        {
+                            // 🔹 僅搜尋當前資料夾
+                            string testPath = Path.Combine(dir, texName + ext);
+                            if (File.Exists(testPath))
+                            {
+                                foundPath = testPath;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (foundPath != null) break;
+                }
+
+                if (foundPath != null)
+                {
+                    var matName = "";
+                    if (partObj.Properties.TryGetValue("TextureID", out string id))
+                        matName = $"{partObj.Name}_{id}_mat";
+                    else
+                        matName = $"{partObj.Name}_mat";
+
+                    var mat = new LambertMaterial(matName);
+                    var diffuse = new Texture { FileName = foundPath };
+
+                    if (partObj.Properties.TryGetValue("TextureMode", out string TextureMode))
+                    {
+                        var TextureModeID = TextureMode.Split('/');
+                        diffuse.WrapModeU = (WrapMode)int.Parse(TextureModeID[0]);
+                        diffuse.WrapModeV = (WrapMode)int.Parse(TextureModeID[1]);
+                    }
+
+                    if (EmbedMaterial)
+                        diffuse.Content = File.ReadAllBytes(foundPath); // 直接嵌入貼圖數據
+
+                    mat.SetTexture("DiffuseColor", diffuse);
+                    node.Material = mat;
+
+                }
+                else
+                {
+                    //Console.WriteLine($"[警告] 貼圖 {texName} 不存在");
+                    //Console.WriteLine();
+                    if (!FileNotFoundList.Contains(texName)) FileNotFoundList.Add($"{partObj.Name}:{texName}");
+                }
+            }
+            else
+            {
+                //如果沒有TextureName
+                if (Path.GetFileNameWithoutExtension(_filepath) == "model")
+                {
+                    var mat = new LambertMaterial($"{partObj.Name}_mat");
+                    if (partObj.Name == "face")
+                        mat.SetTexture("DiffuseColor", new Texture { FileName = $"{Path.GetDirectoryName(_filepath)}\\f00_1.png" });
+                    else
+                        mat.SetTexture("DiffuseColor", new Texture { FileName = $"{Path.GetDirectoryName(_filepath)}\\1.png" });
+                    node.Material = mat;
+                }
+            }
+
+            // =========================
+            // 递归子节点
+            // =========================
+            foreach (var child in partObj.Child)
+            {
+                if (partObj.Name == "skydome" && child.Name == "")
+                    child.Properties = partObj.Properties;
+
+                Matrix4 nextAccumulated = IsNonOrthogonal(partObj.ScaleBase)
+                    ? currentAccumulatedMatrix   // 🔥 關鍵：被烘焙節點不再貢獻 Transform
+                    : currentAccumulatedMatrix * localMatrix;
+                ExportPartObjToNode(scene, node, child, nextAccumulated, EmbedMaterial);
+            }
+        }
+
+        private static void AddAnimation(_1S2Obj.PartObj partObj, Node node ,Scene scene)
+        {
             //動畫
             if (partObj.keyframeDataList.Count > 0)
             {
@@ -295,278 +574,8 @@ namespace _1S2Fbx
 
             }
 
-            if (partObj.Vertices.Count != 0 && partObj.Indices.Count == 0)
-            {
-                //是樣條線
-                Line line = new Line();
-
-                HashSet<string> uniquePoints = new HashSet<string>();
-                foreach (var v in partObj.Vertices)
-                {
-                    string pointKey = $"{v[0]},{v[1]},{v[2]}";
-                    if (!uniquePoints.Contains(pointKey))
-                    {
-                        line.ControlPoints.Add(new Vector4(v[0], v[1], v[2], 1));
-                        uniquePoints.Add(pointKey);
-                    }
-                    else
-                    {
-                        Console.WriteLine($"Duplicate point found and skipped: [{v[0]}, {v[1]}, {v[2]}]");
-                    }
-                }
-                line.MakeDefaultIndices();
-                //for (int i = 0; i < line.ControlPoints.Count; i++)
-                //    line.Segments.Add(new int[] { i + 1, i + 2 });
-                //for (int i = 0; i < line.ControlPoints.Count - 1; i++)
-                //{
-                //    line.Segments.Add(new int[] { i, i + 1 });
-                //}
-
-                node.Entity = line;
-            }
-            else if (partObj.Vertices != null && partObj.Vertices.Count > 0)
-            {
-                Mesh mesh = new Mesh();
-
-                // ---- 顶点 ----
-                foreach (var v in partObj.Vertices)
-                    mesh.ControlPoints.Add(new Vector4(v[0], v[1], v[2], 1));
-
-                //權重表
-                if (partObj.Weights.Count != 0)
-                {
-                    //foreach (var item in partObj.Weights)
-                    //    Console.WriteLine($"{item.BoneIndex1} {item.BoneIndex2} {item.Weight1} {item.Weight2}");
-
-                    SkinDeformer skin = new SkinDeformer();
-                    mesh.Deformers.Add(skin);
-
-                    Dictionary<int, Bone> boneDict = new Dictionary<int, Bone>();
-                    int maxBoneIndex = partObj.Weights.Max(w => Math.Max(w.BoneIndex1 != 255 ? w.BoneIndex1 : 0,w.BoneIndex2 != 255 ? w.BoneIndex2 : 0));
-                     //綁定骨骼
-                    for (int i = 0; i <= maxBoneIndex; i++)
-                    {
-                        Node dummy = new Node("Dummy_" + i);
-                        parentNode.GetChild("body").AddChildNode(dummy);
-
-                        Bone bone = new Bone();
-                        bone.Node = dummy;
-                        skin.Bones.Add(bone);
-
-                        skin.Bones.Add(bone);
-                        boneDict.Add(i, bone);
-                    }
-                    //設置控制點權重
-                    for (int vertexIndex = 0; vertexIndex < partObj.Weights.Count; vertexIndex++)
-                    {
-                        var w = partObj.Weights[vertexIndex];
-
-                        if (w.BoneIndex1 != 255 && w.Weight1 > 0)
-                            boneDict[w.BoneIndex1].SetWeight(vertexIndex, w.Weight1);
-
-                        if (w.BoneIndex2 != 255 && w.Weight2 > 0)
-                            boneDict[w.BoneIndex2].SetWeight(vertexIndex, w.Weight2);
-                    }
-
-                    Pose bindPose = new Pose("BindPose");
-                    bindPose.PoseType = PoseType.BindPose; // 必須是綁定姿勢類型
-
-                    AddNodeAndChildrenToBindPose(bindPose, parentNode);
-                    void AddNodeAndChildrenToBindPose(Pose pose, Node node2)
-                    {
-                        var t = node2.Transform;
-                        Matrix4 transM = Matrix4.Translate(t.Translation);
-                        Matrix4 rotM = Matrix4.Rotate(t.Rotation);
-                        Matrix4 scaleM = Matrix4.Scale(t.Scaling);
-                        pose.AddBonePose(node2, transM * rotM * scaleM, true); // localMatrix=true
-
-                        foreach (var child in node2.ChildNodes)
-                            AddNodeAndChildrenToBindPose(pose, child);
-                    }
-                    scene.Poses.Add(bindPose);
-                }
-
-                // ---- Faces and Collect Fixed Faces for UVs (if needed) ----
-                List<int[]> fixedFacesForUVs = new List<int[]>(); // 用於存儲修正後的面索引
-                for (int i = 0; i < partObj.Indices.Count; i++)
-                {
-                    int[] face = partObj.Indices[i];
-                    int[] fixedFace = new int[face.Length];
-                    for (int j = 0; j < face.Length; j++)
-                    {
-                        fixedFace[j] = face[j] - 1; // OBJ 是 1-based，这里必须转成 0-based
-                    }
-                    mesh.CreatePolygon(fixedFace);
-                    fixedFacesForUVs.Add(fixedFace); // 保存修正後的面索引
-                }
-
-                if (partObj.Uvs != null)
-                {
-                    var uvs = new FVector4[partObj.Uvs.Count];
-                    for (int i = 0; i < partObj.Uvs.Count; i++)
-                    {
-                        var uvCoord = partObj.Uvs[i];
-                        uvs[i] = new FVector4(uvCoord[0], uvCoord[1], 0f, 1f);
-                    }
-                    int[] uvsId = null;
-                    if (partObj.Uvindices != null && partObj.Uvindices.Count > 0 && partObj.Uvindices.Count == partObj.Indices.Count)
-                    {
-                        uvsId = partObj.Uvindices.SelectMany(face => face).ToArray();
-                    }
-                    else
-                    {
-                        // 備用情況：沒有顯式的 UVindices，但頂點和 UV 一一對應
-                        if (partObj.Vertices != null && partObj.Vertices.Count == partObj.Uvs.Count)
-                        {
-                            uvsId = fixedFacesForUVs.SelectMany(face => face).ToArray(); // 使用修正後的索引
-                        }
-                        else
-                        {
-                            uvsId = new int[0]; // 跳過 UV 設置
-                        }
-                    }
-
-                    // 只有在 uvsId 有效且非空時才創建 UV 元素
-                    if (uvsId != null && uvsId.Length > 0)
-                    {
-                        // 驗證索引是否有效 (可選，但建議)
-                        bool indicesValid = true;
-                        foreach (int idx in uvsId)
-                        {
-                            if (idx < 0 || idx >= uvs.Length) // uvs.Length 等於 partObj.Uvs.Count
-                            {
-                                indicesValid = false;
-                                Console.WriteLine($"Warning: Invalid UV index {idx} found (>= {uvs.Length}), skipping UV element.");
-                                break;
-                            }
-                        }
-
-                        if (indicesValid)
-                        {
-                            VertexElementUV elementUV = mesh.CreateElementUV(TextureMapping.Diffuse, MappingMode.PolygonVertex, ReferenceMode.IndexToDirect);
-
-                            elementUV.Data.AddRange(uvs);
-                            elementUV.Indices.AddRange(uvsId);
-                        }
-                    }
-                }
-
-                node.Entity = mesh;
-            }
-            // ---- 材质 ----
-            if (partObj.Properties != null && partObj.Properties.TryGetValue("TextureName", out var texNameValue))
-            {
-                var texName = texNameValue?.Split(',')[0];
-                string objDir = Path.GetDirectoryName(_filepath); //先從根目錄尋找貼圖
-                string themeName = Path.GetFileName(objDir).Split('_')[0]; //根據目錄獲得主題名字
-                string themeDir = Path.Combine(objDir, "..", "..", "theme", themeName, "texture"); //去自己主題尋找貼圖
-                string themeCommonDir = Path.Combine(objDir, "..", "..", "theme", "common", "texture"); //最後去theme\common\texture
-                string themeDir2 = Path.Combine(objDir, "..", "..", "theme_", themeName, "texture"); //去自己主題尋找貼圖
-                string themeCommonDir2 = Path.Combine(objDir, "..", "..", "theme_", "common", "texture"); //最後去theme\common\texture
-                string ad = Path.Combine(objDir, "..", "..", "zeta_"); //最終廣告牌貼圖
-                string stuff = Path.Combine(objDir, "..", "..", "stuff");//動畫模型的貼圖
-                string foundPath = null;
-
-                foreach (var dir in new[] { objDir, themeDir2, themeCommonDir2, themeDir, themeCommonDir, ad, stuff })
-                {
-                    if (!Directory.Exists(dir)) continue;
-
-                    bool isRecursive = (dir == stuff || dir == ad); // 只有 stuff、ad 遞迴搜尋
-                    foreach (var ext in new[] { ".png", ".dds", ".tga" })
-                    {
-                        if (isRecursive)
-                        {
-                            try
-                            {
-                                // 🔁 遞迴搜尋所有子資料夾
-                                var matches = Directory.EnumerateFiles(dir, texName + ext, SearchOption.AllDirectories);
-                                string match = matches.FirstOrDefault();
-                                if (match != null)
-                                {
-                                    foundPath = match;
-                                    break;
-                                }
-                            }
-                            catch (Exception e)
-                            {
-                                Console.WriteLine($"ERROR(Texture): {e.Message}");
-                            }
-                        }
-                        else
-                        {
-                            // 🔹 僅搜尋當前資料夾
-                            string testPath = Path.Combine(dir, texName + ext);
-                            if (File.Exists(testPath))
-                            {
-                                foundPath = testPath;
-                                break;
-                            }
-                        }
-                    }
-
-                    if (foundPath != null) break;
-                }
-
-                if (foundPath != null)
-                {
-                    var matName = "";
-                    if (partObj.Properties.TryGetValue("TextureID", out string id))
-                        matName = $"{partObj.Name}_{id}_mat";
-                    else
-                        matName = $"{partObj.Name}_mat";
-
-                    var mat = new LambertMaterial(matName);
-                    var diffuse = new Texture { FileName = foundPath };
-
-                    if (partObj.Properties.TryGetValue("TextureMode", out string TextureMode))
-                    {
-                        var TextureModeID = TextureMode.Split('/');
-                        diffuse.WrapModeU = (WrapMode)int.Parse(TextureModeID[0]);
-                        diffuse.WrapModeV = (WrapMode)int.Parse(TextureModeID[1]);
-                    }
-
-                    if (EmbedMaterial)
-                        diffuse.Content = File.ReadAllBytes(foundPath); // 直接嵌入貼圖數據
-
-                    mat.SetTexture("DiffuseColor", diffuse);
-                    node.Material = mat;
-
-                }
-                else
-                {
-                    //Console.WriteLine($"[警告] 貼圖 {texName} 不存在");
-                    //Console.WriteLine();
-                    if (!FileNotFoundList.Contains(texName)) FileNotFoundList.Add($"{partObj.Name}:{texName}");
-                }
-            }
-            else
-            {
-                //如果沒有TextureName
-                if (Path.GetFileNameWithoutExtension(_filepath) == "model")
-                {
-                    var mat = new LambertMaterial($"{partObj.Name}_mat");
-                    if (partObj.Name == "face")
-                        mat.SetTexture("DiffuseColor", new Texture { FileName = $"{Path.GetDirectoryName(_filepath)}\\f00_1.png" });
-                    else
-                        mat.SetTexture("DiffuseColor", new Texture { FileName = $"{Path.GetDirectoryName(_filepath)}\\1.png" });
-                    node.Material = mat;
-                }
-            }
-
-            // =========================
-            // 递归子节点
-            // =========================
-            foreach (var child in partObj.Child)
-            {
-                if (partObj.Name == "skydome" && child.Name == "")
-                    child.Properties = partObj.Properties;
-
-                Matrix4 nextAccumulated = IsNonOrthogonal(partObj.ScaleBase)
-                    ? currentAccumulatedMatrix   // 🔥 關鍵：被烘焙節點不再貢獻 Transform
-                    : currentAccumulatedMatrix * localMatrix;
-                ExportPartObjToNode(scene, node, child, nextAccumulated, EmbedMaterial);
-            }
         }
+
         private static void testfbx()
         {
             Scene scene = new Scene();

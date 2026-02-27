@@ -95,7 +95,7 @@ PetSequence = 62 04 C9 19
 PetSmoothSequence = DC 06 FB 3C
             */
             //3dmax腳本命令
-            //newPoint = point pos:[613.6188,643.3481,266.5069]
+            //newPoint = point pos:[0,4.203895392974451e-42,4.205296691438776e-42]
             /*下雨
              * - attributes:
                 rainVolume: '1.0'
@@ -115,7 +115,7 @@ PetSmoothSequence = DC 06 FB 3C
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_R022\track.1s";
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_I11\track.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_R04\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_R04\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\sky\sv_tutorial01\skydome.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\sky\sv_tutorial01\track.1s";
@@ -127,8 +127,8 @@ PetSmoothSequence = DC 06 FB 3C
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\enchant.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\luna9\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\luna9\f03.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\model.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\f08.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\model.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\f04.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\flyingDevil\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\flyingDevil\unequipped\f01.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\pet\pig1\model.1s";
@@ -983,32 +983,46 @@ PetSmoothSequence = DC 06 FB 3C
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xB7 && flag[3] == 0x04 && flag[4] == 0xBB && flag[5] == 0x1D)
             {
                 id = f.ReadInt16();
-                var KartAni = new PartObj();
-                KartAni.Properties[$"KartSequence"] = id.ToString();
-                KartAni.Name = "KartSequence";
+                var CharAni = new PartObj();
+                CharAni.Properties[$"CharSequence"] = id.ToString();
+                CharAni.Name = "CharSequence";
                 //00 00 00 00 00 00 00 00 00 00 00 00
                 //00 00 00 00 B8 0B 00 00 B9 0B 00 00
                 var u1 = f.ReadInt32();
                 var u2 = f.ReadInt32();
                 var u3 = f.ReadInt32();
 
-                string[] KartAniTable = new string[] //24個
-                {
-                    "mod1","mod1a","mod1a1","mod1a2","mod1a3","mod1a4",
-                    "mod1","mod1a","mod1a1","mod1a2","mod1a3","mod1a4",
-                    "mod1","mod1a","mod1a1","mod1a2","mod1a3","mod1a4",
-                    "mod1","mod1a","mod1a1","mod1a2","mod1a3","mod1a4",
-                };
-                for (int i = 0; i < KartAniTable.Length; i++)
+                int CharAniCount = 24;
+                for (int i = 0; i < CharAniCount; i++)
                 {
                     // PRS
                     var prsNode = new PartObj();
-                    prsNode.Name = KartAniTable[i];
-                    KartAni.Child.Add(AA47Select(f, "Sequence", prsNode));
+                    prsNode.Name = $"Dummy_{i}";
+                    CharAni.Child.Add(AA47Select(f, "Sequence", prsNode));
                 }
                 //IntTontroller
-                KartAni.Child.Add(AA47Select(f, "Sequence", new PartObj()));
+                CharAni.Child.Add(AA47Select(f, "Sequence", new PartObj()));
 
+                //00 00 00 00 00 00 14 00 00 00
+                f.ReadBytes(0xA);
+
+                //讀取模型並添加動畫
+                var filePath = Path.Combine(Path.GetDirectoryName(((FileStream)f.BaseStream).Name), "model.1s");
+                using (BinaryReader f2 = new BinaryReader(new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read)))
+                {
+                    var CharObj = AA47Select(f2, "", new PartObj());
+
+                    // 尋找 Child[0] 中 Name 為 "body" 的節點
+                    foreach (var child in CharObj.Child)
+                    {
+                        if (child.Name == "body")
+                        {
+                            child.Child = CharAni.Child;
+                            break;
+                        }
+                    }
+                    Mainobj = CharObj;
+                }
                 Console.WriteLine($"CharAni: id: {id} Pos: {f.BaseStream.Position}");
             }
             //AA 47 CB 04 8A 1E KartSequence Animation
@@ -1064,7 +1078,7 @@ PetSmoothSequence = DC 06 FB 3C
                     KartAni.Child.Add(AA47Select(f, "Sequence", visNode));
                 }
 
-                //讀取車並添加動畫
+                //讀取模型並添加動畫
                 var filePath = Path.Combine(Path.GetDirectoryName(((FileStream)f.BaseStream).Name), "model.1s");
                 using (BinaryReader f2 = new BinaryReader(new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read)))
                 {
@@ -1184,14 +1198,14 @@ PetSmoothSequence = DC 06 FB 3C
                 //00 00 00 00 00 00 00 00 00 00 00 00 2D 30 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00
                 var u1 = f.ReadInt32();
                 var _loopCount = f.ReadInt32();
-                var u3 = f.ReadInt32();
-                var u4 = f.ReadInt32();
+                var StartAngle = f.ReadInt32();
+                var EndAngle = f.ReadInt32();
                 var u5 = f.ReadSingle();
                 var u6 = f.ReadInt32();
                 var startTime = f.ReadInt32();
                 var endTime = f.ReadInt32();
-                Console.WriteLine($"PRSTontrollerHeader: {Mainobj.Name} id: {id} Value: {u1}/{_loopCount}/{u3}/{u4}/{u5}/{u6}/{startTime}/{endTime} Pos: {f.BaseStream.Position}");
-                Mainobj.keyframeDataList.Add(new KeyframeDataItem($"PRSTontrollerHeader_{u1}", _loopCount, u3, u4, u5, u6, startTime, endTime));
+                Console.WriteLine($"PRSTontrollerHeader: {Mainobj.Name} id: {id} Value: {u1}/{_loopCount}/{StartAngle}/{EndAngle}/{u5}/{u6}/{startTime}/{endTime} Pos: {f.BaseStream.Position}");
+                Mainobj.keyframeDataList.Add(new KeyframeDataItem($"PRSTontrollerHeader_{u1}", _loopCount, StartAngle, EndAngle, u5, u6, startTime, endTime));
 
                 bool is2 = f.ReadBoolean();
                 //PRSTontrollerPosition 移動動畫
@@ -1212,7 +1226,7 @@ PetSmoothSequence = DC 06 FB 3C
                                 var x = f.ReadSingle();
                                 var y = f.ReadSingle();
                                 var z = f.ReadSingle();
-                                //Console.WriteLine($"PRSTontrollerPosition: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} Pos: {f.BaseStream.Position}");
+                                Console.WriteLine($"PRSTontrollerPosition: {Mainobj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} Pos: {f.BaseStream.Position}");
                                 Mainobj.keyframeDataList.Add(new KeyframeDataItem($"PRSTontrollerPosition_{type}", frame, x, y, z, 0, 0, 0));
                             }
                             break;
@@ -1223,7 +1237,7 @@ PetSmoothSequence = DC 06 FB 3C
                                 var x = f.ReadSingle();
                                 var y = f.ReadSingle();
                                 var z = f.ReadSingle();
-                                //Console.WriteLine($"PRSTontrollerPosition: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} Pos: {f.BaseStream.Position}");
+                                Console.WriteLine($"PRSTontrollerPosition: {Mainobj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} Pos: {f.BaseStream.Position}");
                                 Mainobj.keyframeDataList.Add(new KeyframeDataItem($"PRSTontrollerPosition_{type}", frame, x, y, z, 0, 0, 0));
                             }
                             break;
@@ -1244,7 +1258,7 @@ PetSmoothSequence = DC 06 FB 3C
                                 var u41 = f.ReadInt32();
                                 var u51 = f.ReadInt32();
                                 var u61 = f.ReadInt32();
-                                //Console.WriteLine($"PRSTontrollerPosition{type}: {obj.Name} Id: {id} x: {x} y:{y} z:{z} value:{u1}/{u2}/{u3}/{u4}/{u5}/{u6} Pos: {f.BaseStream.Position}");
+                                Console.WriteLine($"PRSTontrollerPosition{type}: {Mainobj.Name} Id: {id} x: {x} y:{y} z:{z} value:{u11}/{u21}/{u31}/{u41}/{u51}/{u61} Pos: {f.BaseStream.Position}");
                                 Mainobj.keyframeDataList.Add(new KeyframeDataItem($"PRSTontrollerPosition_{type}", frame, x, y, z, u11, u21, u31));
                             }
                             break;
@@ -1341,7 +1355,7 @@ PetSmoothSequence = DC 06 FB 3C
                                     var y = f.ReadSingle();
                                     var z = f.ReadSingle();
                                     var w = f.ReadSingle();
-                                    //Console.WriteLine($"PRSTontrollerAngleQuaternion: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} W:{w,10:F6} Pos: {f.BaseStream.Position}");
+                                    Console.WriteLine($"PRSTontrollerAngleQuaternion: {Mainobj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} W:{w,10:F6} Pos: {f.BaseStream.Position}");
                                     Mainobj.keyframeDataList.Add(new KeyframeDataItem($"PRSTontrollerAngleQuaternion_{type}", frame, x, y, z, w, 0, 0));
                                 }
                                 break;
@@ -1374,7 +1388,7 @@ PetSmoothSequence = DC 06 FB 3C
                                 var x = f.ReadSingle();
                                 var y = f.ReadSingle();
                                 var z = f.ReadSingle();
-                                //Console.WriteLine($"PRSTontrollerScale_{type}: {obj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} Pos: {f.BaseStream.Position}");
+                                Console.WriteLine($"PRSTontrollerScale_{type}: {Mainobj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} Pos: {f.BaseStream.Position}");
                                 Mainobj.keyframeDataList.Add(new KeyframeDataItem($"PRSTontrollerScale_{type}", frame, x, y, z, 0, 0, 0));
                             }
                             break;
@@ -1396,7 +1410,7 @@ PetSmoothSequence = DC 06 FB 3C
                                 var u42 = f.ReadInt32();
                                 var u52 = f.ReadInt32();
                                 var u62 = f.ReadInt32();
-                                //Console.WriteLine($"PRSTontrollerScale_{type}: {obj.Name} Id: {id} Frame: {frame,-6 } x: {x} y:{y} z:{z} value:{u1}/{u2}/{u3}/{u4}/{u5}/{u6} Pos: {f.BaseStream.Position}");
+                                Console.WriteLine($"PRSTontrollerScale_{type}: {Mainobj.Name} Id: {id} Frame: {frame,-6 } x: {x} y:{y} z:{z} value:{u12}/{u22}/{u32}/{u42}/{u52}/{u62} Pos: {f.BaseStream.Position}");
                                 Mainobj.keyframeDataList.Add(new KeyframeDataItem($"PRSTontrollerScale_{type}", frame, x, y, z, u12, u22, u32));
                             }
                             break;
@@ -1415,8 +1429,8 @@ PetSmoothSequence = DC 06 FB 3C
                 //00 00 00 00 00 00 00 00 00 00 00 00 81 22 00 00 00 00 00 00 00 00 00 00 00 00 00
                 var StartPosition = f.ReadInt32();
                 var EndPosition = f.ReadInt32();
-                var StartAngle = f.ReadInt32();
-                var EndAngle = f.ReadInt32();
+                var StartAngleFoot = f.ReadInt32();
+                var EndAngleFoot = f.ReadInt32();
                 var StartScale = f.ReadInt32();
                 var EndScale = f.ReadInt32();
                 if (valueName == "Sequence")
@@ -1427,7 +1441,7 @@ PetSmoothSequence = DC 06 FB 3C
                 {
                     f.ReadBytes(0x3); //00 00 00
                 }
-                Console.WriteLine($"PRSTontrollerFoot: {Mainobj.Name} Id: {id} Value: {StartPosition}/{EndPosition}/{StartAngle}/{EndAngle}/{StartScale}/{EndScale} Pos: {f.BaseStream.Position}");
+                Console.WriteLine($"PRSTontrollerFoot: {Mainobj.Name} Id: {id} Value: {StartPosition}/{EndPosition}/{StartAngleFoot}/{EndAngleFoot}/{StartScale}/{EndScale} Pos: {f.BaseStream.Position}");
 
             }
             //AA 47 2B 06 FF 2F FloatTontroller uv動畫
@@ -1511,13 +1525,13 @@ PetSmoothSequence = DC 06 FB 3C
                 Mainobj.Properties[$"IntTontrollerID"] = id.ToString();
                 var u1 = f.ReadInt32();
                 var _loopCount = f.ReadInt32();
-                var u3 = f.ReadInt32();
-                var u4 = f.ReadInt32();
+                var StartAngle = f.ReadInt32();
+                var EndAngle = f.ReadInt32();
                 var u5 = f.ReadSingle();
                 var u6 = f.ReadInt32();
                 var startTime = f.ReadInt32();
                 var endTime = f.ReadInt32();
-                Console.WriteLine($"IntTontrollerHeader: Id: {id} value: {u1}/{_loopCount}/{u3}/{u4}/{u5}/{u6}/{startTime}/{endTime} Pos: {f.BaseStream.Position}");
+                Console.WriteLine($"IntTontrollerHeader: Id: {id} value: {u1}/{_loopCount}/{StartAngle}/{EndAngle}/{u5}/{u6}/{startTime}/{endTime} Pos: {f.BaseStream.Position}");
 
                 var Check = f.ReadBytes(0x2); // 1
                 if (Check[0] == 0xBB && Check[1] == 0x27)
@@ -1537,11 +1551,12 @@ PetSmoothSequence = DC 06 FB 3C
                             for (int i = 0; i < count; i++)
                             {
                                 int time = f.ReadInt32();
-                                float value = f.ReadSingle();
+                                var value = f.ReadInt32();
+                                var uu1 = f.ReadInt16();
                                 if (valueName.Contains("opacity"))
                                     value *= 100;
-                                Console.WriteLine($"{Mainobj.Name}(Bezier): {valueName} Id: {id} time: {time} value: {value}");
-                                Mainobj.keyframeDataList.Add(new KeyframeDataItem(valueName, time, value, 0, 0, 0, 0, type));
+                                Console.WriteLine($"{Mainobj.Name}(Bezier): {valueName} Id: {id} time: {time} value: {value} / {uu1}");
+                                Mainobj.keyframeDataList.Add(new KeyframeDataItem(valueName, time, value, uu1, 0, 0, 0, type));
                             }
                             break;
                         case 0://Linear_Float()
@@ -1554,7 +1569,7 @@ PetSmoothSequence = DC 06 FB 3C
                                 if (valueName.Contains("opacity"))
                                     value *= 100;
                                 Console.WriteLine($"{Mainobj.Name}(Linear): {valueName} Id: {id} time: {time} value: {value} / {leftSlop} / {rightSlop}");
-                                Mainobj.keyframeDataList.Add(new KeyframeDataItem(valueName, time, value, 0, 0, 0, 0, type));
+                                Mainobj.keyframeDataList.Add(new KeyframeDataItem(valueName, time, value, leftSlop, rightSlop, 0, 0, type));
                             }
                             break;
                         default:
@@ -2427,11 +2442,11 @@ PetSmoothSequence = DC 06 FB 3C
                 List<int[]> indices = new List<int[]>();
                 List<int[]> uvindices = new List<int[]>();
                 List<float[]> normals = new List<float[]>();
-                List<VertexWeight> weights = new List<VertexWeight>();
 
                 int verticescount = f.ReadInt32();
                 if (isToonSkinned)
                 {
+                    List<VertexWeight> weights = new List<VertexWeight>();
                     // ToonSkinned format
                     for (int i = 0; i < verticescount; i++)
                     {
@@ -2446,6 +2461,16 @@ PetSmoothSequence = DC 06 FB 3C
                         w.Weight2 = f.ReadSingle();
                         weights.Add(w);
                     }
+
+                    //添加dummy骨骼表
+                    //int maxBoneIndex = weights.Max(w => Math.Max(w.BoneIndex1 != 255 ? w.BoneIndex1 : 0, w.BoneIndex2 != 255 ? w.BoneIndex2 : 0));
+                    //for (int i = 0; i < maxBoneIndex; i++)
+                    //{
+                    //    var weObj = new PartObj();
+                    //    weObj.Name = $"Dummy_{i}";
+                    //    obj.Child.Add(weObj);
+                    //}
+                    obj.Weights = weights;
                 }
                 else
                 {
@@ -2497,7 +2522,6 @@ PetSmoothSequence = DC 06 FB 3C
                 obj.Indices = indices;
                 obj.Uvindices = uvindices;
                 obj.Tangent = normals;
-                obj.Weights = weights;
             }
             else
             {

@@ -1,5 +1,6 @@
 ﻿using Aspose.ThreeD;
 using Aspose.ThreeD.Animation;
+using Aspose.ThreeD.Deformers;
 using Aspose.ThreeD.Entities;
 using Aspose.ThreeD.Shading;
 using Aspose.ThreeD.Utilities;
@@ -330,6 +331,60 @@ namespace _1S2Fbx
                 // ---- 顶点 ----
                 foreach (var v in partObj.Vertices)
                     mesh.ControlPoints.Add(new Vector4(v[0], v[1], v[2], 1));
+
+                //權重表
+                if (partObj.Weights.Count != 0)
+                {
+                    //foreach (var item in partObj.Weights)
+                    //    Console.WriteLine($"{item.BoneIndex1} {item.BoneIndex2} {item.Weight1} {item.Weight2}");
+
+                    SkinDeformer skin = new SkinDeformer();
+                    mesh.Deformers.Add(skin);
+
+                    Dictionary<int, Bone> boneDict = new Dictionary<int, Bone>();
+                    int maxBoneIndex = partObj.Weights.Max(w => Math.Max(w.BoneIndex1 != 255 ? w.BoneIndex1 : 0,w.BoneIndex2 != 255 ? w.BoneIndex2 : 0));
+                     //綁定骨骼
+                    for (int i = 0; i <= maxBoneIndex; i++)
+                    {
+                        Node dummy = new Node("Dummy_" + i);
+                        parentNode.GetChild("body").AddChildNode(dummy);
+
+                        Bone bone = new Bone();
+                        bone.Node = dummy;
+                        skin.Bones.Add(bone);
+
+                        skin.Bones.Add(bone);
+                        boneDict.Add(i, bone);
+                    }
+                    //設置控制點權重
+                    for (int vertexIndex = 0; vertexIndex < partObj.Weights.Count; vertexIndex++)
+                    {
+                        var w = partObj.Weights[vertexIndex];
+
+                        if (w.BoneIndex1 != 255 && w.Weight1 > 0)
+                            boneDict[w.BoneIndex1].SetWeight(vertexIndex, w.Weight1);
+
+                        if (w.BoneIndex2 != 255 && w.Weight2 > 0)
+                            boneDict[w.BoneIndex2].SetWeight(vertexIndex, w.Weight2);
+                    }
+
+                    Pose bindPose = new Pose("BindPose");
+                    bindPose.PoseType = PoseType.BindPose; // 必須是綁定姿勢類型
+
+                    AddNodeAndChildrenToBindPose(bindPose, parentNode);
+                    void AddNodeAndChildrenToBindPose(Pose pose, Node node2)
+                    {
+                        var t = node2.Transform;
+                        Matrix4 transM = Matrix4.Translate(t.Translation);
+                        Matrix4 rotM = Matrix4.Rotate(t.Rotation);
+                        Matrix4 scaleM = Matrix4.Scale(t.Scaling);
+                        pose.AddBonePose(node2, transM * rotM * scaleM, true); // localMatrix=true
+
+                        foreach (var child in node2.ChildNodes)
+                            AddNodeAndChildrenToBindPose(pose, child);
+                    }
+                    scene.Poses.Add(bindPose);
+                }
 
                 // ---- Faces and Collect Fixed Faces for UVs (if needed) ----
                 List<int[]> fixedFacesForUVs = new List<int[]>(); // 用於存儲修正後的面索引

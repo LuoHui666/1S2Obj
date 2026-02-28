@@ -1,5 +1,4 @@
-﻿using Aspose.ThreeD.Animation;
-using Aspose.ThreeD.Utilities;
+﻿using Aspose.ThreeD.Utilities;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -127,8 +126,9 @@ PetSmoothSequence = DC 06 FB 3C
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\enchant.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\luna9\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\luna9\f03.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\model.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\f20.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\boss\titanLoader\02\body\f09.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\model.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\f07.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\flyingDevil\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\flyingDevil\unequipped\f01.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\pet\pig1\model.1s";
@@ -979,6 +979,105 @@ PetSmoothSequence = DC 06 FB 3C
 
                 Console.WriteLine($"RePet2: id: {id} Pos: {f.BaseStream.Position}");
             }
+            //AA 47 4E 02 93 07 ReBoss
+            else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x4E && flag[3] == 0x02 && flag[4] == 0x93 && flag[5] == 0x07)
+            {
+                id = f.ReadInt16();
+                Mainobj.Properties[$"ReBossID"] = id.ToString();
+
+                var obj = StructurePRS(f);
+                Mainobj.Name = obj.Name;
+                Mainobj.Child = obj.Child;
+                Mainobj.ScaleBase = obj.ScaleBase;
+                Mainobj.Coord = obj.Coord;
+                Mainobj.Scale = obj.Scale;
+                Mainobj.Bbmin = obj.Bbmin;
+                Mainobj.Bbmax = obj.Bbmax;
+
+                Mainobj = Modelattr(f, Mainobj, false);
+                Mainobj.Name = "ReBoss";
+
+                //給所有面添加默認材質1.png
+                Action<PartObj> traverse = null;
+                traverse = p =>
+                {
+                    if (p.Vertices?.Count > 0) p.Properties["TextureName"] = "1";
+                    p.Child?.ForEach(traverse);
+                };
+                traverse(Mainobj);
+
+                var u1 = f.ReadInt32(); //0
+                //提取碰撞體
+                var CollisionBody = new PartObj();
+                CollisionBody.Name = "CollisionBody";
+                float[] CollisionBody1 = { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+                float[] CollisionBody2 = { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+                float minX = Math.Min(CollisionBody1[0], CollisionBody2[0]);
+                float maxX = Math.Max(CollisionBody1[0], CollisionBody2[0]);
+                float minY = Math.Min(CollisionBody1[1], CollisionBody2[1]);
+                float maxY = Math.Max(CollisionBody1[1], CollisionBody2[1]);
+                float minZ = Math.Min(CollisionBody1[2], CollisionBody2[2]);
+                float maxZ = Math.Max(CollisionBody1[2], CollisionBody2[2]);
+
+                CollisionBody.Vertices = new List<float[]>
+                {
+                    new float[] { minX, minY, minZ }, // 0
+                    new float[] { maxX, minY, minZ }, // 1
+                    new float[] { maxX, maxY, minZ }, // 2
+                    new float[] { minX, maxY, minZ }, // 3
+                    new float[] { minX, minY, maxZ }, // 4
+                    new float[] { maxX, minY, maxZ }, // 5
+                    new float[] { maxX, maxY, maxZ }, // 6
+                    new float[] { minX, maxY, maxZ }  // 7
+                };
+
+                CollisionBody.Indices = new List<int[]>
+                {
+                    new int[] { 1, 2, 3 }, new int[] { 1, 3, 4 },
+                    new int[] { 5, 7, 6 }, new int[] { 5, 8, 7 },
+                    new int[] { 1, 4, 8 }, new int[] { 1, 8, 5 },
+                    new int[] { 2, 6, 7 }, new int[] { 2, 7, 3 },
+                    new int[] { 1, 5, 6 }, new int[] { 1, 6, 2 },
+                    new int[] { 4, 3, 7 }, new int[] { 4, 7, 8 }
+                };
+                Mainobj.Child.Add(CollisionBody);
+
+                //提取陰影平面
+                var shadowPlane = new PartObj();
+                float xMax = f.ReadSingle(); // F7 = 1.035...
+                float yMin = f.ReadSingle(); // F8 = -1.317...
+                float xMin = f.ReadSingle(); // F9 = -1.034...
+                float yMax = f.ReadSingle(); // F10 = 1.306...
+                shadowPlane.Vertices.Add(new float[] { xMin, yMax, 0f });
+                shadowPlane.Vertices.Add(new float[] { xMin, yMin, 0f });
+                shadowPlane.Vertices.Add(new float[] { xMax, yMax, 0f });
+                shadowPlane.Vertices.Add(new float[] { xMax, yMin, 0f });
+                shadowPlane.Uvs = new List<float[]>
+                {
+                    new float[] { 1, 0 }, // 右下
+                    new float[] { 1, 1 }, // 右上
+                    new float[] { 0, 0 }, // 左下
+                    new float[] { 0, 1 }  // 左上
+                };
+
+                shadowPlane.Indices = new List<int[]>
+                {
+                    new int[] { 1, 2, 3 }, // 第一個三角形（對應 v1, v2, v3）
+                    new int[] { 4, 3, 2 }  // 第二個三角形（對應 v1, v3, v4）
+                };
+
+                shadowPlane.Uvindices = new List<int[]>
+                {
+                    new int[] { 0, 1, 2 },
+                    new int[] { 3, 2, 1 }
+                };
+
+                shadowPlane.Name = "ShadowPlane";
+                shadowPlane.Properties.Add("TextureName", "shadow");
+                Mainobj.Child.Add(shadowPlane);
+
+                Console.WriteLine($"ReBoss: id: {id} Pos: {f.BaseStream.Position}");
+            }
             //AA 47 B7 04 BB 1D CharSequence Animation
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xB7 && flag[3] == 0x04 && flag[4] == 0xBB && flag[5] == 0x1D)
             {
@@ -988,9 +1087,9 @@ PetSmoothSequence = DC 06 FB 3C
                 CharAni.Name = "CharSequence";
                 //00 00 00 00 00 00 00 00 00 00 00 00
                 //00 00 00 00 B8 0B 00 00 B9 0B 00 00
-                var x = f.ReadInt32();
-                var y = f.ReadInt32();
-                var z = f.ReadInt32();
+                var startFrame = f.ReadInt32();
+                var endFrame = f.ReadInt32();
+                var ReFrame = f.ReadInt32();
 
                 string[] CharAniTable = new string[]
                 {
@@ -1061,7 +1160,9 @@ PetSmoothSequence = DC 06 FB 3C
                 KartAni.Properties[$"KartSequence"] = id.ToString();
                 KartAni.Name = "KartSequence";
                 //00 00 00 00 00 00 00 00 00 00 00 00
-                f.ReadBytes(0xC);
+                var startFrame = f.ReadInt32();
+                var endFrame = f.ReadInt32();
+                var ReFrame = f.ReadInt32();
 
                 string[] KartAniTable = new string[]
                 {
@@ -1115,6 +1216,119 @@ PetSmoothSequence = DC 06 FB 3C
                     // 1. 建立動畫 lookup（同名可能有PRS+VIS）
                     Dictionary<string, List<PartObj>> aniLookup = new Dictionary<string, List<PartObj>>();
                     foreach (var aniNode in KartAni.Child)
+                    {
+                        if (!aniLookup.TryGetValue(aniNode.Name, out var list))
+                        {
+                            list = new List<PartObj>();
+                            aniLookup.Add(aniNode.Name, list);
+                        }
+                        list.Add(aniNode);
+                    }
+
+                    // 2. 遍歷 KartObj，把動畫複製過去
+                    Stack<PartObj> stack = new Stack<PartObj>();
+                    stack.Push(KartObj);
+
+                    while (stack.Count > 0)
+                    {
+                        var node = stack.Pop();
+
+                        if (aniLookup.TryGetValue(node.Name, out var aniList))
+                        {
+                            node.keyframeDataList = new List<KeyframeDataItem>();
+                            foreach (var ani in aniList)
+                            {
+                                if (ani.keyframeDataList != null)
+                                {
+                                    foreach (var k in ani.keyframeDataList)
+                                    {
+                                        node.keyframeDataList.Add(k);
+                                    }
+                                }
+                            }
+                        }
+
+                        // push 子節點
+                        foreach (var child in node.Child)
+                            stack.Push(child);
+                    }
+                    Mainobj = KartObj;
+                }
+
+                Console.WriteLine($"KartSequence: id: {id} Pos: {f.BaseStream.Position}");
+            }
+            //AA 47 D0 04 B9 1E BossSequence Animation
+            else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xD0 && flag[3] == 0x04 && flag[4] == 0xB9 && flag[5] == 0x1E)
+            {
+                id = f.ReadInt16();
+                var BossAni = new PartObj();
+                BossAni.Properties[$"BossSequence"] = id.ToString();
+                BossAni.Name = "BossSequence";
+                //00 00 00 00 00 00 00 00 00 00 00 00
+                var startFrame = f.ReadInt32();
+                var endFrame = f.ReadInt32();
+                var ReFrame = f.ReadInt32();
+
+                string[] BossAniTable = new string[]
+                {
+                    "m1",
+                    "m1a","m1a1","m1a1a","m1a1b","m1a2","m1a2a","m1a2b","m1a3","m1a3a","m1a3b","m1a4","m1a4a","m1a4b",
+                    "m1b","m1b1","m1b1a","m1b1b","m1b2","m1b2a","m1b2b","m1b3","m1b3a","m1b3b","m1b4","m1b4a","m1b4b",
+                    "m1c","m1c1","m1c1a","m1c1b","m1c2","m1c2a","m1c2b","m1c3","m1c3a","m1c3b","m1c4","m1c4a","m1c4b",
+                    "m1d","m1d1","m1d1a","m1d1b","m1d2","m1d2a","m1d2b","m1d3","m1d3a","m1d3b","m1d4","m1d4a","m1d4b",
+
+                    "m2",
+                    "m2a","m2a1","m2a1a","m2a1b","m2a2","m2a2a","m2a2b","m2a3","m2a3a","m2a3b","m2a4","m2a4a","m2a4b",
+                    "m2b","m2b1","m2b1a","m2b1b","m2b2","m2b2a","m2b2b","m2b3","m2b3a","m2b3b","m2b4","m2b4a","m2b4b",
+                    "m2c","m2c1","m2c1a","m2c1b","m2c2","m2c2a","m2c2b","m2c3","m2c3a","m2c3b","m2c4","m2c4a","m2c4b",
+                    "m2d","m2d1","m2d1a","m2d1b","m2d2","m2d2a","m2d2b","m2d3","m2d3a","m2d3b","m2d4","m2d4a","m2d4b",
+
+                    "m3",
+                    "m3a","m3a1","m3a1a","m3a1b","m3a2","m3a2a","m3a2b","m3a3","m3a3a","m3a3b","m3a4","m3a4a","m3a4b",
+                    "m3b","m3b1","m3b1a","m3b1b","m3b2","m3b2a","m3b2b","m3b3","m3b3a","m3b3b","m3b4","m3b4a","m3b4b",
+                    "m3c","m3c1","m3c1a","m3c1b","m3c2","m3c2a","m3c2b","m3c3","m3c3a","m3c3b","m3c4","m3c4a","m3c4b",
+                    "m3d","m3d1","m3d1a","m3d1b","m3d2","m3d2a","m3d2b","m3d3","m3d3a","m3d3b","m3d4","m3d4a","m3d4b",
+
+                    "m4",
+                    "m4a","m4a1","m4a1a","m4a1b","m4a2","m4a2a","m4a2b","m4a3","m4a3a","m4a3b","m4a4","m4a4a","m4a4b",
+                    "m4b","m4b1","m4b1a","m4b1b","m4b2","m4b2a","m4b2b","m4b3","m4b3a","m4b3b","m4b4","m4b4a","m4b4b",
+                    "m4c","m4c1","m4c1a","m4c1b","m4c2","m4c2a","m4c2b","m4c3","m4c3a","m4c3b","m4c4","m4c4a","m4c4b",
+                    "m4d","m4d1","m4d1a","m4d1b","m4d2","m4d2a","m4d2b","m4d3","m4d3a","m4d3b","m4d4","m4d4a","m4d4b",
+
+                    "m5",
+                    "m5a","m5a1","m5a2","m5a3","m5a4",
+                    "m5b","m5b1","m5b2","m5b3","m5b4",
+                    "m5c","m5c1","m5c2","m5c3","m5c4",
+                    "m5d","m5d1","m5d2","m5d3","m5d4",
+
+                    "m6",
+                    "m6a",
+                    "m6b",
+                    "m6c",
+                    "m6d","wtf1"
+                };
+                for (int i = 0; i < BossAniTable.Length; i++)
+                {
+                    // PRS
+                    var prsNode = new PartObj();
+                    prsNode.Name = BossAniTable[i];
+                    BossAni.Child.Add(AA47Select(f, "Sequence", prsNode));
+
+                    // VIS
+                    var visNode = new PartObj();
+                    visNode.Name = BossAniTable[i];
+                    BossAni.Child.Add(AA47Select(f, "Sequence", visNode));
+                }
+
+                //讀取模型並添加動畫
+                var filePath = Path.Combine(Path.GetDirectoryName(((FileStream)f.BaseStream).Name), "model.1s");
+                using (BinaryReader f2 = new BinaryReader(new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read)))
+                {
+                    var KartObj = AA47Select(f2, "", new PartObj());
+
+                    // 1. 建立動畫 lookup（同名可能有PRS+VIS）
+                    Dictionary<string, List<PartObj>> aniLookup = new Dictionary<string, List<PartObj>>();
+                    foreach (var aniNode in BossAni.Child)
                     {
                         if (!aniLookup.TryGetValue(aniNode.Name, out var list))
                         {

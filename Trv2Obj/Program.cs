@@ -127,12 +127,12 @@ PetSmoothSequence = DC 06 FB 3C
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\enchant.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\luna9\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\luna9\f03.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\model.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\f04.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\model.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\f20.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\flyingDevil\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\flyingDevil\unequipped\f01.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\pet\pig1\model.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\booster\8main\booster.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\에띠의칩셋_강화3~4단계.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\item\angel\fired01.1s";
                 SavePath = @"C:\Users\Administrator\Desktop\1\";
             }
@@ -144,7 +144,7 @@ PetSmoothSequence = DC 06 FB 3C
             }
 
             var partObj = Read1S(filepath);
-            _1S2Fbx.FbxExporter.ExportToFbx(partObj,Path.Combine(SavePath, $"{Path.GetFileName(Path.GetDirectoryName(filepath))}.fbx"), filepath);
+            _1S2Fbx.FbxExporter.ExportToFbx(partObj,Path.Combine(SavePath, $"{Path.GetFileName(Path.GetDirectoryName(filepath))}_{Path.GetFileNameWithoutExtension(filepath)}.fbx"), filepath);
             //輸出3dmax腳本
             if (_sb.Length != 0) _sb.Insert(0, $"animationRange = interval 0f {(int)Math.Round((float)partObj.GetMaxTimeRecursive() / 1000 * 30, MidpointRounding.AwayFromZero)}f\r\n");
             Console.WriteLine("\r\n" + _sb.ToString());
@@ -988,20 +988,47 @@ PetSmoothSequence = DC 06 FB 3C
                 CharAni.Name = "CharSequence";
                 //00 00 00 00 00 00 00 00 00 00 00 00
                 //00 00 00 00 B8 0B 00 00 B9 0B 00 00
-                var u1 = f.ReadInt32();
-                var u2 = f.ReadInt32();
-                var u3 = f.ReadInt32();
+                var x = f.ReadInt32();
+                var y = f.ReadInt32();
+                var z = f.ReadInt32();
 
-                int CharAniCount = 24;
-                for (int i = 0; i < CharAniCount; i++)
+                string[] CharAniTable = new string[]
+                {
+                    "0_0",
+                    "1_屁股",
+                    "2_腰部",
+                    "3_肚子",
+                    "4_4",
+                    "5_頭",
+                    "6_右肩",
+                    "7_右大手臂",
+                    "8_右小手臂",
+                    "9_右手指",
+                    "10_10",
+                    "11_左肩",
+                    "12_左大手臂",
+                    "13_左小手臂",
+                    "14_左手指",
+                    "15_15",
+                    "16_右大腿",
+                    "17_右小腿",
+                    "18_右腳",
+                    "19_右腳趾",
+                    "20_左大腿",
+                    "21_左小腿",
+                    "22_左腳",
+                    "23_左腳趾"
+                };
+                for (int i = 0; i < CharAniTable.Length; i++)
                 {
                     // PRS
                     var prsNode = new PartObj();
-                    prsNode.Name = $"Dummy_{i}";
+                    prsNode.Name = $"{CharAniTable[i]}";
                     CharAni.Child.Add(AA47Select(f, "Sequence", prsNode));
                 }
+
                 //IntTontroller
-                CharAni.Child.Add(AA47Select(f, "Sequence", new PartObj()));
+                CharAni.keyframeDataList = AA47Select(f, "Sequence", new PartObj()).keyframeDataList;
 
                 //00 00 00 00 00 00 14 00 00 00
                 f.ReadBytes(0xA);
@@ -1012,12 +1039,13 @@ PetSmoothSequence = DC 06 FB 3C
                 {
                     var CharObj = AA47Select(f2, "", new PartObj());
 
-                    // 尋找 Child[0] 中 Name 為 "body" 的節點
+                    // 轉移動畫對象到body上
                     foreach (var child in CharObj.Child)
                     {
                         if (child.Name == "body")
                         {
                             child.Child = CharAni.Child;
+                            child.keyframeDataList = CharAni.keyframeDataList;
                             break;
                         }
                     }

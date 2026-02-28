@@ -23,6 +23,24 @@ namespace _1S2Fbx
             SavePath = Path.GetDirectoryName(outputFile);
             Scene scene = new Scene();
             ExportPartObjToNode(scene, scene.RootNode, rootPartObj, Matrix4.Identity, false);
+
+            // 必須是綁定姿勢類型
+            Pose bindPose = new Pose("BindPose");
+            bindPose.PoseType = PoseType.BindPose;
+            AddNodeAndChildrenToBindPose(bindPose, scene.RootNode);
+            void AddNodeAndChildrenToBindPose(Pose pose, Node node2)
+            {
+                var t = node2.Transform;
+                Matrix4 transM = Matrix4.Translate(t.Translation);
+                Matrix4 rotM = Matrix4.Rotate(t.Rotation);
+                Matrix4 scaleM = Matrix4.Scale(t.Scaling);
+                pose.AddBonePose(node2, scaleM * rotM * transM, true); // localMatrix=true
+
+                foreach (var child in node2.ChildNodes)
+                    AddNodeAndChildrenToBindPose(pose, child);
+            }
+
+            scene.Poses.Add(bindPose);
             scene.Save(outputFile, FileFormat.FBX7700Binary);
             //scene.Save(outputFile, FileFormat.FBX7700ASCII);
 
@@ -175,19 +193,28 @@ namespace _1S2Fbx
                     mesh.Deformers.Add(skin);
 
                     Dictionary<int, Bone> boneDict = new Dictionary<int, Bone>();
+                    int maxBoneIndex = partObj.Weights.Max(w => Math.Max(w.BoneIndex1 != 255 ? w.BoneIndex1 : 0,w.BoneIndex2 != 255 ? w.BoneIndex2 : 0));
                     //綁定骨骼
-                    for (int i = 0; i < partObj.Child.Count; i++)
+                    for (int i = 0; i <= maxBoneIndex; i++)
                     {
-                        var name = partObj.Child[i].Name;
-                        Node dummy = new Node(name);
-                        parentNode.GetChild("body").AddChildNode(dummy);
+                        var name = "";
+                        if (partObj.Child.Count == 0)
+                            name = $"Dummy_{i}";
+                        else
+                            name = partObj.Child[i].Name;
+                        Node bodyNode = new Node(name);
+                        bodyNode.Transform.Translation = node.Transform.Translation;
+                        bodyNode.Transform.Rotation = node.Transform.Rotation;
+                        bodyNode.Transform.Scaling = node.Transform.Scaling;
+                        parentNode.GetChild("body").AddChildNode(bodyNode);
 
                         Bone bone = new Bone();
-                        bone.Node = dummy;
+                        bone.Node = bodyNode;
                         skin.Bones.Add(bone);
                         boneDict.Add(i, bone);
 
-                        AddAnimation(partObj.Child[i], dummy, scene);
+                        if (partObj.Child.Count != 0)
+                            AddAnimation(partObj.Child[i], bodyNode, scene);
                     }
                     partObj.Child = new List<_1S2Obj.PartObj>();
                     //設置控制點權重
@@ -201,23 +228,6 @@ namespace _1S2Fbx
                         if (w.BoneIndex2 != 255 && w.Weight2 > 0)
                             boneDict[w.BoneIndex2].SetWeight(vertexIndex, w.Weight2);
                     }
-
-                    Pose bindPose = new Pose("BindPose");
-                    bindPose.PoseType = PoseType.BindPose; // 必須是綁定姿勢類型
-
-                    AddNodeAndChildrenToBindPose(bindPose, parentNode);
-                    void AddNodeAndChildrenToBindPose(Pose pose, Node node2)
-                    {
-                        var t = node2.Transform;
-                        Matrix4 transM = Matrix4.Translate(t.Translation);
-                        Matrix4 rotM = Matrix4.Rotate(t.Rotation);
-                        Matrix4 scaleM = Matrix4.Scale(t.Scaling);
-                        pose.AddBonePose(node2, transM * rotM * scaleM, true); // localMatrix=true
-
-                        foreach (var child in node2.ChildNodes)
-                            AddNodeAndChildrenToBindPose(pose, child);
-                    }
-                    scene.Poses.Add(bindPose);
                 }
 
                 // ---- Faces and Collect Fixed Faces for UVs (if needed) ----

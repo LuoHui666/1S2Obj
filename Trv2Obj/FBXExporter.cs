@@ -187,48 +187,48 @@ namespace _1S2Fbx
                     mesh.ControlPoints.Add(new Vector4(v[0], v[1], v[2], 1));
 
                 //權重表
-                if (partObj.Weights != null)
-                {
-                    SkinDeformer skin = new SkinDeformer();
-                    mesh.Deformers.Add(skin);
+                //if (partObj.Weights != null)
+                //{
+                //    SkinDeformer skin = new SkinDeformer();
+                //    mesh.Deformers.Add(skin);
 
-                    Dictionary<int, Bone> boneDict = new Dictionary<int, Bone>();
-                    int maxBoneIndex = partObj.Weights.Max(w => Math.Max(w.BoneIndex1 != 255 ? w.BoneIndex1 : 0,w.BoneIndex2 != 255 ? w.BoneIndex2 : 0));
-                    //綁定骨骼
-                    for (int i = 0; i <= maxBoneIndex; i++)
-                    {
-                        var name = "";
-                        if (partObj.Child.Count == 0)
-                            name = $"Dummy_{i}";
-                        else
-                            name = partObj.Child[i].Name;
-                        Node bodyNode = new Node(name);
-                        bodyNode.Transform.Translation = node.Transform.Translation;
-                        bodyNode.Transform.Rotation = node.Transform.Rotation;
-                        bodyNode.Transform.Scaling = node.Transform.Scaling;
-                        parentNode.GetChild("body").AddChildNode(bodyNode);
+                //    Dictionary<int, Bone> boneDict = new Dictionary<int, Bone>();
+                //    int maxBoneIndex = partObj.Weights.Max(w => Math.Max(w.BoneIndex1 != 255 ? w.BoneIndex1 : 0,w.BoneIndex2 != 255 ? w.BoneIndex2 : 0));
+                //    //綁定骨骼
+                //    for (int i = 0; i <= maxBoneIndex; i++)
+                //    {
+                //        var name = "";
+                //        if (partObj.Child.Count == 0)
+                //            name = $"Dummy_{i}";
+                //        else
+                //            name = partObj.Child[i].Name;
+                //        Node bodyNode = new Node(name);
+                //        bodyNode.Transform.Translation = node.Transform.Translation;
+                //        bodyNode.Transform.Rotation = node.Transform.Rotation;
+                //        bodyNode.Transform.Scaling = node.Transform.Scaling;
+                //        parentNode.GetChild("body").AddChildNode(bodyNode);
 
-                        Bone bone = new Bone();
-                        bone.Node = bodyNode;
-                        skin.Bones.Add(bone);
-                        boneDict.Add(i, bone);
+                //        Bone bone = new Bone();
+                //        bone.Node = bodyNode;
+                //        skin.Bones.Add(bone);
+                //        boneDict.Add(i, bone);
 
-                        if (partObj.Child.Count != 0)
-                            AddAnimation(partObj.Child[i], bodyNode, scene);
-                    }
-                    partObj.Child = new List<_1S2Obj.PartObj>();
-                    //設置控制點權重
-                    for (int vertexIndex = 0; vertexIndex < partObj.Weights.Count; vertexIndex++)
-                    {
-                        var w = partObj.Weights[vertexIndex];
+                //        if (partObj.Child.Count != 0)
+                //            AddAnimation(partObj.Child[i], bodyNode, scene);
+                //    }
+                //    partObj.Child = new List<_1S2Obj.PartObj>();
+                //    //設置控制點權重
+                //    for (int vertexIndex = 0; vertexIndex < partObj.Weights.Count; vertexIndex++)
+                //    {
+                //        var w = partObj.Weights[vertexIndex];
 
-                        if (w.BoneIndex1 != 255 && w.Weight1 > 0)
-                            boneDict[w.BoneIndex1].SetWeight(vertexIndex, w.Weight1);
+                //        if (w.BoneIndex1 != 255 && w.Weight1 > 0)
+                //            boneDict[w.BoneIndex1].SetWeight(vertexIndex, w.Weight1);
 
-                        if (w.BoneIndex2 != 255 && w.Weight2 > 0)
-                            boneDict[w.BoneIndex2].SetWeight(vertexIndex, w.Weight2);
-                    }
-                }
+                //        if (w.BoneIndex2 != 255 && w.Weight2 > 0)
+                //            boneDict[w.BoneIndex2].SetWeight(vertexIndex, w.Weight2);
+                //    }
+                //}
 
                 // ---- Faces and Collect Fixed Faces for UVs (if needed) ----
                 List<int[]> fixedFacesForUVs = new List<int[]>(); // 用於存儲修正後的面索引

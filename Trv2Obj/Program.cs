@@ -94,7 +94,7 @@ PetSequence = 62 04 C9 19
 PetSmoothSequence = DC 06 FB 3C
             */
             //3dmax腳本命令
-            //newPoint = point pos:[0,4.203895392974451e-42,4.205296691438776e-42]
+            //newPoint = point pos:[-0.7400464,-0.06691573,-1.399701E-07]
             /*下雨
              * - attributes:
                 rainVolume: '1.0'
@@ -126,8 +126,8 @@ PetSmoothSequence = DC 06 FB 3C
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\enchant.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\luna9\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\luna9\f03.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\boss\titanLoader\02\body\f09.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\model.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\boss\titanLoader\02\body\f09.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\f07.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\flyingDevil\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\flyingDevil\unequipped\f01.1s";
@@ -806,13 +806,105 @@ PetSmoothSequence = DC 06 FB 3C
                 Mainobj = ReadMesh(f, true);
                 Mainobj.Properties[$"ReToonSkinned"] = "";
 
-                // unknow
+                // dummy 矩陣
                 int count = f.ReadInt32();
+                PartObj Bone = new PartObj { Name = "Bone" };
+                Dictionary<int, Matrix4> localMatrixMap = new Dictionary<int, Matrix4>();
+                Dictionary<int, Matrix4> worldMatrixMap = new Dictionary<int, Matrix4>();
                 for (int j = 0; j < count; j++)
                 {
-                    f.ReadBytes(0x64);
+                    var obj = new PartObj();
+                    obj.Name = $"{Bone.Name}_{j}";
+
+                    // BindPose World（静态绑定姿态）用于蒙皮
+                    Vector3 basisX = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
+                    float posX = f.ReadSingle();
+                    Vector3 basisY = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
+                    float posY = f.ReadSingle();
+                    Vector3 basisZ = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
+                    float posZ = f.ReadSingle();
+                    //obj.ScaleBase = new Vector3[] { basisX, basisY, basisZ };
+                    Matrix4 BindPoseMatrix = new Matrix4(
+                        basisX.X, basisX.Y, basisX.Z, 0,
+                        basisY.X, basisY.Y, basisY.Z, 0,
+                        basisZ.X, basisZ.Y, basisZ.Z, 0,
+                        posX, posY, posZ, 1
+                    );
+                    worldMatrixMap[j] = BindPoseMatrix;
+
+                    // 局部矩陣
+                    basisX = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
+                    float posX2 = f.ReadSingle();
+                    basisY = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
+                    float posY2 = f.ReadSingle();
+                    basisZ = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
+                    float posZ2 = f.ReadSingle();
+                    obj.ScaleBase = new Vector3[] { basisX, basisY, basisZ };
+                    Matrix4 localMatrix = new Matrix4(
+                        basisX.X, basisX.Y, basisX.Z, 0,
+                        basisY.X, basisY.Y, basisY.Z, 0,
+                        basisZ.X, basisZ.Y, basisZ.Z, 0,
+                        posX2, posY2, posZ2, 1
+                    );
+                    localMatrixMap[j] = localMatrix;
+
+                    // --- 分解矩阵得到最终局部和世界坐标 ---
+                    BindPoseMatrix.Decompose(out var pBind, out var sBind, out var rBind);
+                    localMatrix.Decompose(out var pLocal, out var sLocal, out var rLocal);
+
+                    //Console.WriteLine(obj.Name);
+                    //Console.WriteLine($"Local Pos: {posX},{posY},{posZ}");
+                    //Console.WriteLine($"Bind Pos: {posX2},{posY2},{posZ2}");
+                    //Console.WriteLine($"Local sca: {sLocal.X},{sLocal.Y},{sLocal.Z}");
+                    //Console.WriteLine($"Bind sca: {sBind.X},{sBind.Y},{sBind.Z}");
+                    //Console.WriteLine($"Local rot: {rLocal.X},{rLocal.Y},{rLocal.Z}");
+                    //Console.WriteLine($"Bind rot: {rBind.X},{rBind.Y},{rBind.Z}");
+                    //obj.Coord = new float[3] { posX, posY, posZ };
+                    //obj.Scale = new float[3] { (float)sLocal.X, (float)sLocal.Y, (float)sLocal.Z };
+                    obj.Coord = new float[3] { (float)pLocal.X, (float)pLocal.Y, (float)pLocal.Z };
+                    obj.Scale = new float[3] { (float)sLocal.X, (float)sLocal.Y, (float)sLocal.Z };
+
+                    // 读取附加字节块
+                    var FatherIndex = f.ReadInt16();//隸屬於誰
+                    var unknow = f.ReadBoolean();
+                    var Add2Child = f.ReadBoolean(); //true 添加為子集  false 添加為父級
+                    //Console.WriteLine($"value {FatherIndex} / {unknow} / {Add2Child}");
+                    obj.Bones = new BoneInfo
+                    {
+                        FatherIndex = FatherIndex,
+                        unknow = unknow,
+                        Add2Child = Add2Child
+                    };
+                    Bone.Child.Add(obj);
                 }
-                f.ReadBytes(1);
+
+                // ====== 开始重建层级 ======
+                PartObj Root = new PartObj { Name = "Root" };
+
+                // 原始平铺列表
+                List<PartObj> flatList = Bone.Child;
+
+                // 清空原Child，准备重建
+                Bone.Child = new List<PartObj>();
+
+                for (int i = 0; i < flatList.Count; i++)
+                {
+                    var current = flatList[i];
+                    short fatherIndex = current.Bones.FatherIndex;
+
+                    // 255 表示根级
+                    if (fatherIndex == 255)
+                    {
+                        Root.Child.Add(current);
+                        continue;
+                    }
+                    var parent = flatList[fatherIndex];
+                    parent.Child.Add(current);
+                }
+                Bone.Child = Root.Child;
+                var u1 = f.ReadBoolean();
+                Console.WriteLine($"BoneTree: {u1}");
+                Mainobj.Child = Bone.Child;
             }
             //AA 47 42 04 9F 18 ReBillboard
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x42 && flag[3] == 0x04 && flag[4] == 0x9F && flag[5] == 0x18)
@@ -2703,15 +2795,6 @@ PetSmoothSequence = DC 06 FB 3C
                         w.Weight2 = f.ReadSingle();
                         weights.Add(w);
                     }
-
-                    //添加dummy骨骼表
-                    //int maxBoneIndex = weights.Max(w => Math.Max(w.BoneIndex1 != 255 ? w.BoneIndex1 : 0, w.BoneIndex2 != 255 ? w.BoneIndex2 : 0));
-                    //for (int i = 0; i < maxBoneIndex; i++)
-                    //{
-                    //    var weObj = new PartObj();
-                    //    weObj.Name = $"Dummy_{i}";
-                    //    obj.Child.Add(weObj);
-                    //}
                     obj.Weights = weights;
                 }
                 else
@@ -3427,12 +3510,19 @@ PetSmoothSequence = DC 06 FB 3C
 
         public List<KeyframeDataItem> keyframeDataList = new List<KeyframeDataItem>();
         public List<VertexWeight> Weights { get; set; }
+        public BoneInfo Bones { get; set; }
         public class VertexWeight
         {
             public short BoneIndex1;
             public short BoneIndex2;
             public float Weight1;
             public float Weight2;
+        }
+        public class BoneInfo
+        {
+            public short FatherIndex;
+            public bool unknow;
+            public bool Add2Child;
         }
         public PartObj()
         {

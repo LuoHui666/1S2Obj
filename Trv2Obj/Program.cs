@@ -125,10 +125,10 @@ PetSmoothSequence = DC 06 FB 3C
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_L01_02\skydome.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\enchant.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\luna9\model.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cottonX\f03.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cottonX\f04.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\boss\titanLoader\02\body\f09.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\brawl\model.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\f02.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\model.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\f06.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\flyingDevil\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\flyingDevil\unequipped\f01.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\pet\pig1\model.1s";
@@ -186,24 +186,42 @@ PetSmoothSequence = DC 06 FB 3C
             using (BinaryReader f = new BinaryReader(fs))
             {
                 List<PartObj> objs = new List<PartObj>();
-                var TrackContainer = AA47Select(f, "", new PartObj());
-                //track.xml 存在TrackContainer處理
-                /*
-                 * <track filename='track'>
-		                <warp
-			                inType='fairy'
-			                outType='fairy' outTime='1500' outFovAdjust='true' outFovBase='1500.0'/>
-		                <rainEffect
-			                enable='true'
-			                onStart='false'/>
-	                </track>
-                 * */
+                var Container = AA47Select(f, "", new PartObj());
 
-                var TrackXml = $"{Path.GetDirectoryName(filepath)}\\track.xml";
-                if (File.Exists(TrackXml))
-                    TrackContainer.Properties.Add("maxscript", File.ReadAllText(TrackXml, Encoding.Unicode));
-                objs.Add(TrackContainer);
+                switch (Path.GetFileNameWithoutExtension(filepath))
+                {
+                    case "track":
+                        //track.xml 存在TrackContainer處理
+                        /*
+                         * <track filename='track'>
+                                <warp
+                                    inType='fairy'
+                                    outType='fairy' outTime='1500' outFovAdjust='true' outFovBase='1500.0'/>
+                                <rainEffect
+                                    enable='true'
+                                    onStart='false'/>
+                            </track>
+                         * */
 
+                        var TrackXml = $"{Path.GetDirectoryName(filepath)}\\track.xml";
+                        if (File.Exists(TrackXml))
+                            Container.Properties.Add("maxscript", File.ReadAllText(TrackXml, Encoding.Unicode));
+                        break;
+                    case "model":
+                        //嵌入所有動畫
+                        var mergeAni = new PartObj { Name = "mergeAni" };
+                        string[] AniPath = Directory.GetFiles(Path.GetDirectoryName(filepath), "f*.1s");
+                        foreach (var FilePath in AniPath)
+                            using (BinaryReader ff = new BinaryReader(new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.Read)))
+                                mergeAni.Child.Add(AA47Select(ff, Path.GetFileNameWithoutExtension(FilePath), new PartObj()));
+                        Console.WriteLine();
+
+                        break;
+                    default:
+                        break;
+                }
+                
+                objs.Add(Container);
                 if (f.BaseStream.Position < f.BaseStream.Length)
                 {
                     var 功能區數量 = f.ReadInt32();
@@ -1170,7 +1188,7 @@ PetSmoothSequence = DC 06 FB 3C
                 id = f.ReadInt16();
                 var CharAni = new PartObj();
                 CharAni.Properties[$"CharSequence"] = id.ToString();
-                CharAni.Name = "CharSequence";
+                CharAni.Name = valueName;
                 //00 00 00 00 00 00 00 00 00 00 00 00
                 //00 00 00 00 B8 0B 00 00 B9 0B 00 00
                 var startFrame = f.ReadInt32();
@@ -1219,53 +1237,57 @@ PetSmoothSequence = DC 06 FB 3C
                 //00 00 00 00 00 00 14 00 00 00
                 f.ReadBytes(0xA);
 
+                Mainobj = CharAni;
+
                 //讀取模型並添加動畫
-                var filePath = Path.Combine(Path.GetDirectoryName(((FileStream)f.BaseStream).Name), "model.1s");
-                using (BinaryReader f2 = new BinaryReader(new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read)))
-                {
-                    var KartObj = AA47Select(f2, "", new PartObj());
+                //var filePath = Path.Combine(Path.GetDirectoryName(((FileStream)f.BaseStream).Name), "model.1s");
+                //using (BinaryReader f2 = new BinaryReader(new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read)))
+                //{
+                //    var KartObj = AA47Select(f2, "", new PartObj());
 
-                    // 1. 建立動畫 lookup（同名可能有PRS+VIS）
-                    Dictionary<string, List<PartObj>> aniLookup = new Dictionary<string, List<PartObj>>();
-                    foreach (var aniNode in CharAni.Child)
-                    {
-                        if (!aniLookup.TryGetValue(aniNode.Name, out var list))
-                        {
-                            list = new List<PartObj>();
-                            aniLookup.Add(aniNode.Name, list);
-                        }
-                        list.Add(aniNode);
-                    }
+                //    // 1. 建立動畫 lookup（同名可能有PRS+VIS）
+                //    Dictionary<string, List<PartObj>> aniLookup = new Dictionary<string, List<PartObj>>();
+                //    foreach (var aniNode in CharAni.Child)
+                //    {
+                //        if (!aniLookup.TryGetValue(aniNode.Name, out var list))
+                //        {
+                //            list = new List<PartObj>();
+                //            aniLookup.Add(aniNode.Name, list);
+                //        }
+                //        list.Add(aniNode);
+                //    }
 
-                    // 2. 遍歷 KartObj，把動畫複製過去
-                    Stack<PartObj> stack = new Stack<PartObj>();
-                    stack.Push(KartObj);
+                //    // 2. 遍歷 KartObj，把動畫複製過去
+                //    Stack<PartObj> stack = new Stack<PartObj>();
+                //    stack.Push(KartObj);
 
-                    while (stack.Count > 0)
-                    {
-                        var node = stack.Pop();
+                //    while (stack.Count > 0)
+                //    {
+                //        var node = stack.Pop();
 
-                        if (aniLookup.TryGetValue(node.Name, out var aniList))
-                        {
-                            node.keyframeDataList = new List<KeyframeDataItem>();
-                            foreach (var ani in aniList)
-                            {
-                                if (ani.keyframeDataList != null)
-                                {
-                                    foreach (var k in ani.keyframeDataList)
-                                    {
-                                        node.keyframeDataList.Add(k);
-                                    }
-                                }
-                            }
-                        }
+                //        if (aniLookup.TryGetValue(node.Name, out var aniList))
+                //        {
+                //            node.keyframeDataList = new List<KeyframeDataItem>();
+                //            foreach (var ani in aniList)
+                //            {
+                //                if (ani.keyframeDataList != null)
+                //                {
+                //                    foreach (var k in ani.keyframeDataList)
+                //                    {
+                //                        node.keyframeDataList.Add(k);
+                //                    }
+                //                }
+                //            }
+                //        }
 
-                        // push 子節點
-                        foreach (var child in node.Child)
-                            stack.Push(child);
-                    }
-                    Mainobj = KartObj;
-                }
+                //        // push 子節點
+                //        foreach (var child in node.Child)
+                //            stack.Push(child);
+                //    }
+                //    Mainobj = KartObj;
+                //}
+
+
                 Console.WriteLine($"CharAni: id: {id} Pos: {f.BaseStream.Position}");
             }
             //AA 47 CB 04 8A 1E KartSequence Animation
@@ -1880,6 +1902,7 @@ PetSmoothSequence = DC 06 FB 3C
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x60 && flag[3] == 0x05 && flag[4] == 0xAB && flag[5] == 0x24)
             {
                 id = f.ReadInt16();
+                Mainobj.Name = "IntTontroller";
                 Mainobj.Properties[$"IntTontrollerID"] = id.ToString();
                 var u1 = f.ReadInt32();
                 var _loopCount = f.ReadInt32();
@@ -1902,7 +1925,7 @@ PetSmoothSequence = DC 06 FB 3C
                 {
                     id = f.ReadInt16();
                     var type = f.ReadInt32();
-                    var count = f.ReadInt16();
+                    var count = f.ReadInt32();
                     switch (type)
                     {
                         case 3://Bezier_Float()
@@ -1910,11 +1933,10 @@ PetSmoothSequence = DC 06 FB 3C
                             {
                                 int time = f.ReadInt32();
                                 var value = f.ReadInt32();
-                                var uu1 = f.ReadInt16();
                                 if (valueName.Contains("opacity"))
                                     value *= 100;
-                                Console.WriteLine($"{Mainobj.Name}(Bezier): {valueName} Id: {id} time: {time} value: {value} / {uu1}");
-                                Mainobj.keyframeDataList.Add(new KeyframeDataItem(valueName, time, value, uu1, 0, 0, 0, type));
+                                Console.WriteLine($"{Mainobj.Name}(Bezier): {valueName} Id: {id} time: {time} value: {value}");
+                                Mainobj.keyframeDataList.Add(new KeyframeDataItem(valueName, time, value, 0, 0, 0, 0, type));
                             }
                             break;
                         case 0://Linear_Float()
@@ -1934,6 +1956,12 @@ PetSmoothSequence = DC 06 FB 3C
                             Console.WriteLine($"!!! FloatTontroller case {type}");
                             Console.ReadLine();
                             break;
+                    }
+                    count = f.ReadInt32();
+                    for (int i = 0; i < count; i++)
+                    {
+                        var u11 = f.ReadInt32();
+                        Console.WriteLine($"IntTontroller unknow: {u11}");
                     }
                     //CopyChildList[id] = ("keyframeDataList", KeyframeListSerializer.Serialize(tempObj.keyframeDataList));//給BB 47 材質複用
                 }
@@ -2799,6 +2827,7 @@ PetSmoothSequence = DC 06 FB 3C
                 List<float[]> uvs = new List<float[]>();
                 List<int[]> indices = new List<int[]>();
                 List<int[]> uvindices = new List<int[]>();
+                List<int[]> adjacency = new List<int[]>();
                 List<float[]> normals = new List<float[]>();
 
                 int verticescount = f.ReadInt32();
@@ -2848,18 +2877,21 @@ PetSmoothSequence = DC 06 FB 3C
                     int vt2 = f.ReadUInt16();
                     int vt3 = f.ReadUInt16();
                     uvindices.Add(new[] { vt1, vt2, vt3 });
+                    //Console.WriteLine($"uvindices {vt1} {vt2} {vt3}");
 
-                    // ---- topology / edge / strip?? ----
+                    // ---- triangle adjacency table 三角形邻接表 轮廓检测 ----
                     int t1 = f.ReadUInt16();
                     int t2 = f.ReadUInt16();
                     int t3 = f.ReadUInt16();
-                    //topology.Add(new[] { t1, t2, t3 });
+                    adjacency.Add(new[] { t1, t2, t3 });
+                    //Console.WriteLine($"adjacency? {t1} {t2} {t3}");
 
                     // ---- v ----
                     int v1 = f.ReadUInt16() + 1;
                     int v2 = f.ReadUInt16() + 1;
                     int v3 = f.ReadUInt16() + 1;
                     indices.Add(new[] { v1, v2, v3 });
+                    //Console.WriteLine($"indices {v1} {v2} {v3}");
 
                     // ---- unknown ---- 全是0
                     var u1 = f.ReadUInt16();

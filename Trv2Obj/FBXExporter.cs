@@ -637,16 +637,6 @@ namespace _1S2Fbx
             Bone bone = new Bone();
             bone.Node = bodyNode;
             bone.Transform = partObj.BindPoseMatrix;
-            if (bodyNode.Name == "Bone_9" )
-            {
-                partObj.BindPoseMatrix.Decompose(out var pos, out Vector3 scale, out Quaternion rot);
-
-                // 输出原始数据
-                //Console.WriteLine($"Bind Pos: {pos.X},{pos.Y},{pos.Z}");
-                //Console.WriteLine($"Bind sca: {scale.X},{scale.Y},{scale.Z}");
-                //Console.WriteLine($"Bind rot: {rot.X},{rot.Y},{rot.Z}");
-                //bone.Transform = partObj.BindPoseMatrix;
-            }
 
             skin.Bones.Add(bone);
             int index = boneDict.Count; // 当前 index

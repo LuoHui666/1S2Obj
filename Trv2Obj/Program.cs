@@ -1,4 +1,5 @@
 ﻿using Aspose.ThreeD.Utilities;
+using Obj21S;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -15,6 +16,33 @@ namespace _1S2Obj
         public static Dictionary<int, (List<float[]> Vertices, List<float[]> Normals, List<float[]> Uvs, List<int[]> Indices)> ModelList = new Dictionary<int, (List<float[]>, List<float[]>, List<float[]>, List<int[]>)>();
         public static int id = 0;
         public static StringBuilder _sb = new StringBuilder();
+        static string[] CharAniTable = new string[]
+                {
+                    "0_CharAni",    // 整体动画根
+                    "1_Root",       // Root 节点
+                    "2_Hips",       // Bone_0
+                    "3_Spine",      // Bone_1
+                    "4_Spine1",     // Bone_2
+                    "5_Spine2",     // Bone_3
+                    "6_Neck",       // Bone_4
+                    "7_Head",       // Bone_5
+                    "8_LeftShoulder",   // Bone_6
+                    "9_LeftArm",        // Bone_7
+                    "10_LeftForeArm",   // Bone_8
+                    "11_LeftHand",      // Bone_9
+                    "12_RightShoulder", // Bone_11
+                    "13_RightArm",      // Bone_12
+                    "14_RightForeArm",  // Bone_13
+                    "15_RightHand",     // Bone_14
+                    "16_LeftUpLeg",     // Bone_16
+                    "17_LeftLeg",       // Bone_17
+                    "18_LeftFoot",      // Bone_18
+                    "19_LeftToeBase",   // Bone_19
+                    "20_RightUpLeg",    // Bone_20
+                    "21_RightLeg",      // Bone_21
+                    "22_RightFoot",     // Bone_22
+                    "23_RightToeBase"   // Bone_23
+                };
         public static void Main(string[] args)
         {
             Console.Title = "1S to Obj By LuoHui v1.4.0";
@@ -125,7 +153,7 @@ PetSmoothSequence = DC 06 FB 3C
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_L01_02\skydome.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\enchant.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\luna9\model.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cottonX\f04.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cottonX\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\boss\titanLoader\02\body\f09.1s";
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\f06.1s";
@@ -186,11 +214,11 @@ PetSmoothSequence = DC 06 FB 3C
             using (BinaryReader f = new BinaryReader(fs))
             {
                 List<PartObj> objs = new List<PartObj>();
-                var Container = AA47Select(f, "", new PartObj());
 
                 switch (Path.GetFileNameWithoutExtension(filepath))
                 {
                     case "track":
+                        var Container = AA47Select(f, "", new PartObj());
                         //track.xml 存在TrackContainer處理
                         /*
                          * <track filename='track'>
@@ -206,6 +234,24 @@ PetSmoothSequence = DC 06 FB 3C
                         var TrackXml = $"{Path.GetDirectoryName(filepath)}\\track.xml";
                         if (File.Exists(TrackXml))
                             Container.Properties.Add("maxscript", File.ReadAllText(TrackXml, Encoding.Unicode));
+
+                        objs.Add(Container);
+                        if (f.BaseStream.Position < f.BaseStream.Length)
+                        {
+                            var 功能區數量 = f.ReadInt32();
+                            for (int i = 0; i < 功能區數量; i++)
+                            {
+                                Console.WriteLine($"功能區 {i + 1}/{功能區數量}");
+                                var 功能對象 = AA47Select(f, "", new PartObj());
+                                objs.Add(功能對象);
+
+                                //功能區包含 Relement的數量不能算在內?
+                                功能對象.Properties.TryGetValue("type", out string type);
+                                if (type == "Relement")
+                                    功能區數量++;
+                            }
+                        }
+                        partObj.Child = objs;
                         break;
                     case "model":
                         //嵌入所有動畫
@@ -214,30 +260,55 @@ PetSmoothSequence = DC 06 FB 3C
                         foreach (var FilePath in AniPath)
                             using (BinaryReader ff = new BinaryReader(new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.Read)))
                                 mergeAni.Child.Add(AA47Select(ff, Path.GetFileNameWithoutExtension(FilePath), new PartObj()));
-                        Console.WriteLine();
+                        mergeAni = MergeAnimationChildren(mergeAni.Child);
+
+                        //讀取模型並添加動畫
+                        var filePath = Path.Combine(Path.GetDirectoryName(((FileStream)f.BaseStream).Name), "model.1s");
+                        using (BinaryReader f2 = new BinaryReader(new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read)))
+                        {
+                            var CopyObj = AA47Select(f2, "", new PartObj());
+
+                            // 1. 建立動畫 lookup（同名可能有PRS+VIS）
+                            Dictionary<string, List<PartObj>> aniLookup = new Dictionary<string, List<PartObj>>();
+                            foreach (var aniNode in mergeAni.Child)
+                            {
+                                if (!aniLookup.TryGetValue(aniNode.Name, out var list))
+                                {
+                                    list = new List<PartObj>();
+                                    aniLookup.Add(aniNode.Name, list);
+                                }
+                                list.Add(aniNode);
+                            }
+
+                            // 2. 遍歷 KartObj，把動畫複製過去
+                            Stack<PartObj> stack = new Stack<PartObj>();
+                            stack.Push(CopyObj);
+
+                            while (stack.Count > 0)
+                            {
+                                var node = stack.Pop();
+
+                                if (aniLookup.TryGetValue(node.Name, out var aniList))
+                                {
+                                    node.keyframeDataList = new List<KeyframeDataItem>();
+                                    foreach (var ani in aniList)
+                                        if (ani.keyframeDataList != null)
+                                            foreach (var k in ani.keyframeDataList)
+                                                node.keyframeDataList.Add(k);
+                                }
+
+                                // push 子節點
+                                foreach (var child in node.Child)
+                                    stack.Push(child);
+                            }
+                            partObj.Child = CopyObj.Child;
+                        }
 
                         break;
                     default:
                         break;
                 }
                 
-                objs.Add(Container);
-                if (f.BaseStream.Position < f.BaseStream.Length)
-                {
-                    var 功能區數量 = f.ReadInt32();
-                    for (int i = 0; i < 功能區數量; i++)
-                    {
-                        Console.WriteLine($"功能區 {i + 1}/{功能區數量}");
-                        var 功能對象 = AA47Select(f, "", new PartObj());
-                        objs.Add(功能對象);
-
-                        //功能區包含 Relement的數量不能算在內?
-                        功能對象.Properties.TryGetValue("type", out string type);
-                        if (type == "Relement")
-                            功能區數量++;
-                    }
-                }
-                partObj.Child = objs;
             }
 
             if (IncludeSkydome)
@@ -832,7 +903,8 @@ PetSmoothSequence = DC 06 FB 3C
                 for (int j = 0; j < count; j++)
                 {
                     var obj = new PartObj();
-                    obj.Name = $"{Bone.Name}_{j}";
+                    //obj.Name = $"{Bone.Name}_{j}";
+                    obj.Name = $"{CharAniTable[j]}";
 
                     // BindPose World（静态绑定姿态）用于蒙皮
                     Vector3 basisX = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
@@ -1195,39 +1267,11 @@ PetSmoothSequence = DC 06 FB 3C
                 var endFrame = f.ReadInt32();
                 var ReFrame = f.ReadInt32();
 
-                string[] CharAniTable = new string[]
-                {
-                    "0_0",
-                    "1_屁股",
-                    "2_腰部",
-                    "3_肚子",
-                    "4_4",
-                    "5_頭",
-                    "6_右肩",
-                    "7_右大手臂",
-                    "8_右小手臂",
-                    "9_右手指",
-                    "10_10",
-                    "11_左肩",
-                    "12_左大手臂",
-                    "13_左小手臂",
-                    "14_左手指",
-                    "15_15",
-                    "16_右大腿",
-                    "17_右小腿",
-                    "18_右腳",
-                    "19_右腳趾",
-                    "20_左大腿",
-                    "21_左小腿",
-                    "22_左腳",
-                    "23_左腳趾"
-                };
                 for (int i = 0; i < CharAniTable.Length; i++)
                 {
                     // PRS
                     var prsNode = new PartObj();
                     prsNode.Name = $"{CharAniTable[i]}";
-                    prsNode.Name = $"Bone_{i}";
                     CharAni.Child.Add(AA47Select(f, "Sequence", prsNode));
                 }
 
@@ -1238,56 +1282,6 @@ PetSmoothSequence = DC 06 FB 3C
                 f.ReadBytes(0xA);
 
                 Mainobj = CharAni;
-
-                //讀取模型並添加動畫
-                //var filePath = Path.Combine(Path.GetDirectoryName(((FileStream)f.BaseStream).Name), "model.1s");
-                //using (BinaryReader f2 = new BinaryReader(new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read)))
-                //{
-                //    var KartObj = AA47Select(f2, "", new PartObj());
-
-                //    // 1. 建立動畫 lookup（同名可能有PRS+VIS）
-                //    Dictionary<string, List<PartObj>> aniLookup = new Dictionary<string, List<PartObj>>();
-                //    foreach (var aniNode in CharAni.Child)
-                //    {
-                //        if (!aniLookup.TryGetValue(aniNode.Name, out var list))
-                //        {
-                //            list = new List<PartObj>();
-                //            aniLookup.Add(aniNode.Name, list);
-                //        }
-                //        list.Add(aniNode);
-                //    }
-
-                //    // 2. 遍歷 KartObj，把動畫複製過去
-                //    Stack<PartObj> stack = new Stack<PartObj>();
-                //    stack.Push(KartObj);
-
-                //    while (stack.Count > 0)
-                //    {
-                //        var node = stack.Pop();
-
-                //        if (aniLookup.TryGetValue(node.Name, out var aniList))
-                //        {
-                //            node.keyframeDataList = new List<KeyframeDataItem>();
-                //            foreach (var ani in aniList)
-                //            {
-                //                if (ani.keyframeDataList != null)
-                //                {
-                //                    foreach (var k in ani.keyframeDataList)
-                //                    {
-                //                        node.keyframeDataList.Add(k);
-                //                    }
-                //                }
-                //            }
-                //        }
-
-                //        // push 子節點
-                //        foreach (var child in node.Child)
-                //            stack.Push(child);
-                //    }
-                //    Mainobj = KartObj;
-                //}
-
-
                 Console.WriteLine($"CharAni: id: {id} Pos: {f.BaseStream.Position}");
             }
             //AA 47 CB 04 8A 1E KartSequence Animation
@@ -1345,54 +1339,7 @@ PetSmoothSequence = DC 06 FB 3C
                     KartAni.Child.Add(AA47Select(f, "Sequence", visNode));
                 }
 
-                //讀取模型並添加動畫
-                var filePath = Path.Combine(Path.GetDirectoryName(((FileStream)f.BaseStream).Name), "model.1s");
-                using (BinaryReader f2 = new BinaryReader(new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read)))
-                {
-                    var KartObj = AA47Select(f2, "", new PartObj());
-
-                    // 1. 建立動畫 lookup（同名可能有PRS+VIS）
-                    Dictionary<string, List<PartObj>> aniLookup = new Dictionary<string, List<PartObj>>();
-                    foreach (var aniNode in KartAni.Child)
-                    {
-                        if (!aniLookup.TryGetValue(aniNode.Name, out var list))
-                        {
-                            list = new List<PartObj>();
-                            aniLookup.Add(aniNode.Name, list);
-                        }
-                        list.Add(aniNode);
-                    }
-
-                    // 2. 遍歷 KartObj，把動畫複製過去
-                    Stack<PartObj> stack = new Stack<PartObj>();
-                    stack.Push(KartObj);
-
-                    while (stack.Count > 0)
-                    {
-                        var node = stack.Pop();
-
-                        if (aniLookup.TryGetValue(node.Name, out var aniList))
-                        {
-                            node.keyframeDataList = new List<KeyframeDataItem>();
-                            foreach (var ani in aniList)
-                            {
-                                if (ani.keyframeDataList != null)
-                                {
-                                    foreach (var k in ani.keyframeDataList)
-                                    {
-                                        node.keyframeDataList.Add(k);
-                                    }
-                                }
-                            }
-                        }
-
-                        // push 子節點
-                        foreach (var child in node.Child)
-                            stack.Push(child);
-                    }
-                    Mainobj = KartObj;
-                }
-
+                Mainobj = KartAni;
                 Console.WriteLine($"KartSequence: id: {id} Pos: {f.BaseStream.Position}");
             }
             //AA 47 D0 04 B9 1E BossSequence Animation
@@ -1458,54 +1405,7 @@ PetSmoothSequence = DC 06 FB 3C
                     BossAni.Child.Add(AA47Select(f, "Sequence", visNode));
                 }
 
-                //讀取模型並添加動畫
-                var filePath = Path.Combine(Path.GetDirectoryName(((FileStream)f.BaseStream).Name), "model.1s");
-                using (BinaryReader f2 = new BinaryReader(new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read)))
-                {
-                    var KartObj = AA47Select(f2, "", new PartObj());
-
-                    // 1. 建立動畫 lookup（同名可能有PRS+VIS）
-                    Dictionary<string, List<PartObj>> aniLookup = new Dictionary<string, List<PartObj>>();
-                    foreach (var aniNode in BossAni.Child)
-                    {
-                        if (!aniLookup.TryGetValue(aniNode.Name, out var list))
-                        {
-                            list = new List<PartObj>();
-                            aniLookup.Add(aniNode.Name, list);
-                        }
-                        list.Add(aniNode);
-                    }
-
-                    // 2. 遍歷 KartObj，把動畫複製過去
-                    Stack<PartObj> stack = new Stack<PartObj>();
-                    stack.Push(KartObj);
-
-                    while (stack.Count > 0)
-                    {
-                        var node = stack.Pop();
-
-                        if (aniLookup.TryGetValue(node.Name, out var aniList))
-                        {
-                            node.keyframeDataList = new List<KeyframeDataItem>();
-                            foreach (var ani in aniList)
-                            {
-                                if (ani.keyframeDataList != null)
-                                {
-                                    foreach (var k in ani.keyframeDataList)
-                                    {
-                                        node.keyframeDataList.Add(k);
-                                    }
-                                }
-                            }
-                        }
-
-                        // push 子節點
-                        foreach (var child in node.Child)
-                            stack.Push(child);
-                    }
-                    Mainobj = KartObj;
-                }
-
+                Mainobj = BossAni;
                 Console.WriteLine($"KartSequence: id: {id} Pos: {f.BaseStream.Position}");
             }
             //AA 47 67 05 0D 25 VisTontroller 控制物件顯示/隱藏、遮擋、事件觸發可視化
@@ -3643,6 +3543,55 @@ PetSmoothSequence = DC 06 FB 3C
                 }
             }
             return currentMax;
+        }
+        public static PartObj MergeAnimationChildren(List<PartObj> animationParts)
+        {
+            if (animationParts == null || animationParts.Count == 0)
+                return null;
+
+            // 创建合并后的动画
+            var mergedAni = new PartObj { Name = "mergeAni" };
+
+            // 假设每个动画 PartObj.Child 都固定 24 个
+            int childCount = animationParts[0].Child.Count;
+
+            for (int i = 0; i < childCount; i++)
+            {
+                var mergedChild = new PartObj
+                {
+                    Name = animationParts[0].Child[i].Name
+                };
+
+                int timeOffset = 0;
+
+                foreach (var anim in animationParts)
+                {
+                    var srcChild = anim.Child[i];
+
+                    if (srcChild.keyframeDataList != null && srcChild.keyframeDataList.Count > 0)
+                    {
+                        int maxTime = 0;
+
+                        foreach (var kf in srcChild.keyframeDataList)
+                        {
+                            // 创建新 KeyframeDataItem，Time 加上偏移
+                            var newKf = new KeyframeDataItem(kf.Type, kf.Time + timeOffset, kf.Value1, kf.Value2, kf.Value3, kf.Value4, kf.Value5, kf.Value6);
+
+                            mergedChild.keyframeDataList.Add(newKf);
+
+                            if (kf.Time > maxTime) maxTime = kf.Time;
+                        }
+
+                        // 下一个动画文件的偏移 = 当前最大 Time + 1
+                        timeOffset += maxTime + 1;
+                    }
+                }
+
+                // 添加合并后的子节点
+                mergedAni.Child.Add(mergedChild);
+            }
+
+            return mergedAni;
         }
     }
 

@@ -56,21 +56,6 @@ namespace _1S2Fbx
             // 从本地矩阵分解出缩放和旋转，用于正交对象
             Matrix4 localMatrix = partObj.GetLocalMatrix();
             localMatrix.Decompose(out _, out Vector3 scaling, out Quaternion rotation);
-            bool IsNonOrthogonal(_1S2Obj.Vector3[] ScaleBase, double epsilon = 1e-5)
-            {
-                var x = ScaleBase[0];
-                var y = ScaleBase[1];
-                var z = ScaleBase[2];
-
-                double lenX = Math.Sqrt(_1S2Obj.Vector3.Dot(x, x));
-                double lenY = Math.Sqrt(_1S2Obj.Vector3.Dot(y, y));
-                double lenZ = Math.Sqrt(_1S2Obj.Vector3.Dot(z, z));
-
-                return
-                    Math.Abs(lenX - 1.0) > epsilon ||
-                    Math.Abs(lenY - 1.0) > epsilon ||
-                    Math.Abs(lenZ - 1.0) > epsilon;
-            }
 
             //攝像機
             if (partObj.Properties.TryGetValue("ReCamera", out string camera))
@@ -187,48 +172,28 @@ namespace _1S2Fbx
                     mesh.ControlPoints.Add(new Vector4(v[0], v[1], v[2], 1));
 
                 //權重表
-                //if (partObj.Weights != null)
-                //{
-                //    SkinDeformer skin = new SkinDeformer();
-                //    mesh.Deformers.Add(skin);
+                if (partObj.Weights != null)
+                {
+                    SkinDeformer skin = new SkinDeformer();
+                    mesh.Deformers.Add(skin);
 
-                //    Dictionary<int, Bone> boneDict = new Dictionary<int, Bone>();
-                //    int maxBoneIndex = partObj.Weights.Max(w => Math.Max(w.BoneIndex1 != 255 ? w.BoneIndex1 : 0,w.BoneIndex2 != 255 ? w.BoneIndex2 : 0));
-                //    //綁定骨骼
-                //    for (int i = 0; i <= maxBoneIndex; i++)
-                //    {
-                //        var name = "";
-                //        if (partObj.Child.Count == 0)
-                //            name = $"Dummy_{i}";
-                //        else
-                //            name = partObj.Child[i].Name;
-                //        Node bodyNode = new Node(name);
-                //        bodyNode.Transform.Translation = node.Transform.Translation;
-                //        bodyNode.Transform.Rotation = node.Transform.Rotation;
-                //        bodyNode.Transform.Scaling = node.Transform.Scaling;
-                //        parentNode.GetChild("body").AddChildNode(bodyNode);
+                    Dictionary<int, Bone> boneDict = new Dictionary<int, Bone>();
+                    foreach (var childBone in partObj.Child)
+                        AddBoneHierarchy(childBone, node, scene, boneDict, skin);
+                    partObj.Child = new List<_1S2Obj.PartObj>();
 
-                //        Bone bone = new Bone();
-                //        bone.Node = bodyNode;
-                //        skin.Bones.Add(bone);
-                //        boneDict.Add(i, bone);
+                    //設置控制點權重
+                    for (int vertexIndex = 0; vertexIndex < partObj.Weights.Count; vertexIndex++)
+                    {
+                        var w = partObj.Weights[vertexIndex];
 
-                //        if (partObj.Child.Count != 0)
-                //            AddAnimation(partObj.Child[i], bodyNode, scene);
-                //    }
-                //    partObj.Child = new List<_1S2Obj.PartObj>();
-                //    //設置控制點權重
-                //    for (int vertexIndex = 0; vertexIndex < partObj.Weights.Count; vertexIndex++)
-                //    {
-                //        var w = partObj.Weights[vertexIndex];
+                        if (w.BoneIndex1 != 255 && w.Weight1 > 0)
+                            boneDict[w.BoneIndex1].SetWeight(vertexIndex, w.Weight1);
 
-                //        if (w.BoneIndex1 != 255 && w.Weight1 > 0)
-                //            boneDict[w.BoneIndex1].SetWeight(vertexIndex, w.Weight1);
-
-                //        if (w.BoneIndex2 != 255 && w.Weight2 > 0)
-                //            boneDict[w.BoneIndex2].SetWeight(vertexIndex, w.Weight2);
-                //    }
-                //}
+                        if (w.BoneIndex2 != 255 && w.Weight2 > 0)
+                            boneDict[w.BoneIndex2].SetWeight(vertexIndex, w.Weight2);
+                    }
+                }
 
                 // ---- Faces and Collect Fixed Faces for UVs (if needed) ----
                 List<int[]> fixedFacesForUVs = new List<int[]>(); // 用於存儲修正後的面索引
@@ -636,6 +601,61 @@ namespace _1S2Fbx
 
             return map;
         }
+        static bool IsNonOrthogonal(_1S2Obj.Vector3[] ScaleBase, double epsilon = 1e-5)
+        {
+            var x = ScaleBase[0];
+            var y = ScaleBase[1];
+            var z = ScaleBase[2];
 
+            double lenX = Math.Sqrt(_1S2Obj.Vector3.Dot(x, x));
+            double lenY = Math.Sqrt(_1S2Obj.Vector3.Dot(y, y));
+            double lenZ = Math.Sqrt(_1S2Obj.Vector3.Dot(z, z));
+
+            return
+                Math.Abs(lenX - 1.0) > epsilon ||
+                Math.Abs(lenY - 1.0) > epsilon ||
+                Math.Abs(lenZ - 1.0) > epsilon;
+        }
+        static void AddBoneHierarchy(_1S2Obj.PartObj partObj, Node parentNode, Scene scene, Dictionary<int, Bone> boneDict, SkinDeformer skin)
+        {
+            Node bodyNode = new Node(partObj.Name);
+
+            Matrix4 localMatrix = partObj.GetLocalMatrix();
+            localMatrix.Decompose(out _, out Vector3 scaling, out Quaternion rotation);
+            Vector3 eulerAnglesInRadians = rotation.EulerAngles();
+            double rx_deg = eulerAnglesInRadians.X * 180.0 / Math.PI;
+            double ry_deg = eulerAnglesInRadians.Y * 180.0 / Math.PI;
+            double rz_deg = eulerAnglesInRadians.Z * 180.0 / Math.PI;
+            bodyNode.Transform.SetEulerAngles(rx_deg, ry_deg, rz_deg);
+            bodyNode.Transform.SetScale(scaling.X, scaling.Y, scaling.Z);
+            bodyNode.Transform.SetTranslation(partObj.Coord[0], partObj.Coord[1], partObj.Coord[2]);
+
+            // 添加到父节点
+            parentNode.AddChildNode(bodyNode);
+
+            // 创建骨骼并记录
+            Bone bone = new Bone();
+            bone.Node = bodyNode;
+            bone.Transform = partObj.BindPoseMatrix;
+            if (bodyNode.Name == "Bone_9" )
+            {
+                partObj.BindPoseMatrix.Decompose(out var pos, out Vector3 scale, out Quaternion rot);
+
+                // 输出原始数据
+                //Console.WriteLine($"Bind Pos: {pos.X},{pos.Y},{pos.Z}");
+                //Console.WriteLine($"Bind sca: {scale.X},{scale.Y},{scale.Z}");
+                //Console.WriteLine($"Bind rot: {rot.X},{rot.Y},{rot.Z}");
+                //bone.Transform = partObj.BindPoseMatrix;
+            }
+
+            skin.Bones.Add(bone);
+            int index = boneDict.Count; // 当前 index
+            boneDict.Add(index, bone);
+            AddAnimation(partObj, bodyNode, scene); //應用動畫
+
+            // 递归处理子骨骼
+            foreach (var child in partObj.Child)
+                AddBoneHierarchy(child, bodyNode, scene, boneDict, skin);
+        }
     }
 }

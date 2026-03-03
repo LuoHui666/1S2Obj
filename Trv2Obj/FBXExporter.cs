@@ -268,7 +268,7 @@ namespace _1S2Fbx
                 //Console.WriteLine(partObj.Name);
             }
             // ---- 材质 ----
-            if (partObj.Properties != null && partObj.Properties.TryGetValue("TextureName", out var texNameValue))
+            if (partObj.Properties != null && partObj.Vertices.Count != 0 && partObj.Properties.TryGetValue("TextureName", out var texNameValue))
             {
                 var texName = texNameValue?.Split(',')[0];
                 string objDir = Path.GetDirectoryName(_filepath); //先從根目錄尋找貼圖
@@ -329,7 +329,7 @@ namespace _1S2Fbx
                     else
                         matName = $"{partObj.Name}_mat";
 
-                    var mat = new LambertMaterial(matName);
+                    var mat = new PbrMaterial { Name = matName };
                     var diffuse = new Texture { FileName = foundPath };
 
                     if (partObj.Properties.TryGetValue("TextureMode", out string TextureMode))
@@ -349,17 +349,16 @@ namespace _1S2Fbx
                 else
                 {
                     //Console.WriteLine($"[警告] 貼圖 {texName} 不存在");
-                    //Console.WriteLine();
                     if (!FileNotFoundList.Contains(texName)) FileNotFoundList.Add($"{partObj.Name}:{texName}");
                 }
             }
             else
             {
                 //如果沒有TextureName
-                if (Path.GetFileNameWithoutExtension(_filepath) == "model")
+                if (Path.GetFileNameWithoutExtension(_filepath) == "model" && partObj.Vertices.Count != 0)
                 {
-                    var mat = new LambertMaterial($"{partObj.Name}_mat");
-                    if (partObj.Name == "face")
+                    var mat = new PbrMaterial { Name = $"{partObj.Name}_mat" };
+                    if (partObj.Name == "face" )
                         mat.SetTexture("DiffuseColor", new Texture { FileName = $"{Path.GetDirectoryName(_filepath)}\\f00_1.png" });
                     else
                         mat.SetTexture("DiffuseColor", new Texture { FileName = $"{Path.GetDirectoryName(_filepath)}\\1.png" });

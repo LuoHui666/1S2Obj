@@ -152,10 +152,10 @@ PetSmoothSequence = DC 06 FB 3C
                 //filepath = @"C:\Users\Administrator\Desktop\village_R91\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_L01_02\skydome.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\enchant.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\luna9\model.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cottonX\model.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\carrier1\model.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cottonX\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\boss\titanLoader\02\body\f09.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\model.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazziPremium\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\f06.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\flyingDevil\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\flyingDevil\unequipped\f01.1s";
@@ -231,6 +231,10 @@ PetSmoothSequence = DC 06 FB 3C
                             </track>
                          * */
 
+                        var TrackBml = $"{Path.GetDirectoryName(filepath)}\\track.bml";
+                        if (File.Exists(TrackBml))
+                            Container.Properties.Add("maxscript", PrintPropertyTree(ParseProperty(new BinaryReader(new FileStream(TrackBml, FileMode.Open, FileAccess.Read, FileShare.Read)))));
+
                         var TrackXml = $"{Path.GetDirectoryName(filepath)}\\track.xml";
                         if (File.Exists(TrackXml))
                             Container.Properties.Add("maxscript", File.ReadAllText(TrackXml, Encoding.Unicode));
@@ -301,6 +305,15 @@ PetSmoothSequence = DC 06 FB 3C
                                 foreach (var child in node.Child)
                                     stack.Push(child);
                             }
+
+                            //配置文件
+                            var CharBml = $"{Path.GetDirectoryName(filepath)}\\parameter.bml";
+                            if (File.Exists(CharBml))
+                                CopyObj.Properties.Add("maxscript", PrintPropertyTree(ParseProperty(new BinaryReader(new FileStream(CharBml, FileMode.Open, FileAccess.Read, FileShare.Read)))));
+
+                            var CharXml = $"{Path.GetDirectoryName(filepath)}\\param.xml";
+                            if (File.Exists(CharXml))
+                                CopyObj.Properties.Add("maxscript", File.ReadAllText(CharXml, Encoding.Unicode));
                             partObj.Child = CopyObj.Child;
                         }
 
@@ -1022,15 +1035,30 @@ PetSmoothSequence = DC 06 FB 3C
                 Mainobj.Name = "ReCharacter";
 
                 //給所有面添加默認材質1.png
-                Action<PartObj> traverse = null;
-                traverse = p =>
+                Action<PartObj, bool> traverse = null;
+                traverse = (p, underFace) =>
                 {
-                    if (p.Vertices?.Count > 0) p.Properties["TextureName"] = "1";
-                    p.Child?.ForEach(traverse);
+                    // 只要进入 face 子树，之后都算 underFace
+                    bool currentUnderFace = underFace || p.Name == "face";
+                    if (p.Vertices?.Count > 0)
+                    {
+                        p.Properties = new Dictionary<string, string>();
+
+                        if (currentUnderFace)
+                            p.Properties["TextureName"] = "f00_1";
+                        else
+                            p.Properties["TextureName"] = "1";
+                    }
+                    p.Child?.ForEach(child => traverse(child, currentUnderFace));
                 };
-                traverse(Mainobj);
+                traverse(Mainobj, false);
 
                 var u1 = f.ReadInt32(); //0
+                if (u1 != 0)
+                {
+                    Console.WriteLine("wtf char");
+                    Console.ReadLine();
+                }
 
                 Console.WriteLine($"ReCharacter: id: {id} Pos: {f.BaseStream.Position}");
             }
@@ -1062,6 +1090,11 @@ PetSmoothSequence = DC 06 FB 3C
                 traverse(Mainobj);
 
                 var u1 = f.ReadInt32(); //0
+                if (u1 != 0)
+                {
+                    Console.WriteLine("wtf char");
+                    Console.ReadLine();
+                }
 
                 //提取碰撞體
                 var CollisionBody = new PartObj();
@@ -1151,7 +1184,13 @@ PetSmoothSequence = DC 06 FB 3C
 
                 Mainobj = Modelattr(f, Mainobj, false);
                 Mainobj.Name = "RePet2";
+
                 var u1 = f.ReadInt32(); //0
+                if (u1 != 0)
+                {
+                    Console.WriteLine("wtf repet");
+                    Console.ReadLine();
+                }
 
                 Console.WriteLine($"RePet2: id: {id} Pos: {f.BaseStream.Position}");
             }
@@ -1183,6 +1222,11 @@ PetSmoothSequence = DC 06 FB 3C
                 traverse(Mainobj);
 
                 var u1 = f.ReadInt32(); //0
+                if (u1 != 0)
+                {
+                    Console.WriteLine("wtf reboss");
+                    Console.ReadLine();
+                }
                 //提取碰撞體
                 var CollisionBody = new PartObj();
                 CollisionBody.Name = "CollisionBody";
@@ -2762,11 +2806,12 @@ PetSmoothSequence = DC 06 FB 3C
                 int uvcount = f.ReadInt32();
                 for (int i = 0; i < uvcount; i++)
                 {
-                    short UvVertexIndex = f.ReadInt16();   // index1
-                    short LogicalIndex = f.ReadInt16(); // index2
+                    short UvVertexIndex = f.ReadInt16();   // 渲染顶点索引
+                    short controlPointIndex = f.ReadInt16(); // 原始控制点索引（共享几何点）
                     float x = f.ReadSingle();
                     float y = 1 - f.ReadSingle();
                     uvs.Add(new float[] { x, y });
+                    //Console.WriteLine($"uv: {UvVertexIndex} {LogicalIndex} {x} {y}");
                 }
 
                 int structsLength = f.ReadInt32();

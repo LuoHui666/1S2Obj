@@ -159,14 +159,14 @@ PetSmoothSequence = DC 06 FB 3C
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\enchant.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cottonX\model.1s";
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cottonX\model.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\boss\titanLoader\02\body\f09.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazziPremium\model.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\boss\titanLoader\02\body\model.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazziPremium\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\pinkCandy\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\flyingDevil\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\pet\pig1\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\에띠의칩셋_강화3~4단계.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\item\angel\fired01.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\item\angel\fired01.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\dummyBox\model.jfp";
                 SavePath = @"C:\Users\Administrator\Desktop\1\";
             }
@@ -368,6 +368,7 @@ PetSmoothSequence = DC 06 FB 3C
 
                         break;
                     default:
+                        partObj.Child.Add(AA47Select(f, "", partObj));
                         break;
                 }
                 
@@ -424,10 +425,10 @@ PetSmoothSequence = DC 06 FB 3C
 
                 Mainobj = obj;
                 //Mainobj.Properties.Add("ID", id.ToString());
-                if (!Mainobj.Properties.TryGetValue("TextureName", out string textureName))
-                {
-                    Mainobj.Properties.Add("TextureName", "skydome");
-                }
+                //if (!Mainobj.Properties.TryGetValue("TextureName", out string textureName))
+                //{
+                //    Mainobj.Properties.Add("TextureName", "skydome");
+                //}
             }
             //AA 47 F8 03 FC 14 ReTriStrip
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xF8 && flag[3] == 0x03 && flag[4] == 0xFC && flag[5] == 0x14)
@@ -1476,9 +1477,9 @@ PetSmoothSequence = DC 06 FB 3C
                 for (int i = 0; i < BossAniTable.Length; i++)
                 {
                     // PRS
-                    BossAni.Child.Add(AA47Select(f, endFrame.ToString(), new PartObj { Name = $"{CharAniTable[i]}" }));
+                    BossAni.Child.Add(AA47Select(f, endFrame.ToString(), new PartObj { Name = $"{BossAniTable[i]}" }));
                     // VIS
-                    BossAni.Child.Add(AA47Select(f, endFrame.ToString(), new PartObj { Name = $"{CharAniTable[i]}" }));
+                    BossAni.Child.Add(AA47Select(f, endFrame.ToString(), new PartObj { Name = $"{BossAniTable[i]}" }));
                 }
 
                 Mainobj = BossAni;
@@ -2378,12 +2379,16 @@ PetSmoothSequence = DC 06 FB 3C
                         .ToDictionary(group => group.Key, group => group.ToList()); // 轉換為 Dictionary
                     foreach (var keyframeGroup in groupedByKeyType)
                     {
-                        sb.AppendLine($"meditMaterials[1].{keyframeGroup.Key}.controller = {(keyframeGroup.Value[1].Value6 == 3 ? "Bezier" : "Linear")}_Float()");
-                        if (keyframeGroup.Value[0].ToString() != keyframeGroup.Value[1].ToString())
-                            foreach (var keyframe in keyframeGroup.Value)
-                                sb.AppendLine($"sliderTime = {(int)Math.Round((float)keyframe.Time / 1000 * 30, MidpointRounding.AwayFromZero)}f;meditMaterials[1].{keyframe.Type} = {keyframe.Value1};");
-                        else
-                            sb.AppendLine($"sliderTime = {(int)Math.Round((float)keyframeGroup.Value[0].Time / 1000 * 30, MidpointRounding.AwayFromZero)}f;meditMaterials[1].{keyframeGroup.Value[0].Type} = {keyframeGroup.Value[0].Value1};");
+                        if (keyframeGroup.Value.Count > 1)
+                        {
+                            sb.AppendLine($"meditMaterials[1].{keyframeGroup.Key}.controller = {(keyframeGroup.Value[1].Value6 == 3 ? "Bezier" : "Linear")}_Float()");
+                            if (keyframeGroup.Value[0].ToString() != keyframeGroup.Value[1].ToString())
+                                foreach (var keyframe in keyframeGroup.Value)
+                                    sb.AppendLine($"sliderTime = {(int)Math.Round((float)keyframe.Time / 1000 * 30, MidpointRounding.AwayFromZero)}f;meditMaterials[1].{keyframe.Type} = {keyframe.Value1};");
+                            else
+                                sb.AppendLine($"sliderTime = {(int)Math.Round((float)keyframeGroup.Value[0].Time / 1000 * 30, MidpointRounding.AwayFromZero)}f;meditMaterials[1].{keyframeGroup.Value[0].Type} = {keyframeGroup.Value[0].Value1};");
+                        }
+                        
                     }
                     sb.AppendLine($"set animate off");
                     //Console.WriteLine($"---- 3dmax 腳本動畫 -----\r\n{sb.ToString()}");
@@ -2573,6 +2578,7 @@ PetSmoothSequence = DC 06 FB 3C
                     $"Unknown({mode})";
 
                 Console.WriteLine($"WireProperty: Id: {id} Mode: {GetFillMode(FillMode)} Pos: {f.BaseStream.Position}");
+                CopyList[id] = ("WireProperty", $"{GetFillMode(FillMode)}");//給BB 47 材質複用
             }
             //AA 47 DC 04 E9 1D ZBufProperty
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xDC && flag[3] == 0x04 && flag[4] == 0xE9 && flag[5] == 0x1D)
@@ -2694,7 +2700,11 @@ PetSmoothSequence = DC 06 FB 3C
             {
                 Console.WriteLine($"開始解析{obj.Name}屬性 Pos: {f.BaseStream.Position}");
                 f.ReadBytes(0x21);
-                f.ReadByte();//01
+                //道具裡很多是true
+                if (f.ReadBoolean())
+                {
+                    Console.WriteLine($"{obj.Name} 第一個屬性true");
+                }
 
                 //AA 47 67 05 0D 25 VisTontroller 控制物件顯示/隱藏、遮擋、事件觸發可視化
                 if (f.ReadBoolean())//0
@@ -2703,21 +2713,9 @@ PetSmoothSequence = DC 06 FB 3C
                 //AA 47 2A 05 4B 22 PRSTontroller 控制物件位置、旋轉、縮放（動畫）
                 if (f.ReadBoolean()) //1
                     AA47Select(f, "", obj);
-                if (f.ReadBoolean())
-                {
-                    Console.WriteLine($"wtf1");
-                    Console.ReadLine();
-                }
-                if (f.ReadBoolean())
-                {
-                    Console.WriteLine($"wtf2");
-                    Console.ReadLine();
-                }
-                if (f.ReadBoolean())
-                {
-                    Console.WriteLine($"wtf3");
-                    Console.ReadLine();
-                }
+                f.ReadBoolean();
+                f.ReadBoolean();
+                f.ReadBoolean();
 
                 //fogProperty
                 if (f.ReadBoolean())
@@ -2769,12 +2767,20 @@ PetSmoothSequence = DC 06 FB 3C
             else
             {
                 f.ReadBytes(0x21);
-                var unknow1 = f.ReadInt16();
-                if (f.ReadBoolean()) // 1
-                    Console.ReadLine();
-                if (f.ReadBoolean()) // 2
-                    Console.ReadLine();
-
+                //道具裡很多是true
+                if (f.ReadBoolean())
+                {
+                    Console.WriteLine($"{obj.Name} 第一個屬性true");
+                }
+                //AA 47 67 05 0D 25 預留? 給下面 提前進位
+                if (f.ReadBoolean())//0
+                    AA47Select(f, "", obj);
+                //AA 47 67 05 0D 25 VisTontroller 控制物件顯示/隱藏、遮擋、事件觸發可視化
+                if (f.ReadBoolean())//0
+                    AA47Select(f, "", obj);
+                //AA 47 2A 05 4B 22 PRSTontroller 控制物件位置、旋轉、縮放（動畫）
+                if (f.ReadBoolean()) //1
+                    AA47Select(f, "", obj);
                 //AA 47 4B 05 59 23 AlphaProperty
                 if (f.ReadBoolean()) // 3
                     AA47Select(f, "", obj);
@@ -2939,6 +2945,7 @@ PetSmoothSequence = DC 06 FB 3C
             id = f.ReadInt16();
             short MeshId = 0;
             PartObj obj = StructurePRS(f);
+            obj.Properties.Add("MeshType", isStrip ? "ReTriStrip" : "ReTriList");//給BB 27 材質複用
             obj = Modelattr(f, obj, false);
             if (obj.Name != "face")
             {
@@ -3378,9 +3385,7 @@ PetSmoothSequence = DC 06 FB 3C
         public static void PrintObjTree(List<PartObj> objs, int depth = 0)
         {
             foreach (var obj in objs)
-            {
                 PrintObj(obj, depth);
-            }
         }
         private static void PrintObj(PartObj obj, int depth)
         {

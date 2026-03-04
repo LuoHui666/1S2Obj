@@ -41,8 +41,8 @@ namespace _1S2Fbx
             }
             scene.Poses.Add(bindPose);
 
-            //scene.Save(outputFile, FileFormat.FBX7700Binary);
-            scene.Save(outputFile, FileFormat.FBX7700ASCII);
+            scene.Save(outputFile, FileFormat.FBX7700Binary);
+            //scene.Save(outputFile, FileFormat.FBX7700ASCII);
 
             foreach (var texName in FileNotFoundList)
                 Console.WriteLine($"[警告] 貼圖 {texName} 不存在");
@@ -264,10 +264,16 @@ namespace _1S2Fbx
             }
             else
             {
-                //test
+                //不正常對象
                 //Console.WriteLine(partObj.Name);
             }
+
             // ---- 材质 ----
+            //貼圖父有子沒有, 集成父
+            foreach (var Child in partObj.Child)
+                if (partObj.Properties.TryGetValue("TextureName", out var ChildTexName) && !Child.Properties.TryGetValue("TextureName", out var _))
+                    Child.Properties = partObj.Properties;
+
             if (partObj.Properties != null && partObj.Vertices.Count != 0 && partObj.Properties.TryGetValue("TextureName", out var texNameValue))
             {
                 var texName = texNameValue?.Split(',')[0];
@@ -279,9 +285,10 @@ namespace _1S2Fbx
                 string themeCommonDir2 = Path.Combine(objDir, "..", "..", "theme_", "common", "texture"); //最後去theme\common\texture
                 string ad = Path.Combine(objDir, "..", "..", "zeta_"); //最終廣告牌貼圖
                 string stuff = Path.Combine(objDir, "..", "..", "stuff");//動畫模型的貼圖
+                string item = Path.Combine(objDir, "..", "common");
                 string foundPath = null;
 
-                foreach (var dir in new[] { objDir, themeDir2, themeCommonDir2, themeDir, themeCommonDir, ad, stuff })
+                foreach (var dir in new[] { objDir, themeDir2, themeCommonDir2, themeDir, themeCommonDir, ad, stuff, item })
                 {
                     if (!Directory.Exists(dir)) continue;
 
@@ -321,6 +328,10 @@ namespace _1S2Fbx
                     if (foundPath != null) break;
                 }
 
+                if (foundPath == null)
+                    if (File.Exists(Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(_filepath)), $"{texName}.png")))
+                        foundPath = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(_filepath)), $"{texName}.png");
+
                 if (foundPath != null)
                 {
                     var matName = "";
@@ -358,7 +369,7 @@ namespace _1S2Fbx
                 if (Path.GetFileNameWithoutExtension(_filepath) == "model" && partObj.Vertices.Count != 0)
                 {
                     var mat = new PbrMaterial { Name = $"{partObj.Name}_mat" };
-                    if (partObj.Name == "face" )
+                    if (partObj.Name == "face")
                         mat.SetTexture("DiffuseColor", new Texture { FileName = $"{Path.GetDirectoryName(_filepath)}\\f00_1.png" });
                     else
                         mat.SetTexture("DiffuseColor", new Texture { FileName = $"{Path.GetDirectoryName(_filepath)}\\1.png" });

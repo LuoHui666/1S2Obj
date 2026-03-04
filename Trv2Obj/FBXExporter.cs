@@ -39,10 +39,10 @@ namespace _1S2Fbx
                 foreach (var child in node2.ChildNodes)
                     AddNodeAndChildrenToBindPose(pose, child);
             }
-
             scene.Poses.Add(bindPose);
-            scene.Save(outputFile, FileFormat.FBX7700Binary);
-            //scene.Save(outputFile, FileFormat.FBX7700ASCII);
+
+            //scene.Save(outputFile, FileFormat.FBX7700Binary);
+            scene.Save(outputFile, FileFormat.FBX7700ASCII);
 
             foreach (var texName in FileNotFoundList)
                 Console.WriteLine($"[警告] 貼圖 {texName} 不存在");
@@ -479,6 +479,7 @@ namespace _1S2Fbx
                     var rProp = node.Transform.FindProperty("EulerAngles");
                     var bindR = new BindPoint(scene, rProp);
 
+                    Vector3 lastEuler = Vector3.Zero; // 记录上一帧角度，初始为0
                     foreach (var item in AngleQuaternion)
                     {
                         float currentTime = item.Time / 1000.0f;
@@ -492,19 +493,74 @@ namespace _1S2Fbx
                         }.Normalize();
 
                         Matrix4 m = Matrix4.Rotate(rot);
-
-                        // 3) 分解矩阵
-                        if (!m.Decompose(out Vector3 t, out Vector3 s, out Quaternion r))
+                        if (!m.Decompose(out _, out _, out Quaternion r))
                             continue;
 
                         Vector3 euler = r.EulerAngles(); // X=Pitch, Y=Yaw, Z=Roll（弧度）
-                        rxSeq.Add(currentTime, (float)euler.X * 180f / (float)Math.PI, Interpolation.Linear);
-                        rySeq.Add(currentTime, (float)euler.Y * 180f / (float)Math.PI, Interpolation.Linear);
-                        rzSeq.Add(currentTime, (float)euler.Z * 180f / (float)Math.PI, Interpolation.Linear);
+                        //rxSeq.Add(currentTime, (float)euler.X * 180f / (float)Math.PI, Interpolation.Linear);
+                        //rySeq.Add(currentTime, (float)euler.Y * 180f / (float)Math.PI, Interpolation.Linear);
+                        //rzSeq.Add(currentTime, (float)euler.Z * 180f / (float)Math.PI, Interpolation.Linear);
+
+                        // 转为度数
+                        float ex = (float)(euler.X * 180.0 / Math.PI);
+                        float ey = (float)(euler.Y * 180.0 / Math.PI);
+                        float ez = (float)(euler.Z * 180.0 / Math.PI);
+
+                        // 角度 unwrap，避免突然跳变（-180~180 之间连续）
+                        ex = UnwrapAngle(ex, (float)lastEuler.X);
+                        ey = UnwrapAngle(ey, (float)lastEuler.Y);
+                        ez = UnwrapAngle(ez, (float)lastEuler.Z);
+
+                        // 记录当前角度
+                        lastEuler = new Vector3(ex, ey, ez);
+
+                        // 添加关键帧
+                        rxSeq.Add(currentTime, ex, Interpolation.Linear);
+                        rySeq.Add(currentTime, ey, Interpolation.Linear);
+                        rzSeq.Add(currentTime, ez, Interpolation.Linear);
+                    }
+                    float UnwrapAngle(float angle, float lastAngle)
+                    {
+                        while (angle - lastAngle > 180f) angle -= 360f;
+                        while (angle - lastAngle < -180f) angle += 360f;
+                        return angle;
                     }
                     bindR.BindKeyframeSequence("X", rxSeq);
                     bindR.BindKeyframeSequence("Y", rySeq);
                     bindR.BindKeyframeSequence("Z", rzSeq);
+
+                    //var rProp = node.Transform.FindProperty("Rotation");
+                    //var bindR = new BindPoint(scene, rProp);
+
+                    //var rx = new KeyframeSequence();
+                    //var ry = new KeyframeSequence();
+                    //var rz = new KeyframeSequence();
+                    //var rw = new KeyframeSequence();
+
+                    //foreach (var item in AngleQuaternion)
+                    //{
+                    //    float time = item.Time / 1000.0f;
+                    //    Quaternion rot = new Quaternion
+                    //    {
+                    //        X = item.Value2,
+                    //        Y = item.Value3,
+                    //        Z = item.Value4,
+                    //        W = item.Value1
+                    //    };
+
+                    //    //rw.Add(time, (float)rot.W, Interpolation.Linear);
+                    //    //rx.Add(time, (float)rot.X, Interpolation.Linear);
+                    //    //ry.Add(time, (float)rot.Y, Interpolation.Linear);
+                    //    //rz.Add(time, (float)rot.Z, Interpolation.Linear);
+                    //    rw.Add(time, item.Value1, Interpolation.Linear);
+                    //    rx.Add(time, item.Value2, Interpolation.Linear);
+                    //    ry.Add(time, item.Value3, Interpolation.Linear);
+                    //    rz.Add(time, item.Value4, Interpolation.Linear);
+                    //}
+                    //bindR.BindKeyframeSequence("W", rw);
+                    //bindR.BindKeyframeSequence("X", rx);
+                    //bindR.BindKeyframeSequence("Y", ry);
+                    //bindR.BindKeyframeSequence("Z", rz);
                 }
 
                 // --- 縮放动画 ---

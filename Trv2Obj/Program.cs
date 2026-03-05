@@ -166,7 +166,7 @@ PetSmoothSequence = DC 06 FB 3C
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\flyingDevil\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\pet\pig1\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\에띠의칩셋_강화3~4단계.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\item\angel\fired01.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\item\angel\fired01.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\dummyBox\model.jfp";
                 SavePath = @"C:\Users\Administrator\Desktop\1\";
             }
@@ -220,19 +220,16 @@ PetSmoothSequence = DC 06 FB 3C
                 ProcessVisRecursive(mainObj);
             void ProcessVisRecursive(PartObj node)
             {
+                var sb = new StringBuilder();
                 if (node == null)
                     return;
 
-                // 当前节点是否包含 VisTontroller
-                var visList = node.keyframeDataList?
-                    .Where(x => x.Type == "VisTontroller")
-                    .ToList();
-
+                // VisTontrollerUV動畫
+                var visList = node.keyframeDataList?.Where(x => x.Type == "VisTontroller").ToList();
                 if (visList != null && visList.Count > 0 && node.Child.Count > 0)
                 {
                     foreach (var child in node.Child)
                     {
-                        var sb = new StringBuilder();
                         child.Properties.TryGetValue("TextureID", out var TexID);
                         sb.AppendLine($"meditMaterials[1] = sceneMaterials[\"{child.Name}_{TexID}_mat\"]\r\nset animate on");
                         sb.AppendLine("meditMaterials[1].opacity.controller = Linear_Float()");
@@ -248,6 +245,32 @@ PetSmoothSequence = DC 06 FB 3C
                         //Console.WriteLine($"---- 3dmax 腳本動畫 -----\r\n{sb}");
                         _sb.AppendLine(sb.ToString());
                     }
+                }
+                // PrsTontrollerUV動畫
+                if (node.keyframeDataList.Count > 1 && node.Vertices.Count != 0)
+                {
+                    node.Properties.TryGetValue("TextureID", out var TexID);
+                    sb.AppendLine($"meditMaterials[1] = sceneMaterials[\"{node.Name}_{TexID}_mat\"]\r\nset animate on");
+                    //分類
+                    Dictionary<string, List<KeyframeDataItem>> groupedByKeyType = node.keyframeDataList
+                        .GroupBy(item => item.Type) // 以 item.Type 作為分組鍵
+                        .ToDictionary(group => group.Key, group => group.ToList()); // 轉換為 Dictionary
+                    foreach (var keyframeGroup in groupedByKeyType)
+                    {
+                        if (keyframeGroup.Value.Count > 1)
+                        {
+                            sb.AppendLine($"meditMaterials[1].{keyframeGroup.Key}.controller = {(keyframeGroup.Value[1].Value6 == 3 ? "Bezier" : "Linear")}_Float()");
+                            if (keyframeGroup.Value[0].ToString() != keyframeGroup.Value[1].ToString())
+                                foreach (var keyframe in keyframeGroup.Value)
+                                    sb.AppendLine($"sliderTime = {(int)Math.Round((float)keyframe.Time / 1000 * 30, MidpointRounding.AwayFromZero)}f;meditMaterials[1].{keyframe.Type} = {keyframe.Value1};");
+                            else
+                                sb.AppendLine($"sliderTime = {(int)Math.Round((float)keyframeGroup.Value[0].Time / 1000 * 30, MidpointRounding.AwayFromZero)}f;meditMaterials[1].{keyframeGroup.Value[0].Type} = {keyframeGroup.Value[0].Value1};");
+                        }
+
+                    }
+                    sb.AppendLine($"set animate off");
+                    //Console.WriteLine($"---- 3dmax 腳本動畫 -----\r\n{sb.ToString()}");
+                    _sb.AppendLine(sb.ToString());
                 }
 
                 // 递归处理子节点

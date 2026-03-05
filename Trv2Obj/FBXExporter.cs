@@ -85,30 +85,9 @@ namespace _1S2Fbx
             else
             {
                 node = parentNode.CreateChildNode(partObj.Name);
-                if (IsNonOrthogonal(partObj.ScaleBase))
-                {
-                    Console.WriteLine($"IsNonOrthogonal: {partObj.Name}");
-                    // 烘焙顶点到世界矩阵
-                    for (int i = 0; i < partObj.Vertices.Count; i++)
-                    {
-                        var v = partObj.Vertices[i];
-                        var transformed = localMatrix * new Vector4(v[0], v[1], v[2], 1.0f);
-                        v[0] = (float)transformed.X;
-                        v[1] = (float)transformed.Y;
-                        v[2] = (float)transformed.Z;
-                    }
-                    node.Transform.SetTranslation(partObj.Coord[0], partObj.Coord[1], partObj.Coord[2]);
-                }
-                else
-                {
-                    Vector3 eulerAnglesInRadians = rotation.EulerAngles();
-                    double rx_deg = eulerAnglesInRadians.X * 180.0 / Math.PI;
-                    double ry_deg = eulerAnglesInRadians.Y * 180.0 / Math.PI;
-                    double rz_deg = eulerAnglesInRadians.Z * 180.0 / Math.PI;
-                    node.Transform.SetEulerAngles(rx_deg, ry_deg, rz_deg);
-                    node.Transform.SetScale(scaling.X, scaling.Y, scaling.Z);
-                    node.Transform.SetTranslation(partObj.Coord[0], partObj.Coord[1], partObj.Coord[2]);
-                }
+                node.Transform.SetRotation(rotation.W, rotation.X, rotation.Y, rotation.Z);
+                node.Transform.SetScale(scaling.X, scaling.Y, scaling.Z);
+                node.Transform.SetTranslation(partObj.Coord[0], partObj.Coord[1], partObj.Coord[2]);
 
                 //根對象處理
                 if (partObj.Name == "ObjByLuoHui")
@@ -617,11 +596,8 @@ namespace _1S2Fbx
             Scene scene = new Scene();
             var node = scene.RootNode.CreateChildNode("Test_Matrix_Node");
             Matrix4 M = new Matrix4(
-        0.9999996f, -0.0000006f, -0.0000019f, -0.172365f,
-       -0.0000004f, 0.8130127f, -0.8577289f, -6.060380f,
-        0.0000010f, 0.3952425f, 0.8130124f, -6.940460f,
-        0, 0, 0, 1
-    );
+                 -0.0082944,0.2822328 ,0.0000000 ,791.8724365, -0.4055924 ,- 0.0089848 ,0.0000001 ,600.0328369, 0.0000001 ,0.0000000 ,0.4056855 ,82.7263641, 0.0000000, 0.0000000, 0.0000000 ,1.0000000
+            );
 
             // 直接寫入矩陣
             node.Transform.TransformMatrix = M;

@@ -158,8 +158,8 @@ PetSmoothSequence = DC 06 FB 3C
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_L01_02\skydome.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\enchant.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cottonX\model.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cottonX\model.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\boss\titanLoader\02\body\model.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cottonX\model.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\boss\titanLoader\02\body\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazziPremium\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\pinkCandy\model.1s";
@@ -179,12 +179,87 @@ PetSmoothSequence = DC 06 FB 3C
 
             //var partObj2 = ReadJfp(filepath);
             var partObj = Read1S(filepath);
-            _1S2Fbx.FbxExporter.ExportToFbx(partObj,Path.Combine(SavePath, $"{Path.GetFileName(Path.GetDirectoryName(filepath))}_{Path.GetFileNameWithoutExtension(filepath)}.fbx"), filepath);
+            //繼承部分屬性
+            InheritedAttributes(partObj);
+            void InheritedAttributes(PartObj node)
+            {
+                if (node == null)
+                    return;
+
+                node.Properties.TryGetValue("TextureName", out var texName);
+                node.Properties.TryGetValue("TextureID", out var texID);
+
+                bool hasMaterial = texName != null && texID != null;
+
+                foreach (var child in node.Child)
+                {
+                    if (child.Properties == null)
+                        child.Properties = new Dictionary<string, string>();
+                    // 如果父节点有材质
+                    if (hasMaterial)
+                    {
+                        bool childHasTexName = child.Properties.ContainsKey("TextureName");
+                        bool childHasTexID = child.Properties.ContainsKey("TextureID");
+
+                        // 子节点缺失才继承
+                        if (!childHasTexName && !childHasTexID)
+                        {
+                            child.Properties["TextureName"] = texName;
+                            child.Properties["TextureID"] = texID;
+                        }
+                        //名字空也繼承
+                        if (child.Name == "")
+                            child.Name = node.Name;
+                    }
+                    InheritedAttributes(child);
+                }
+            }
             //輸出3dmax腳本
-            if (_sb.Length != 0) _sb.Insert(0, $"animationRange = interval 0f {(int)Math.Round((float)partObj.GetMaxTimeRecursive() / 1000 * 30, MidpointRounding.AwayFromZero)}f\r\n");
+            _sb.Insert(0, $"animationRange = interval 0f {(int)Math.Round((float)partObj.GetMaxTimeRecursive() / 1000 * 30, MidpointRounding.AwayFromZero)}f\r\n");
+            foreach (var mainObj in partObj.Child)
+                ProcessVisRecursive(mainObj);
+            void ProcessVisRecursive(PartObj node)
+            {
+                if (node == null)
+                    return;
+
+                // 当前节点是否包含 VisTontroller
+                var visList = node.keyframeDataList?
+                    .Where(x => x.Type == "VisTontroller")
+                    .ToList();
+
+                if (visList != null && visList.Count > 0 && node.Child.Count > 0)
+                {
+                    foreach (var child in node.Child)
+                    {
+                        var sb = new StringBuilder();
+                        child.Properties.TryGetValue("TextureID", out var TexID);
+                        sb.AppendLine($"meditMaterials[1] = sceneMaterials[\"{child.Name}_{TexID}_mat\"]\r\nset animate on");
+                        sb.AppendLine("meditMaterials[1].opacity.controller = Linear_Float()");
+                        foreach (var vis in visList)
+                        {
+                            int frame = (int)Math.Round(
+                                vis.Time / 1000f * 30f,
+                                MidpointRounding.AwayFromZero);
+
+                            sb.AppendLine($"sliderTime = {frame}f;meditMaterials[1].opacity = {vis.Value1 * 100};");
+                        }
+                        sb.AppendLine("set animate off");
+                        //Console.WriteLine($"---- 3dmax 腳本動畫 -----\r\n{sb}");
+                        _sb.AppendLine(sb.ToString());
+                    }
+                }
+
+                // 递归处理子节点
+                foreach (var child in node.Child)
+                    ProcessVisRecursive(child);
+            }
             Console.WriteLine("\r\n" + _sb.ToString());
             partObj.Properties.Add("maxscript", _sb.ToString());
+
+            _1S2Fbx.FbxExporter.ExportToFbx(partObj, Path.Combine(SavePath, $"{Path.GetFileName(Path.GetDirectoryName(filepath))}_{Path.GetFileNameWithoutExtension(filepath)}.fbx"), filepath);
             Console.ReadLine();
+
             //打印樹
             if (true)
             {
@@ -200,6 +275,13 @@ PetSmoothSequence = DC 06 FB 3C
             OBJExporter.MergeExportedObjs(SavePath, Path.Combine(SavePath, $"{saveName}.mtl"), saveName, 1);
         }
 
+        // 給dll用的
+        public static PartObj Convert1SToObj(string filepath)
+        {
+            Console.OutputEncoding = Encoding.UTF8;
+            var partObj = Read1S(filepath);
+            return partObj;
+        }
         private static PartObj ReadJfp(string filepath)
         {
             Console.WriteLine($"------------ {filepath} ------------");
@@ -234,14 +316,6 @@ PetSmoothSequence = DC 06 FB 3C
                         vertices.Add(new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() });
                 }
             }
-            return partObj;
-        }
-
-        // 給dll用的
-        public static PartObj Convert1SToObj(string filepath)
-        {
-            Console.OutputEncoding = Encoding.UTF8;
-            var partObj = Read1S(filepath);
             return partObj;
         }
         public static PartObj Read1S(string filepath, bool IncludeSkydome = false)
@@ -410,25 +484,9 @@ PetSmoothSequence = DC 06 FB 3C
                 Mainobj.Properties[$"RelementID"] = id.ToString();
                 Console.WriteLine($"Relement: id: {id} Pos: {f.BaseStream.Position}");
 
-                var IsGroup = true;
                 obj = StructurePRS(f);
-                //天空特殊設置  有一些又不用改 神經
-                if (obj.Name != "" && obj.Child.Count == 1 && obj.Child[0].Name == "")
-                {
-                    IsGroup = false;
-                }
-                if (obj.Name == "" && obj.Child.Count == 1 && obj.Child[0].Name.Contains("skydome"))
-                {
-                    IsGroup = false;
-                }
-                obj = Modelattr(f, obj, IsGroup);
-
+                obj = Modelattr(f, obj);
                 Mainobj = obj;
-                //Mainobj.Properties.Add("ID", id.ToString());
-                //if (!Mainobj.Properties.TryGetValue("TextureName", out string textureName))
-                //{
-                //    Mainobj.Properties.Add("TextureName", "skydome");
-                //}
             }
             //AA 47 F8 03 FC 14 ReTriStrip
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xF8 && flag[3] == 0x03 && flag[4] == 0xFC && flag[5] == 0x14)
@@ -1081,7 +1139,7 @@ PetSmoothSequence = DC 06 FB 3C
                 Mainobj.Bbmin = obj.Bbmin;
                 Mainobj.Bbmax = obj.Bbmax;
 
-                Mainobj = Modelattr(f, Mainobj, false);
+                Mainobj = Modelattr(f, Mainobj);
                 Mainobj.Name = "ReCharacter";
 
                 //給所有面添加默認材質1.png
@@ -1127,7 +1185,7 @@ PetSmoothSequence = DC 06 FB 3C
                 Mainobj.Bbmin = obj.Bbmin;
                 Mainobj.Bbmax = obj.Bbmax;
 
-                Mainobj = Modelattr(f, Mainobj, false);
+                Mainobj = Modelattr(f, Mainobj);
                 Mainobj.Name = "ReKart";
 
                 //給所有面添加默認材質1.png
@@ -1232,7 +1290,7 @@ PetSmoothSequence = DC 06 FB 3C
                 Mainobj.Bbmin = obj.Bbmin;
                 Mainobj.Bbmax = obj.Bbmax;
 
-                Mainobj = Modelattr(f, Mainobj, false);
+                Mainobj = Modelattr(f, Mainobj);
                 Mainobj.Name = "RePet2";
 
                 var u1 = f.ReadInt32(); //0
@@ -1259,7 +1317,7 @@ PetSmoothSequence = DC 06 FB 3C
                 Mainobj.Bbmin = obj.Bbmin;
                 Mainobj.Bbmax = obj.Bbmax;
 
-                Mainobj = Modelattr(f, Mainobj, false);
+                Mainobj = Modelattr(f, Mainobj);
                 Mainobj.Name = "ReBoss";
 
                 //給所有面添加默認材質1.png
@@ -1521,13 +1579,13 @@ PetSmoothSequence = DC 06 FB 3C
                 //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 2A 04 00 00
                 var u1 = f.ReadInt32();
                 var _loopCount = f.ReadInt32();
-                var u3 = f.ReadInt32();
-                var u4 = f.ReadInt32();
+                var startTime2 = f.ReadInt32();
+                var endTime2 = f.ReadInt32();
                 var u5 = f.ReadSingle();
                 var u6 = f.ReadInt32();
                 var startTime = f.ReadInt32();
                 var endTime = f.ReadInt32();
-                Console.WriteLine($"VisTontrollerHead: Id: {id} value: {u1}/{_loopCount}/{u3}/{u4}/{u5}/{u6}/{startTime}/{endTime} Pos: {f.BaseStream.Position}");
+                Console.WriteLine($"VisTontrollerHead: Id: {id} value: {u1}/{_loopCount}/{startTime2}/{endTime2}/{u5}/{u6}/{startTime}/{endTime} Pos: {f.BaseStream.Position}");
 
                 //AA 27 / BB 27
                 var check = f.ReadBytes(0x2);
@@ -2368,38 +2426,9 @@ PetSmoothSequence = DC 06 FB 3C
                 {
                     CopyList[mainid] = ("keyframeDataList", KeyframeListSerializer.Serialize(Mainobj.keyframeDataList));//給BB 47 材質複用
                 }
-                //3dmax maxscript腳本
-                if (Mainobj.keyframeDataList.Count > 1)
-                {
-                    var sb = new StringBuilder();
-                    sb.AppendLine($"meditMaterials[1] = sceneMaterials[\"{Mainobj.Name}_{TextureID}_mat\"]\r\nset animate on");
-                    //分類
-                    Dictionary<string, List<KeyframeDataItem>> groupedByKeyType = Mainobj.keyframeDataList
-                        .GroupBy(item => item.Type) // 以 item.Type 作為分組鍵
-                        .ToDictionary(group => group.Key, group => group.ToList()); // 轉換為 Dictionary
-                    foreach (var keyframeGroup in groupedByKeyType)
-                    {
-                        if (keyframeGroup.Value.Count > 1)
-                        {
-                            sb.AppendLine($"meditMaterials[1].{keyframeGroup.Key}.controller = {(keyframeGroup.Value[1].Value6 == 3 ? "Bezier" : "Linear")}_Float()");
-                            if (keyframeGroup.Value[0].ToString() != keyframeGroup.Value[1].ToString())
-                                foreach (var keyframe in keyframeGroup.Value)
-                                    sb.AppendLine($"sliderTime = {(int)Math.Round((float)keyframe.Time / 1000 * 30, MidpointRounding.AwayFromZero)}f;meditMaterials[1].{keyframe.Type} = {keyframe.Value1};");
-                            else
-                                sb.AppendLine($"sliderTime = {(int)Math.Round((float)keyframeGroup.Value[0].Time / 1000 * 30, MidpointRounding.AwayFromZero)}f;meditMaterials[1].{keyframeGroup.Value[0].Type} = {keyframeGroup.Value[0].Value1};");
-                        }
-                        
-                    }
-                    sb.AppendLine($"set animate off");
-                    //Console.WriteLine($"---- 3dmax 腳本動畫 -----\r\n{sb.ToString()}");
-                    _sb.AppendLine(sb.ToString());
-                }
 
                 //透明度
-                var TextureAlpha = f.ReadSingle();
-                Console.WriteLine($"{Mainobj.Name}: TextureAlpha: {TextureAlpha}");
-                if (TextureAlpha != 1)
-                    _sb.AppendLine($"sceneMaterials[\"{Mainobj.Name}_{TextureID}_mat\"].opacity = {TextureAlpha * 100}");
+                Mainobj.Properties.Add("TextureAlpha", f.ReadSingle().ToString());
 
                 //AlphaTontroller
                 if (f.ReadBoolean())
@@ -2670,10 +2699,15 @@ PetSmoothSequence = DC 06 FB 3C
                                 }
                                 break;
                             //case "TextureID":
-                            //    Console.WriteLine();
+                            //    if (Mainobj.Name == "Plane02")
+                            //    {
+                            //        Console.WriteLine();
+                            //    }
                             //    break;
                             default:
-                                Mainobj.Properties.Add(kv.Key, kv.Value);//給BB 47 材質複用
+                                Mainobj.Properties[kv.Key] = kv.Value;//給BB 47 材質複用
+                                if (kv.Key == "TextureName")
+                                    Mainobj.Properties["TextureID"] = id.ToString();//給BB 47 材質複用
                                 break;
                         }
                         Console.WriteLine($"Copied BB 47:{kv.Key}/{kv.Value} Id: {id}");
@@ -2693,144 +2727,72 @@ PetSmoothSequence = DC 06 FB 3C
             }
             return Mainobj;
         }
-        private static PartObj Modelattr(BinaryReader f, PartObj obj, bool IsGroup = true)
+        private static PartObj Modelattr(BinaryReader f, PartObj obj)
         {
-            //解析類型
-            if (IsGroup)
+            f.ReadBytes(0x21);
+            //道具裡很多是true
+            if (f.ReadBoolean())
             {
-                Console.WriteLine($"開始解析{obj.Name}屬性 Pos: {f.BaseStream.Position}");
-                f.ReadBytes(0x21);
-                //道具裡很多是true
-                if (f.ReadBoolean())
-                {
-                    Console.WriteLine($"{obj.Name} 第一個屬性true");
-                }
-
-                //AA 47 67 05 0D 25 VisTontroller 控制物件顯示/隱藏、遮擋、事件觸發可視化
-                if (f.ReadBoolean())//0
-                    AA47Select(f, "", obj);
-
-                //AA 47 2A 05 4B 22 PRSTontroller 控制物件位置、旋轉、縮放（動畫）
-                if (f.ReadBoolean()) //1
-                    AA47Select(f, "", obj);
-                f.ReadBoolean();
-                f.ReadBoolean();
-                f.ReadBoolean();
-
-                //fogProperty
-                if (f.ReadBoolean())
-                    AA47Select(f, "", obj);
-                //mtlProperty
-                if (f.ReadBoolean())
-                    AA47Select(f, "", obj);
-                //texProperty
-                if (f.ReadBoolean())
-                    AA47Select(f, "", obj);
-                //toonProperty
-                if (f.ReadBoolean())
-                    AA47Select(f, "", obj);
-                //wireProperty
-                if (f.ReadBoolean())
-                    AA47Select(f, "", obj);
-                //AA 47 DC 04 E9 1D ZBufProperty
-                if (f.ReadBoolean())
-                    AA47Select(f, "", obj);
-                if (f.ReadBoolean()) //11
-                {
-                    //AA 27 / BB 27
-                    var check = f.ReadBytes(0x2);
-                    if (check[0] == 0xBB && check[1] == 0x27)
-                    {
-                        id = f.ReadInt16();
-                        //01 00 00 00
-                        var unknow1 = f.ReadInt32();
-                        if (CopyChildList.TryGetValue(id, out var Copy))
-                        {
-                            obj.Properties["GroupPropertyID"] = id.ToString();
-                            obj.Properties.Add(Copy.Item1, Copy.Item2);
-                            CopyChildList[id] = (Copy.Item1, Copy.Item2);//複用也要成為模板
-                            Console.WriteLine($"Copied GroupPropertyID: {id}");
-                        }
-                    }
-                    else if (check[0] == 0xAA && check[1] == 0x27)
-                    {
-                        id = f.ReadInt16();
-                        var PropertyList = ParseProperty(f);
-                        Console.WriteLine($"{obj.Name} Tree: {f.BaseStream.Position}\r\n{PrintPropertyTree(PropertyList)}");
-                        obj.Properties.Add("GroupProperty", PrintPropertyTree(PropertyList));
-                        obj.Properties["GroupPropertyID"] = id.ToString();
-                        obj.Properties["GroupProperty"] = PrintPropertyTree(PropertyList);
-                        CopyChildList[id] = ("TextureProperty", PrintPropertyTree(PropertyList));//給BB 27 材質複用
-                    }
-                }
+                Console.WriteLine($"{obj.Name} 第一個屬性true");
             }
-            else
-            {
-                f.ReadBytes(0x21);
-                //道具裡很多是true
-                if (f.ReadBoolean())
-                {
-                    Console.WriteLine($"{obj.Name} 第一個屬性true");
-                }
-                //AA 47 67 05 0D 25 預留? 給下面 提前進位
-                if (f.ReadBoolean())//0
-                    AA47Select(f, "", obj);
-                //AA 47 67 05 0D 25 VisTontroller 控制物件顯示/隱藏、遮擋、事件觸發可視化
-                if (f.ReadBoolean())//0
-                    AA47Select(f, "", obj);
-                //AA 47 2A 05 4B 22 PRSTontroller 控制物件位置、旋轉、縮放（動畫）
-                if (f.ReadBoolean()) //1
-                    AA47Select(f, "", obj);
-                //AA 47 4B 05 59 23 AlphaProperty
-                if (f.ReadBoolean()) // 3
-                    AA47Select(f, "", obj);
-                //AA 47 45 06 39 32 BackFaceProperty
-                if (f.ReadBoolean()) // 4 
-                    AA47Select(f, "", obj);
-                //AA 47 81 04 AA 19 FogProperty
-                if (f.ReadBoolean()) // 5
-                    AA47Select(f, "", obj);
-                //AA 47 92 04 56 1A MtlProperty
-                if (f.ReadBoolean()) // 6
-                    AA47Select(f, "", obj);
-                //材質相關 TexProperty / ColorTontroller 
-                if (f.ReadBoolean()) // 7 
-                    AA47Select(f, "", obj);
-                //ToonProperty
-                if (f.ReadBoolean())
-                    AA47Select(f, "", obj);
-                //WireProperty
-                if (f.ReadBoolean())
-                    AA47Select(f, "", obj);
-                //ZBufProperty
-                if (f.ReadBoolean())
-                    AA47Select(f, "", obj);
+            //AA 47 67 05 0D 25 預留? 給下面 提前進位
+            if (f.ReadBoolean())//0
+                AA47Select(f, "", obj);
+            //AA 47 67 05 0D 25 VisTontroller 控制物件顯示/隱藏、遮擋、事件觸發可視化
+            if (f.ReadBoolean())//0
+                AA47Select(f, "", obj);
+            //AA 47 2A 05 4B 22 PRSTontroller 控制物件位置、旋轉、縮放（動畫）
+            if (f.ReadBoolean()) //1
+                AA47Select(f, "", obj);
+            //AA 47 4B 05 59 23 AlphaProperty
+            if (f.ReadBoolean()) // 3
+                AA47Select(f, "", obj);
+            //AA 47 45 06 39 32 BackFaceProperty
+            if (f.ReadBoolean()) // 4 
+                AA47Select(f, "", obj);
+            //AA 47 81 04 AA 19 FogProperty
+            if (f.ReadBoolean()) // 5
+                AA47Select(f, "", obj);
+            //AA 47 92 04 56 1A MtlProperty
+            if (f.ReadBoolean()) // 6
+                AA47Select(f, "", obj);
+            //材質相關 TexProperty / ColorTontroller 
+            if (f.ReadBoolean()) // 7 
+                AA47Select(f, "", obj);
+            //ToonProperty
+            if (f.ReadBoolean())
+                AA47Select(f, "", obj);
+            //WireProperty
+            if (f.ReadBoolean())
+                AA47Select(f, "", obj);
+            //ZBufProperty
+            if (f.ReadBoolean())
+                AA47Select(f, "", obj);
 
-                //_additionalProp
-                if (f.ReadBoolean())
+            //_additionalProp
+            if (f.ReadBoolean())
+            {
+                //AA 27 / BB 27
+                var check = f.ReadBytes(0x2);
+                if (check[0] == 0xBB && check[1] == 0x27)
                 {
-                    //AA 27 / BB 27
-                    var check = f.ReadBytes(0x2);
-                    if (check[0] == 0xBB && check[1] == 0x27)
+                    id = f.ReadInt16();
+                    if (CopyChildList.TryGetValue(id, out var Copy))
                     {
-                        id = f.ReadInt16();
-                        if (CopyChildList.TryGetValue(id, out var Copy))
-                        {
-                            obj.Properties["TexturePropertyID"] = id.ToString();
-                            obj.Properties.Add(Copy.Item1, Copy.Item2);
-                            CopyChildList[id] = (Copy.Item1, Copy.Item2);//複用也要成為模板
-                            Console.WriteLine($"Copied Id: {id}");
-                        }
-                    }
-                    else if (check[0] == 0xAA && check[1] == 0x27)
-                    {
-                        id = f.ReadInt16();
-                        var PropertyList = ParseProperty(f);
-                        Console.WriteLine($"_additionalProp: {f.BaseStream.Position}\r\n{PrintPropertyTree(PropertyList)}");
                         obj.Properties["_additionalPropID"] = id.ToString();
-                        obj.Properties["_additionalProp"] = PrintPropertyTree(PropertyList);
-                        CopyChildList[id] = ("_additionalProp", PrintPropertyTree(PropertyList));//給BB 27 材質複用
+                        obj.Properties.Add(Copy.Item1, Copy.Item2);
+                        CopyChildList[id] = (Copy.Item1, Copy.Item2);//複用也要成為模板
+                        Console.WriteLine($"Copied Id: {id}");
                     }
+                }
+                else if (check[0] == 0xAA && check[1] == 0x27)
+                {
+                    id = f.ReadInt16();
+                    var PropertyList = ParseProperty(f);
+                    Console.WriteLine($"_additionalProp: {f.BaseStream.Position}\r\n{PrintPropertyTree(PropertyList)}");
+                    obj.Properties["_additionalPropID"] = id.ToString();
+                    obj.Properties["_additionalProp"] = PrintPropertyTree(PropertyList);
+                    CopyChildList[id] = ("_additionalProp", PrintPropertyTree(PropertyList));//給BB 27 材質複用
                 }
             }
             return obj;
@@ -2839,7 +2801,7 @@ PetSmoothSequence = DC 06 FB 3C
         {
             short id = f.ReadInt16();
             PartObj obj = StructurePRS(f);
-            obj = Modelattr(f, obj, false);
+            obj = Modelattr(f, obj);
             if (obj.Name != "face")
             {
                 var alphaBias = f.ReadSingle();//透明度?
@@ -2946,7 +2908,7 @@ PetSmoothSequence = DC 06 FB 3C
             short MeshId = 0;
             PartObj obj = StructurePRS(f);
             obj.Properties.Add("MeshType", isStrip ? "ReTriStrip" : "ReTriList");//給BB 27 材質複用
-            obj = Modelattr(f, obj, false);
+            obj = Modelattr(f, obj);
             if (obj.Name != "face")
             {
                 var alphaBias = f.ReadSingle();

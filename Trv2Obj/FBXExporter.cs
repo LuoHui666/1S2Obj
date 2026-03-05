@@ -269,11 +269,6 @@ namespace _1S2Fbx
             }
 
             // ---- 材质 ----
-            //貼圖父有子沒有, 集成父
-            foreach (var Child in partObj.Child)
-                if (partObj.Properties.TryGetValue("TextureName", out var ChildTexName) && !Child.Properties.TryGetValue("TextureName", out var _))
-                    Child.Properties = partObj.Properties;
-
             if (partObj.Properties != null && partObj.Vertices.Count != 0 && partObj.Properties.TryGetValue("TextureName", out var texNameValue))
             {
                 var texName = texNameValue?.Split(',')[0];

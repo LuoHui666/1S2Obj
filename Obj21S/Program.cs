@@ -20,7 +20,7 @@ namespace Obj21S
             Console.Title = "Obj21S By LuoHui v1.0.2";
             Console.OutputEncoding = Encoding.UTF8;
 
-            //FbxParser.LoadFbxModels(@"C:\Users\Administrator\Desktop\1\1.fbx");
+            FbxParser.LoadFbxModels(@"C:\Users\Administrator\Desktop\1\1.fbx");
 
             string objFile = @"C:\Users\Administrator\Desktop\1\1.obj";
             objFile = @"C:\Users\Administrator\Desktop\王者峡谷MAP0\MAP5.obj";
@@ -1092,12 +1092,8 @@ namespace Obj21S
             // 写 Children 数量
             writer.Write(node.Children?.Count ?? 0);
             if (node.Children != null)
-            {
                 foreach (var child in node.Children)
-                {
                     WriteProperty(child, writer); // 递归
-                }
-            }
         }
         public static byte[] Str2Hex(string hexString)
         {

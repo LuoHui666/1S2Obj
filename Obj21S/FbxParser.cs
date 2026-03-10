@@ -17,6 +17,7 @@ namespace Obj21S
     {
         public static int id = 0,MeshId = 0;
         public static Node 功能區 = new Node();
+        public static string TypeName = "";
         public static void LoadFbxModels(string fbxPath)
         {
             License license = new License();
@@ -35,14 +36,23 @@ namespace Obj21S
                 Node nodess = scene.RootNode.GetChild("ObjByLuoHui");
                 if (nodess != null)
                 {
-                    // 在循環開始前，創建 ChildNodes 的副本
-                    var childNodesSnapshot = nodess.ChildNodes.ToList();
-                    foreach (var nodes in childNodesSnapshot)
+                    TypeName = nodess.ChildNodes[0].Name;
+                    switch (TypeName)
                     {
-                        if (nodes.Name == "TrackContainer")
-                            AA47Select(nodes, bw);
-                        else
-                            功能區.AddChildNode(nodes);
+                        case "TrackContainer":
+                            // 在循環開始前，創建 ChildNodes 的副本
+                            var childNodesSnapshot = nodess.ChildNodes.ToList();
+                            foreach (var nodes in childNodesSnapshot)
+                            {
+                                if (nodes.Name == "TrackContainer")
+                                    AA47Select(nodes, bw);
+                                else
+                                    功能區.AddChildNode(nodes);
+                            }
+                            break;
+                        default:
+                            AA47Select(nodess.ChildNodes[0], bw);
+                            break;
                     }
                 }
                 else
@@ -56,74 +66,6 @@ namespace Obj21S
                     AA47Select(NewScene.RootNode.ChildNodes[0], bw);
                 }
 
-                //寫入功能區
-                bw.Write((int)功能區.ChildNodes.Count);
-                foreach (var 功能 in 功能區.ChildNodes)
-                {
-                    if (功能.Name.IndexOf("xt_minimap", StringComparison.OrdinalIgnoreCase) >= 0)
-                    {
-                        bw.Write(Str2Hex("AA 47 " + Adler32Hex("ToMinimap")));
-                        bw.Write((short)id++);
-                        bw.Write(Str2Hex("00 00 00 00 00")); // unknow
-
-                        var mesh = 功能.Entities.OfType<Mesh>().FirstOrDefault();
-                        var v0 = mesh.ControlPoints[0];
-                        var v1 = mesh.ControlPoints[1];
-                        var v2 = mesh.ControlPoints[2];
-                        var v3 = mesh.ControlPoints[3];
-
-                        // 1) 中心點 = minimapX, minimapY
-                        float centerX = (float)(v0.X + v2.X) * 0.5f;
-                        float centerY = (float)(v0.Y + v1.Y) * 0.5f;
-
-                        // 2) 邊長（假設 axis-aligned）
-                        float sideX = (float)Math.Abs(v2.X - v0.X);
-                        float sideY = (float)Math.Abs(v0.Y - v1.Y);
-                        float side = (sideX + sideY) * 0.5f;
-
-                        // 3) 反推出 Scale
-                        float scale = 256.0f / side;
-
-                        // 4) 寫入
-                        bw.Write(centerX);
-                        bw.Write(centerY);
-                        bw.Write(scale);
-
-                        bw.Write(Str2Hex("00 01 00 00 00 01 00 00 04 00 00 00")); //minimap 其他參數 每個地圖都一樣
-                    }
-                    else if (功能.Name.IndexOf("CheckPoint", StringComparison.OrdinalIgnoreCase) >= 0)
-                    {
-                        bw.Write(Str2Hex("AA 47 " + Adler32Hex("ToRoad")));
-                        bw.Write((short)id++);
-
-                        var CheckPointName = 功能.Name.Split('_')[0];
-                        bw.Write((int)CheckPointName.Length);
-                        bw.Write(Encoding.Unicode.GetBytes(CheckPointName));
-                        bw.Write(false);
-                        bw.Write(true);//有傳送的時候是true?
-
-                        AutoSplitTrackLineByCheckpoints(功能, bw);
-                    }
-                    else if (功能.Name.IndexOf("TrackObject_track", StringComparison.OrdinalIgnoreCase) >= 0)
-                    {
-                        bw.Write(Str2Hex("AA 47 " + Adler32Hex("TrackObject")));
-                        bw.Write((short)id++);
-
-                        byte[] nameBytes = Encoding.Unicode.GetBytes("track");
-                        bw.Write(nameBytes.Length / 2); // Unicode 每个字符 2 字节
-                        bw.Write(nameBytes);
-                        bw.Write(Str2Hex("01 AA 27"));
-                        bw.Write((short)MeshId++);
-
-                        string TrackProperty = 功能.GetProperty("UDP3DSMAX").ToString().Remove(0, 20);
-                        Program.WriteProperty(ParsePropertyText(TrackProperty), bw);
-                    }
-                    else
-                    {
-                        Console.WriteLine($"no {功能.Name}");
-                        Console.ReadLine();
-                    }
-                }
                 return;
 
 
@@ -568,7 +510,7 @@ namespace Obj21S
                 switch (node.Name)
                 {
                     case "TrackContainer":
-                        bw.Write(Str2Hex("AA 47 " + Adler32Hex("TrackContainer")));
+                        bw.Write(Str2Hex("AA 47 " + Adler32Hex(node.Name)));
                         bw.Write((short)id++);
                         nameBytes = Encoding.Unicode.GetBytes("");
                         bw.Write(nameBytes.Length / 2);
@@ -576,6 +518,171 @@ namespace Obj21S
 
                         for (int i = 0; i < node.ChildNodes.Count; i++)
                             AA47Select(node.ChildNodes[i], bw);
+
+                        //寫入功能區
+                        bw.Write((int)功能區.ChildNodes.Count);
+                        foreach (var 功能 in 功能區.ChildNodes)
+                        {
+                            if (功能.Name.IndexOf("xt_minimap", StringComparison.OrdinalIgnoreCase) >= 0)
+                            {
+                                bw.Write(Str2Hex("AA 47 " + Adler32Hex("ToMinimap")));
+                                bw.Write((short)id++);
+                                bw.Write(Str2Hex("00 00 00 00 00")); // unknow
+
+                                var MiniMapMesh = 功能.Entities.OfType<Mesh>().FirstOrDefault();
+                                var v0 = MiniMapMesh.ControlPoints[0];
+                                var v1 = MiniMapMesh.ControlPoints[1];
+                                var v2 = MiniMapMesh.ControlPoints[2];
+                                var v3 = MiniMapMesh.ControlPoints[3];
+
+                                // 1) 中心點 = minimapX, minimapY
+                                float centerX = (float)(v0.X + v2.X) * 0.5f;
+                                float centerY = (float)(v0.Y + v1.Y) * 0.5f;
+
+                                // 2) 邊長（假設 axis-aligned）
+                                float sideX = (float)Math.Abs(v2.X - v0.X);
+                                float sideY = (float)Math.Abs(v0.Y - v1.Y);
+                                float side = (sideX + sideY) * 0.5f;
+
+                                // 3) 反推出 Scale
+                                float scale = 256.0f / side;
+
+                                // 4) 寫入
+                                bw.Write(centerX);
+                                bw.Write(centerY);
+                                bw.Write(scale);
+
+                                bw.Write(Str2Hex("00 01 00 00 00 01 00 00 04 00 00 00")); //minimap 其他參數 每個地圖都一樣
+                            }
+                            else if (功能.Name.IndexOf("CheckPoint", StringComparison.OrdinalIgnoreCase) >= 0)
+                            {
+                                bw.Write(Str2Hex("AA 47 " + Adler32Hex("ToRoad")));
+                                bw.Write((short)id++);
+
+                                var CheckPointName = 功能.Name.Split('_')[0];
+                                bw.Write((int)CheckPointName.Length);
+                                bw.Write(Encoding.Unicode.GetBytes(CheckPointName));
+                                bw.Write(false);
+                                bw.Write(true);//有傳送的時候是true?
+
+                                AutoSplitTrackLineByCheckpoints(功能, bw);
+                            }
+                            else if (功能.Name.IndexOf("TrackObject_track", StringComparison.OrdinalIgnoreCase) >= 0)
+                            {
+                                bw.Write(Str2Hex("AA 47 " + Adler32Hex("TrackObject")));
+                                bw.Write((short)id++);
+
+                                nameBytes = Encoding.Unicode.GetBytes("track");
+                                bw.Write(nameBytes.Length / 2); // Unicode 每个字符 2 字节
+                                bw.Write(nameBytes);
+                                bw.Write(Str2Hex("01 AA 27"));
+                                bw.Write((short)MeshId++);
+
+                                string TrackProperty = 功能.GetProperty("UDP3DSMAX").ToString().Remove(0, 20);
+                                Program.WriteProperty(ParsePropertyText(TrackProperty), bw);
+                            }
+                            else
+                            {
+                                Console.WriteLine($"no {功能.Name}");
+                                Console.ReadLine();
+                            }
+                        }
+                        break;
+                    case "ReKart":
+                        bw.Write(Str2Hex("AA 47 " + Adler32Hex(node.Name)));
+                        bw.Write((short)id++);
+                        nameBytes = Encoding.Unicode.GetBytes("");
+                        bw.Write(nameBytes.Length / 2);
+                        bw.Write(nameBytes);
+
+                        //後續處理對象
+                        //if (node.Name == "ShadowPlane" || node.Name == "CollisionBody")
+                        //    break;
+
+                        var childNodesSnapshot = node.ChildNodes.ToList();
+                        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                        {
+                            "ShadowPlane",
+                            "CollisionBody"
+                        };
+                        var Nodes = childNodesSnapshot.Where(n => !names.Contains(n.Name)).ToList();
+
+                        bw.Write((int)Nodes.Count);
+                        for (int i = 0; i < Nodes.Count; i++)
+                            AA47Select(Nodes[i], bw);
+
+                        bw.Write((float)node.Transform.TransformMatrix.m00);
+                        bw.Write((float)node.Transform.TransformMatrix.m10);
+                        bw.Write((float)node.Transform.TransformMatrix.m20);
+                        bw.Write((float)node.Transform.TransformMatrix.m01);
+                        bw.Write((float)node.Transform.TransformMatrix.m11);
+                        bw.Write((float)node.Transform.TransformMatrix.m21);
+                        bw.Write((float)node.Transform.TransformMatrix.m02);
+                        bw.Write((float)node.Transform.TransformMatrix.m12);
+                        bw.Write((float)node.Transform.TransformMatrix.m22);
+
+                        bw.Write((float)node.Transform.Translation.X);
+                        bw.Write((float)node.Transform.Translation.Y);
+                        bw.Write((float)node.Transform.Translation.Z);
+                        node.Transform.TransformMatrix.Decompose(out _, out Aspose.ThreeD.Utilities.Vector3 scaling, out _);
+                        bw.Write((float)(node.Transform.Scaling.X / scaling.X));
+                        bw.Write((float)(node.Transform.Scaling.Y / scaling.Y));
+                        bw.Write((float)(node.Transform.Scaling.Z / scaling.Z));
+
+                        BoundingBox bb = new BoundingBox();
+                        if (node.Entity is Mesh mesh)
+                            bb = mesh.GetBoundingBox();
+                        else
+                            bb = node.GetBoundingBox();
+                        bw.Write((float)bb.Minimum.X);
+                        bw.Write((float)bb.Minimum.Y);
+                        bw.Write((float)bb.Minimum.Z);
+                        bw.Write((float)bb.Maximum.X);
+                        bw.Write((float)bb.Maximum.Y);
+                        bw.Write((float)bb.Maximum.Z);
+
+                        Modelattr(node, bw);
+
+                        foreach (var item in childNodesSnapshot.Where(n => names.Contains(n.Name)).ToList())
+                        {
+                            switch (item.Name)
+                            {
+                                case "CollisionBody":
+                                    var bbox = item.GetBoundingBox();
+                                    bw.Write((float)bbox.Minimum.X);
+                                    bw.Write((float)bbox.Minimum.Z);
+                                    bw.Write((float)bbox.Minimum.Y);
+
+                                    bw.Write((float)bbox.Maximum.X);
+                                    bw.Write((float)bbox.Maximum.Z);
+                                    bw.Write((float)bbox.Maximum.Y);
+                                    break;
+                                case "ShadowPlane":
+                                    var ShadowPlaneMesh = item.Entity as Mesh;
+
+                                    float xMin = float.MaxValue;
+                                    float xMax = float.MinValue;
+                                    float yMin = float.MaxValue;
+                                    float yMax = float.MinValue;
+
+                                    foreach (var v in ShadowPlaneMesh.ControlPoints)
+                                    {
+                                        xMin = Math.Min(xMin, (float)v.X);
+                                        xMax = Math.Max(xMax, (float)v.X);
+                                        yMin = Math.Min(yMin, (float)v.Y);
+                                        yMax = Math.Max(yMax, (float)v.Y);
+                                    }
+
+                                    bw.Write(xMax);
+                                    bw.Write(yMin);
+                                    bw.Write(xMin);
+                                    bw.Write(yMax);
+                                    break;
+                                default:
+                                    break;
+                            }
+                        }
+
                         break;
                     default: //dummy
                         bw.Write(Str2Hex("AA 47 " + Adler32Hex("Relement")));
@@ -591,69 +698,144 @@ namespace Obj21S
                 switch (node.Entity)
                 {
                     case Mesh mesh:
-                        bw.Write(Str2Hex("AA 47 " + Adler32Hex("ReTriList")));
-                        bw.Write((short)id++);
-                        StructurePRS(node, bw);
-                        Modelattr(node, bw, false);
-                        if (mesh.Name != "face")
-                            bw.Write((float)1);
 
-                        bw.Write(Str2Hex("AA 27"));
-                        bw.Write((short)MeshId++);
-
-                        //頂點
-                        if (mesh.ControlPoints.Count > 0)
+                        switch (TypeName)
                         {
-                            bw.Write((short)mesh.ControlPoints.Count);
-                            bw.Write(true);
-                            foreach (var item in mesh.ControlPoints)
-                            {
-                                bw.Write((float)item.X);
-                                bw.Write((float)item.Y);
-                                bw.Write((float)item.Z);
-                            }
-                        }
-                        else
-                            bw.Write(false);
+                            case "ReKart":
+                                bw.Write(Str2Hex("AA 47 " + Adler32Hex("ReToonRigid")));
+                                bw.Write((short)id++);
+                                StructurePRS(node, bw);
+                                node.Materials.Clear(); //rekart有默認材質
+                                Modelattr(node, bw);
+                                if (mesh.Name != "face")
+                                    bw.Write((float)1);
 
-                        //Tangent?
-                        bw.Write(false);
+                                bw.Write(Str2Hex("AA 27"));
+                                bw.Write((short)MeshId++);
 
-                        //FF 區段
-                        bw.Write(false);
+                                //頂點
+                                bw.Write((int)mesh.ControlPoints.Count);
+                                foreach (var item in mesh.ControlPoints)
+                                {
+                                    bw.Write((float)item.X);
+                                    bw.Write((float)item.Y);
+                                    bw.Write((float)item.Z);
+                                }
 
-                        //UV
-                        var uvElement = mesh.VertexElements.OfType<VertexElementUV>().FirstOrDefault();
-                        if (uvElement != null && uvElement.Data.Count != mesh.ControlPoints.Count)
-                        {
-                            Console.WriteLine($"wtfuv: {uvElement.Data.Count} / {mesh.ControlPoints.Count}");
-                        }
-                        if (uvElement != null)
-                        {
-                            bw.Write(true);
-                            bw.Write(false);
-                            foreach (var item in uvElement.Data)
-                            {
-                                bw.Write(item.X);
-                                bw.Write(1 - item.Y);
-                            }
-                        }
-                        else
-                            bw.Write(false);
+                                var normal = mesh.VertexElements.OfType<VertexElementNormal>().FirstOrDefault().Data;
+                                bw.Write((int)(normal.Count / 3));
+                                for (int i = 0; i < normal.Count / 3; i++)
+                                {
+                                    bw.Write(normal[i].X);
+                                    bw.Write(normal[i].Y);
+                                    bw.Write(normal[i].Z);
+                                }
 
-                        //AA 47 3B 06 E9 30 MorphTontroller
-                        bw.Write(false); // 結尾標記
+                                var uvData = mesh.VertexElements.OfType<VertexElementUV>().FirstOrDefault().Data;
+                                bw.Write((int)(uvData.Count));
+                                for (int i = 0; i < uvData.Count; i++)
+                                {
+                                    bw.Write((short)0);// 渲染顶点索引
+                                    bw.Write((short)0);// 原始控制点索引（共享几何点）
+                                    bw.Write((float)uvData[i].X);
+                                    bw.Write((float)(1 - uvData[i].Y));
+                                }
 
-                        //面
-                        if (mesh.Polygons != null)
-                        {
-                            bw.Write((short)(mesh.PolygonCount * 3));
-                            foreach (var face in mesh.Polygons)
-                            {
-                                bw.Write((short)face[0]);
-                                bw.Write((short)face[1]);
-                                bw.Write((short)face[2]);
-                            }
+                                var uvIndices = mesh.VertexElements.OfType<VertexElementUV>().FirstOrDefault().Indices;
+                                if (uvIndices.Count != mesh.PolygonCount * 3)
+                                {
+                                    Console.WriteLine($"wtf321");
+                                    Console.ReadLine();
+                                }
+                                bw.Write((int)(mesh.PolygonCount));
+                                for (int i = 0; i < mesh.PolygonCount; i++)
+                                {
+                                    // uv index
+                                    bw.Write((ushort)uvIndices[i * 3 + 0]);
+                                    bw.Write((ushort)uvIndices[i * 3 + 1]);
+                                    bw.Write((ushort)uvIndices[i * 3 + 2]);
+
+                                    // ---- triangle adjacency table 三角形邻接表 轮廓检测 ----
+                                    bw.Write((ushort)0);
+                                    bw.Write((ushort)0);
+                                    bw.Write((ushort)0);
+
+                                    // vertex index
+                                    bw.Write((ushort)mesh.Polygons[i][0]);
+                                    bw.Write((ushort)mesh.Polygons[i][1]);
+                                    bw.Write((ushort)mesh.Polygons[i][2]);
+
+                                    //unknow
+                                    bw.Write((ushort)0);
+                                }
+                                break;
+                            default:
+                                //TrackMesh
+                                bw.Write(Str2Hex("AA 47 " + Adler32Hex("ReTriList")));
+                                bw.Write((short)id++);
+                                StructurePRS(node, bw);
+                                Modelattr(node, bw);
+                                if (mesh.Name != "face")
+                                    bw.Write((float)1);
+
+                                bw.Write(Str2Hex("AA 27"));
+                                bw.Write((short)MeshId++);
+
+                                //頂點
+                                if (mesh.ControlPoints.Count > 0)
+                                {
+                                    bw.Write((short)mesh.ControlPoints.Count);
+                                    bw.Write(true);
+                                    foreach (var item in mesh.ControlPoints)
+                                    {
+                                        bw.Write((float)item.X);
+                                        bw.Write((float)item.Y);
+                                        bw.Write((float)item.Z);
+                                    }
+                                }
+                                else
+                                    bw.Write(false);
+
+                                //Tangent?
+                                bw.Write(false);
+
+                                //FF 區段
+                                bw.Write(false);
+
+                                //UV
+                                var uvElement = mesh.VertexElements.OfType<VertexElementUV>().FirstOrDefault();
+                                if (uvElement != null && uvElement.Data.Count != mesh.ControlPoints.Count)
+                                {
+                                    Console.WriteLine($"wtfuv: {uvElement.Data.Count} / {mesh.ControlPoints.Count}");
+                                }
+                                if (uvElement != null)
+                                {
+                                    bw.Write(true);
+                                    bw.Write(false);
+                                    foreach (var item in uvElement.Data)
+                                    {
+                                        bw.Write(item.X);
+                                        bw.Write(1 - item.Y);
+                                    }
+                                }
+                                else
+                                    bw.Write(false);
+
+                                //AA 47 3B 06 E9 30 MorphTontroller
+                                bw.Write(false); // 結尾標記
+
+                                //面
+                                if (mesh.Polygons != null)
+                                {
+                                    bw.Write((short)(mesh.PolygonCount * 3));
+                                    foreach (var face in mesh.Polygons)
+                                    {
+                                        bw.Write((short)face[0]);
+                                        bw.Write((short)face[1]);
+                                        bw.Write((short)face[2]);
+                                    }
+                                }
+                                break;
                         }
                         break;
                     case Camera cam:
@@ -667,7 +849,7 @@ namespace Obj21S
                 }
             }
         }
-        private static void Modelattr(Node node, BinaryWriter bw, bool IsGroup = true)
+        private static void Modelattr(Node node, BinaryWriter bw)
         {
             Dictionary<string, string> ParseKeyValueBlock(string text)
             {
@@ -719,179 +901,150 @@ namespace Obj21S
                 : new Dictionary<string, string>();
 
             bw.Write(Str2Hex("00 00 00 00 00 EE E3 6C 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01"));
-            if (IsGroup)
-            {
-                //AA 47 67 05 0D 25 VisTontroller
-                bw.Write(false);
-                //AA 47 2A 05 4B 22 PRSTontroller
-                bw.Write(false);
-                //PRSTontrollerPosition
-                bw.Write(false);
-                //PRSTontroller旋轉動畫
-                bw.Write(false);
-                //PRSTontrollerScale
-                bw.Write(false);
-                //fogProperty
-                bw.Write(false);
-                //mtlProperty
-                bw.Write(false);
-                //texProperty
-                bw.Write(false);
-                //toonProperty
-                bw.Write(false);
-                //wireProperty
-                bw.Write(false);
-                //ZBufProperty
-                bw.Write(false);
-                //Group Property
-                bw.Write(false);
-            }
-            else
-            {
-                bw.Write(false);
-                bw.Write(false);
-                bw.Write(false);
-                //AA 47 4B 05 59 23 AlphaProperty
-                bw.Write(false);
-                //AA 47 45 06 39 32 BackFaceProperty
-                bw.Write(false);
-                //AA 47 81 04 AA 19 FogProperty
-                bw.Write(false);
-                //AA 47 92 04 56 1A MtlProperty
-                bw.Write(false);
-                //TexProperty / ColorTontroller 
-                var mat = node.Materials[0].GetTexture(Material.MapDiffuse) as Texture;
-                if (mat != null)
-                {
-                    bw.Write(true);
-                    bw.Write(Str2Hex("AA 47 " + Adler32Hex("TexProperty")));
-                    bw.Write((short)id++);
-                    bw.Write((int)1);
 
-                    //使用材質貼圖
+            bw.Write(false);
+            bw.Write(false);
+            bw.Write(false);
+            //AA 47 4B 05 59 23 AlphaProperty
+            bw.Write(false);
+            //AA 47 45 06 39 32 BackFaceProperty
+            bw.Write(false);
+            //AA 47 81 04 AA 19 FogProperty
+            bw.Write(false);
+            //AA 47 92 04 56 1A MtlProperty
+            bw.Write(false);
+            //TexProperty / ColorTontroller 
+            if (node.Materials.Count > 0)
+            {
+                var mat = node.Materials[0].GetTexture(Material.MapDiffuse) as Texture;
+                bw.Write(true);
+                bw.Write(Str2Hex("AA 47 " + Adler32Hex("TexProperty")));
+                bw.Write((short)id++);
+                bw.Write((int)1);
+
+                //使用材質貼圖
+                bw.Write(true);
+                bw.Write(Str2Hex("AA 27"));
+                bw.Write((short)MeshId++);
+
+                string text = Path.GetFileNameWithoutExtension(mat.FileName); //材質名字不需要格式
+                bw.Write((int)text.Length);
+                bw.Write(Encoding.Unicode.GetBytes(text));
+                bw.Write((int)mat.WrapModeU + 1);
+                bw.Write((int)mat.WrapModeV + 1);
+                int MinFilter = 2; // MINFILTER if == 3, MAXANISOTROPY = u9
+                                   //Console.WriteLine(mat.MinFilter);
+                bw.Write(MinFilter);
+                int MagFilter = 2;
+                //Console.WriteLine(mat.MagFilter);
+                bw.Write(MagFilter);
+                int MipFilter = 2;
+                //Console.WriteLine(mat.MipFilter);
+                bw.Write(MipFilter);
+                int MaxAnisotropy = 1;
+                bw.Write(MaxAnisotropy);
+
+                //TextureOffsetU_Offset 材質滾動
+                bw.Write(false);
+                //TextureOffsetV_Offset
+                bw.Write(false);
+                //TextureOffsetU_Tiling
+                bw.Write(false);
+                //TextureOffsetV_Tiling
+                bw.Write(false);
+                //TextureOffsetAngle
+                bw.Write(false);
+                //TextureAlpha
+                string[] possibleNames = { "opacity", "transparency", "alpha", "TransparencyFactor", "Alpha", "Opacity" };
+
+                object opacityValue = null;
+                string foundName = null;
+
+                foreach (var name in possibleNames)
+                {
+                    opacityValue = mat.GetProperty(name);
+                    if (opacityValue != null)
+                    {
+                        foundName = name;
+                        break;
+                    }
+                }
+
+                if (opacityValue != null && foundName != null)
+                    if (opacityValue is double dVal)
+                        bw.Write((float)dVal);
+                    else
+                        bw.Write((float)1);
+
+                //AlphaTontroller
+                bw.Write(false);
+
+                //Property
+                if (dict.TryGetValue("TextureProperty", out string textureTree))
+                {
                     bw.Write(true);
                     bw.Write(Str2Hex("AA 27"));
                     bw.Write((short)MeshId++);
 
-                    string text = Path.GetFileNameWithoutExtension(mat.FileName); //材質名字不需要格式
-                    bw.Write((int)text.Length);
-                    bw.Write(Encoding.Unicode.GetBytes(text));
-                    bw.Write((int)mat.WrapModeU + 1);
-                    bw.Write((int)mat.WrapModeV + 1);
-                    int MinFilter = 2; // MINFILTER if == 3, MAXANISOTROPY = u9
-                    //Console.WriteLine(mat.MinFilter);
-                    bw.Write(MinFilter);
-                    int MagFilter = 2;
-                    //Console.WriteLine(mat.MagFilter);
-                    bw.Write(MagFilter);
-                    int MipFilter = 2;
-                    //Console.WriteLine(mat.MipFilter);
-                    bw.Write(MipFilter);
-                    int MaxAnisotropy = 1;
-                    bw.Write(MaxAnisotropy);
-
-                    //TextureOffsetU_Offset 材質滾動
-                    bw.Write(false);
-                    //TextureOffsetV_Offset
-                    bw.Write(false);
-                    //TextureOffsetU_Tiling
-                    bw.Write(false);
-                    //TextureOffsetV_Tiling
-                    bw.Write(false);
-                    //TextureOffsetAngle
-                    bw.Write(false);
-                    //TextureAlpha
-                    string[] possibleNames = { "opacity", "transparency", "alpha", "TransparencyFactor", "Alpha", "Opacity" };
-
-                    object opacityValue = null;
-                    string foundName = null;
-
-                    foreach (var name in possibleNames)
-                    {
-                        opacityValue = mat.GetProperty(name);
-                        if (opacityValue != null)
-                        {
-                            foundName = name;
-                            break;
-                        }
-                    }
-
-                    if (opacityValue != null && foundName != null)
-                        if (opacityValue is double dVal)
-                            bw.Write((float)dVal);
-                    else
-                        bw.Write((float)1);
-
-                    //AlphaTontroller
-                    bw.Write(false);
-
-                    //Property
-                    if (dict.TryGetValue("TextureProperty", out string textureTree))
-                    {
-                        bw.Write(true);
-                        bw.Write(Str2Hex("AA 27"));
-                        bw.Write((short)MeshId++);
-
-                        //var roadAttributes = new Dictionary<string, string>();
-                        //var Property = new PropertyNode
-                        //{
-                        //    Name = "property",
-                        //    Desc = "",
-                        //    Attributes = new Dictionary<string, string>(),
-                        //    Children = new List<PropertyNode>
-                        //        {
-                        //            new PropertyNode
-                        //            {
-                        //                Name = "road", //碰撞體
-                        //                Desc = "",
-                        //                Attributes = roadAttributes,
-                        //                Children = new List<PropertyNode>()
-                        //            },
-                        //            new PropertyNode
-                        //            {
-                        //                Name = "shadowed",
-                        //                Desc = "",
-                        //                Attributes = new Dictionary<string, string>
-                        //                {
-                        //                    //{ "r", "128" },
-                        //                    //{ "g", "128" },
-                        //                    //{ "b", "128" },
-                        //                },
-                        //                Children = new List<PropertyNode>()
-                        //            },
-                        //            new PropertyNode
-                        //            {
-                        //                Name = "alphaBias",
-                        //                Desc = "",
-                        //                Attributes = new Dictionary<string, string>
-                        //                {
-                        //                    { "val", "9900" },
-                        //                },
-                        //                Children = new List<PropertyNode>()
-                        //            }
-                        //        }
-                        //};
-                        var Property = ParsePropertyText(textureTree);
-                        Program.WriteProperty(Property, bw);
-                    }
-                    else
-                    {
-                        bw.Write(false);
-                    }
+                    //var roadAttributes = new Dictionary<string, string>();
+                    //var Property = new PropertyNode
+                    //{
+                    //    Name = "property",
+                    //    Desc = "",
+                    //    Attributes = new Dictionary<string, string>(),
+                    //    Children = new List<PropertyNode>
+                    //        {
+                    //            new PropertyNode
+                    //            {
+                    //                Name = "road", //碰撞體
+                    //                Desc = "",
+                    //                Attributes = roadAttributes,
+                    //                Children = new List<PropertyNode>()
+                    //            },
+                    //            new PropertyNode
+                    //            {
+                    //                Name = "shadowed",
+                    //                Desc = "",
+                    //                Attributes = new Dictionary<string, string>
+                    //                {
+                    //                    //{ "r", "128" },
+                    //                    //{ "g", "128" },
+                    //                    //{ "b", "128" },
+                    //                },
+                    //                Children = new List<PropertyNode>()
+                    //            },
+                    //            new PropertyNode
+                    //            {
+                    //                Name = "alphaBias",
+                    //                Desc = "",
+                    //                Attributes = new Dictionary<string, string>
+                    //                {
+                    //                    { "val", "9900" },
+                    //                },
+                    //                Children = new List<PropertyNode>()
+                    //            }
+                    //        }
+                    //};
+                    var Property = ParsePropertyText(textureTree);
+                    Program.WriteProperty(Property, bw);
                 }
                 else
                 {
                     bw.Write(false);
                 }
-                //ToonProperty
-                bw.Write(false);
-                //WireProperty
-                bw.Write(false);
-                //ZBufProperty
-                bw.Write(false);
-                //_additionalProp
+            }
+            else
+            {
                 bw.Write(false);
             }
+            //ToonProperty
+            bw.Write(false);
+            //WireProperty
+            bw.Write(false);
+            //ZBufProperty
+            bw.Write(false);
+            //_additionalProp
+            bw.Write(false);
         }
         public static void StructurePRS(Node node, BinaryWriter bw)
         {
@@ -904,10 +1057,6 @@ namespace Obj21S
             foreach (var nodes in node.ChildNodes)
                 AA47Select(nodes, bw);
 
-            //Vector3 scaleX = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
-            //Vector3 scaleY = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
-            //Vector3 scaleZ = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
-            //obj.ScaleBase = new Vector3[] { scaleX, scaleY, scaleZ };
             bw.Write((float)node.Transform.TransformMatrix.m00);
             bw.Write((float)node.Transform.TransformMatrix.m10);
             bw.Write((float)node.Transform.TransformMatrix.m20);
@@ -918,36 +1067,25 @@ namespace Obj21S
             bw.Write((float)node.Transform.TransformMatrix.m12);
             bw.Write((float)node.Transform.TransformMatrix.m22);
 
-            //obj.Coord = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
             bw.Write((float)node.Transform.Translation.X);
             bw.Write((float)node.Transform.Translation.Y);
             bw.Write((float)node.Transform.Translation.Z);
-            //obj.Scale = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
             node.Transform.TransformMatrix.Decompose(out _, out Aspose.ThreeD.Utilities.Vector3 scaling, out _);
             bw.Write((float)(node.Transform.Scaling.X / scaling.X));
             bw.Write((float)(node.Transform.Scaling.Y / scaling.Y));
             bw.Write((float)(node.Transform.Scaling.Z / scaling.Z));
-            //obj.Bbmin = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
-            //obj.Bbmax = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+
+            BoundingBox bb = new BoundingBox();
             if (node.Entity is Mesh mesh)
-            {
-                BoundingBox bb = mesh.GetBoundingBox();
-                bw.Write((float)bb.Minimum.X);
-                bw.Write((float)bb.Minimum.Y);
-                bw.Write((float)bb.Minimum.Z);
-                bw.Write((float)bb.Maximum.X);
-                bw.Write((float)bb.Maximum.Y);
-                bw.Write((float)bb.Maximum.Z);
-            }
+                bb = mesh.GetBoundingBox();
             else
-            {
-                bw.Write((float)9.999999680285692e+37);
-                bw.Write((float)0);
-                bw.Write((float)0);
-                bw.Write((float)0);
-                bw.Write((float)0);
-                bw.Write((float)0);
-            }
+                bb = node.GetBoundingBox();
+            bw.Write((float)bb.Minimum.X);
+            bw.Write((float)bb.Minimum.Y);
+            bw.Write((float)bb.Minimum.Z);
+            bw.Write((float)bb.Maximum.X);
+            bw.Write((float)bb.Maximum.Y);
+            bw.Write((float)bb.Maximum.Z);
 
         }
         public static string Adler32Hex(string s)

@@ -65,66 +65,13 @@ namespace _1S2Obj
             //PrintAdler32Results(test);
             //string[] test2 = { "ReAirMobile", "ToItemCubeEx", "ToActionCamera", "ToRailZone", "ToSoundDummy", "ReSimpleShadow" , "KartSequence", "CharSequence", "SmoothSequence", "BossSequence" , "PetSequence" , "PetSmoothSequence" };
             //PrintAdler32Results(test2);
-            /*Relement = 3C 03 07 0E
-ReBillboard = 42 04 9F 18
-ReTriList = 82 03 D4 10
-ReTriStrip = F8 03 FC 14
-ReCamera = 00 03 F2 0C
-ReParticleEmitter = C5 06 35 3B
-ReToonRigid = 46 04 2A 19
-ReToonSkinned = 23 05 33 23
-ReAura = 40 02 8D 07
-ReEnchant = 78 03 83 10
-FloatTontroller = 2B 06 FF 2F
-ColorTontroller = 34 06 67 30
-PRSTontroller = 2A 05 4B 22
-VisTontroller = 67 05 0D 25
-MorphTontroller = 3B 06 E9 30
-IntTontroller = 60 05 AB 24
-ParticleTontrolle = F7 06 92 3D
-TontrollerGroup = 42 06 AD 31
-AlphaProperty = 4B 05 59 23
-BackFaceProperty = 45 06 39 32
-FogProperty = 81 04 AA 19
-MtlProperty = 92 04 56 1A
-TexProperty = 96 04 79 1A
-ToonProperty = 05 05 9C 1F
-ZBufProperty = DC 04 E9 1D
-WireProperty = FC 04 4B 1F
-TrackObject = 4C 04 53 19
-ToDummy = CF 02 A8 0A
-ToBlackPlane = 90 04 F8 1C
-ToMesh = 50 02 D4 07
-ToEventMesh = 52 04 5B 19
-ToRoad = 49 02 DE 07
-ToMinimap = 8E 03 40 11
-ToItemCube = D1 03 B6 14
-ToLucci = B3 02 8E 0A
-ToMovableObject = E0 05 61 2E
-TrackContainer = 98 05 F9 28
-GaugeContainer = 8C 05 46 28
-Container = A3 03 9C 11
-ReBoss = 4E 02 93 07
-ReLampFlare = 2B 04 41 18
-ReBalloon = 7E 03 83 10
-RePet2 = 12 02 6E 07
-ReKart = 49 02 8C 07
-ReCharacter = 44 04 6F 18
-ToLucci = B3 02 8E 0A
-ToMovableObject = E0 05 61 2E
-TrackContainer = 98 05 F9 28
+            /*
 ReAirMobile = 2B 04 20 18
 ToItemCubeEx = 8E 04 5A 1D
 ToActionCamera = 6A 05 DA 27
 ToRailZone = E7 03 EE 14
 ToSoundDummy = D8 04 9E 1E
 ReSimpleShadow = 87 05 58 28
-KartSequence = CB 04 8A 1E
-CharSequence = B7 04 BB 1D
-SmoothSequence = B3 05 8F 2A
-BossSequence = D0 04 B9 1E
-PetSequence = 62 04 C9 19
-PetSmoothSequence = DC 06 FB 3C
             */
             //3dmax腳本命令
             //newPoint = point pos:[-0.7400464,-0.06691573,-1.399701E-07]
@@ -148,19 +95,19 @@ PetSmoothSequence = DC 06 FB 3C
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_R04\track.1s";
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\mine_R06\track.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\ice_I05\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\sky\sv_tutorial01\skydome.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\sky\sv_tutorial01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\1\test2.1s";
+                filepath = @"C:\Users\Administrator\Desktop\1\test2.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\beach_R04\test2.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\village_R91\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_L01_02\skydome.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\enchant.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cottonX\model.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\marathon6\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cottonX\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\boss\titanLoader\02\body\model.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazziPremium\model.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\dizni\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\pinkCandy\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\flyingDevil\model.1s";
@@ -350,7 +297,7 @@ PetSmoothSequence = DC 06 FB 3C
             if (!File.Exists(filepath))
             {
                 Console.WriteLine($"File not found: {filepath}");
-                return null;
+                Console.ReadLine();
             }
             using (FileStream fs = new FileStream(filepath, FileMode.Open, FileAccess.Read, FileShare.Read))
             using (BinaryReader f = new BinaryReader(fs))
@@ -460,15 +407,15 @@ PetSmoothSequence = DC 06 FB 3C
                             var CharXml = $"{Path.GetDirectoryName(filepath)}\\param.xml";
                             if (File.Exists(CharXml))
                                 CopyObj.Properties.Add("maxscript", File.ReadAllText(CharXml, Encoding.Unicode));
-                            partObj.Child = CopyObj.Child;
+                            partObj.Child.Add(CopyObj);
                         }
 
                         break;
                     default:
                         partObj.Child.Add(AA47Select(f, "", partObj));
-                        var Bml = Directory.GetFiles(Path.GetDirectoryName(filepath), "*.bml")[0];
-                        if (File.Exists(Bml))
-                            partObj.Properties.Add("maxscript", PrintPropertyTree(ParseProperty(new BinaryReader(new FileStream(Bml, FileMode.Open, FileAccess.Read, FileShare.Read)))));
+                        var Bml = Directory.GetFiles(Path.GetDirectoryName(filepath), "*.bml");
+                        if (Bml.Length > 0)
+                            partObj.Properties.Add("maxscript", PrintPropertyTree(ParseProperty(new BinaryReader(new FileStream(Bml[0], FileMode.Open, FileAccess.Read, FileShare.Read)))));
                         break;
                 }
             }

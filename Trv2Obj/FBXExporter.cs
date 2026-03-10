@@ -302,9 +302,15 @@ namespace _1S2Fbx
                     if (foundPath != null) break;
                 }
 
+                //找不到則尋找上一層
                 if (foundPath == null)
                     if (File.Exists(Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(_filepath)), $"{texName}.png")))
                         foundPath = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(_filepath)), $"{texName}.png");
+
+                //face材質名處理
+                if (foundPath == null)
+                    if (!File.Exists($"{Path.GetDirectoryName(_filepath)}\\{texName}.png"))
+                        foundPath = $"{Path.GetDirectoryName(_filepath)}\\f00.png";
 
                 if (foundPath != null)
                 {

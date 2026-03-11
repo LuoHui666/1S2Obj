@@ -642,6 +642,7 @@ namespace Obj21S
                         bw.Write((float)bb.Maximum.Z);
 
                         Modelattr(node, bw);
+                        bw.Write(0);
 
                         foreach (var item in childNodesSnapshot.Where(n => names.Contains(n.Name)).ToList())
                         {
@@ -707,8 +708,7 @@ namespace Obj21S
                                 StructurePRS(node, bw);
                                 node.Materials.Clear(); //rekart有默認材質
                                 Modelattr(node, bw);
-                                if (mesh.Name != "face")
-                                    bw.Write((float)1);
+                                bw.Write((float)0);
 
                                 bw.Write(Str2Hex("AA 27"));
                                 bw.Write((short)MeshId++);
@@ -732,21 +732,23 @@ namespace Obj21S
                                 }
 
                                 var uvData = mesh.VertexElements.OfType<VertexElementUV>().FirstOrDefault().Data;
+                                var uvIndices = mesh.VertexElements.OfType<VertexElementUV>().FirstOrDefault().Indices;
                                 bw.Write((int)(uvData.Count));
                                 for (int i = 0; i < uvData.Count; i++)
                                 {
-                                    bw.Write((short)0);// 渲染顶点索引
-                                    bw.Write((short)0);// 原始控制点索引（共享几何点）
+                                    bw.Write((short)0);// ControlPointIndex
+                                    bw.Write((short)0);// UVIndex
                                     bw.Write((float)uvData[i].X);
                                     bw.Write((float)(1 - uvData[i].Y));
                                 }
 
-                                var uvIndices = mesh.VertexElements.OfType<VertexElementUV>().FirstOrDefault().Indices;
-                                if (uvIndices.Count != mesh.PolygonCount * 3)
-                                {
-                                    Console.WriteLine($"wtf321");
-                                    Console.ReadLine();
-                                }
+                                //if (uvIndices.Count != mesh.PolygonCount * 3)
+                                //{
+                                //    Console.WriteLine($"wtf321");
+                                //    Console.ReadLine();
+                                //}
+
+                                int[,] adjacency = BuildTriangleAdjacency(mesh);
                                 bw.Write((int)(mesh.PolygonCount));
                                 for (int i = 0; i < mesh.PolygonCount; i++)
                                 {
@@ -756,9 +758,9 @@ namespace Obj21S
                                     bw.Write((ushort)uvIndices[i * 3 + 2]);
 
                                     // ---- triangle adjacency table 三角形邻接表 轮廓检测 ----
-                                    bw.Write((ushort)0);
-                                    bw.Write((ushort)0);
-                                    bw.Write((ushort)0);
+                                    bw.Write((ushort)(adjacency[i, 0] < 0 ? 0xFFFF : adjacency[i, 0]));
+                                    bw.Write((ushort)(adjacency[i, 1] < 0 ? 0xFFFF : adjacency[i, 1]));
+                                    bw.Write((ushort)(adjacency[i, 2] < 0 ? 0xFFFF : adjacency[i, 2]));
 
                                     // vertex index
                                     bw.Write((ushort)mesh.Polygons[i][0]);
@@ -1474,6 +1476,94 @@ namespace Obj21S
             }
 
             return root;
+        }
+        static int[,] BuildTriangleAdjacency(Aspose.ThreeD.Entities.Mesh mesh)
+        {
+            int triCount = mesh.PolygonCount;
+
+            int[,] adjacency = new int[triCount, 3];
+
+            for (int i = 0; i < triCount; i++)
+            {
+                adjacency[i, 0] = -1;
+                adjacency[i, 1] = -1;
+                adjacency[i, 2] = -1;
+            }
+
+            var edgeMap = new Dictionary<Edge, Tuple<int, int>>();
+
+            for (int i = 0; i < triCount; i++)
+            {
+                int v0 = mesh.Polygons[i][0];
+                int v1 = mesh.Polygons[i][1];
+                int v2 = mesh.Polygons[i][2];
+
+                Edge[] edges =
+                {
+                    new Edge(v0, v1),
+                    new Edge(v1, v2),
+                    new Edge(v2, v0)
+                };
+
+                for (int e = 0; e < 3; e++)
+                {
+                    Tuple<int, int> other;
+
+                    if (edgeMap.TryGetValue(edges[e], out other))
+                    {
+                        int otherTri = other.Item1;
+                        int otherEdge = other.Item2;
+
+                        adjacency[i, e] = otherTri;
+                        adjacency[otherTri, otherEdge] = i;
+                    }
+                    else
+                    {
+                        edgeMap[edges[e]] = Tuple.Create(i, e);
+                    }
+                }
+            }
+
+            return adjacency;
+        }
+        struct Edge : IEquatable<Edge>
+        {
+            public int A;
+            public int B;
+
+            public Edge(int a, int b)
+            {
+                if (a < b)
+                {
+                    A = a;
+                    B = b;
+                }
+                else
+                {
+                    A = b;
+                    B = a;
+                }
+            }
+
+            public bool Equals(Edge other)
+            {
+                return A == other.A && B == other.B;
+            }
+
+            public override bool Equals(object obj)
+            {
+                if (obj is Edge)
+                    return Equals((Edge)obj);
+                return false;
+            }
+
+            public override int GetHashCode()
+            {
+                unchecked
+                {
+                    return (A * 397) ^ B;
+                }
+            }
         }
     }
 }

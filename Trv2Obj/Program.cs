@@ -1130,7 +1130,7 @@ ReSimpleShadow = 87 05 58 28
                 var u1 = f.ReadInt32(); //0
                 if (u1 != 0)
                 {
-                    Console.WriteLine("wtf char");
+                    Console.WriteLine($"wtf char:{u1}");
                     Console.ReadLine();
                 }
 
@@ -1166,7 +1166,7 @@ ReSimpleShadow = 87 05 58 28
                 var u1 = f.ReadInt32(); //0
                 if (u1 != 0)
                 {
-                    Console.WriteLine("wtf char");
+                    Console.WriteLine($"wtf kart:{u1} Pos: {f.BaseStream.Position}");
                     Console.ReadLine();
                 }
 
@@ -2823,7 +2823,7 @@ ReSimpleShadow = 87 05 58 28
                     float x = f.ReadSingle();
                     float y = 1 - f.ReadSingle();
                     uvs.Add(new float[] { x, y });
-                    //Console.WriteLine($"uv: {UvVertexIndex} {LogicalIndex} {x} {y}");
+                    //Console.WriteLine($"{obj.Name} uv: {UvVertexIndex} {controlPointIndex} {x} {y}");
                 }
 
                 int structsLength = f.ReadInt32();

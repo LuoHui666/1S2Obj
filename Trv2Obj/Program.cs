@@ -104,7 +104,7 @@ ReSimpleShadow = 87 05 58 28
                 //filepath = @"C:\Users\Administrator\Desktop\village_R91\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_L01_02\skydome.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\enchant.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\marathon6\model.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cottonX_XE\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cottonX\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\boss\titanLoader\02\body\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\dizni\model.1s";
@@ -412,7 +412,7 @@ ReSimpleShadow = 87 05 58 28
 
                         break;
                     default:
-                        partObj.Child.Add(AA47Select(f, "", partObj));
+                        partObj.Child.Add(AA47Select(f, "", new PartObj()));
                         var Bml = Directory.GetFiles(Path.GetDirectoryName(filepath), "*.bml");
                         if (Bml.Length > 0)
                             partObj.Properties.Add("maxscript", PrintPropertyTree(ParseProperty(new BinaryReader(new FileStream(Bml[0], FileMode.Open, FileAccess.Read, FileShare.Read)))));

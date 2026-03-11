@@ -595,17 +595,13 @@ namespace Obj21S
                         bw.Write(nameBytes.Length / 2);
                         bw.Write(nameBytes);
 
-                        //後續處理對象
-                        //if (node.Name == "ShadowPlane" || node.Name == "CollisionBody")
-                        //    break;
-
                         var childNodesSnapshot = node.ChildNodes.ToList();
                         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
                         {
                             "ShadowPlane",
                             "CollisionBody"
                         };
-                        var Nodes = childNodesSnapshot.Where(n => !names.Contains(n.Name)).ToList();
+                        var Nodes = childNodesSnapshot.Where(n => !names.Contains(n.Name)).OrderBy(n => !n.Name.Equals("seat", StringComparison.OrdinalIgnoreCase)).ToList();
 
                         bw.Write((int)Nodes.Count);
                         for (int i = 0; i < Nodes.Count; i++)
@@ -635,11 +631,11 @@ namespace Obj21S
                         else
                             bb = node.GetBoundingBox();
                         bw.Write((float)bb.Minimum.X);
+                        bw.Write((float)bb.Maximum.Z * -1);
                         bw.Write((float)bb.Minimum.Y);
-                        bw.Write((float)bb.Minimum.Z);
                         bw.Write((float)bb.Maximum.X);
+                        bw.Write((float)bb.Minimum.Z * -1);
                         bw.Write((float)bb.Maximum.Y);
-                        bw.Write((float)bb.Maximum.Z);
 
                         Modelattr(node, bw);
                         bw.Write(0);
@@ -651,12 +647,14 @@ namespace Obj21S
                                 case "CollisionBody":
                                     var bbox = item.GetBoundingBox();
                                     bw.Write((float)bbox.Minimum.X);
-                                    bw.Write((float)bbox.Minimum.Z);
+                                    bw.Write((float)bbox.Maximum.Z * -1);
                                     bw.Write((float)bbox.Minimum.Y);
 
                                     bw.Write((float)bbox.Maximum.X);
-                                    bw.Write((float)bbox.Maximum.Z);
+                                    bw.Write((float)bbox.Minimum.Z * -1);
                                     bw.Write((float)bbox.Maximum.Y);
+                                    //Console.WriteLine($"newPoint = point pos:[ {bbox.Minimum.X},{bbox.Maximum.Z * -1},{bbox.Minimum.Y}]");
+                                    //Console.WriteLine($"newPoint = point pos:[ {bbox.Maximum.X},{bbox.Minimum.Z * -1},{bbox.Maximum.Y}]");
                                     break;
                                 case "ShadowPlane":
                                     var ShadowPlaneMesh = item.Entity as Mesh;
@@ -732,7 +730,6 @@ namespace Obj21S
                                 }
 
                                 var uvData = mesh.VertexElements.OfType<VertexElementUV>().FirstOrDefault().Data;
-                                var uvIndices = mesh.VertexElements.OfType<VertexElementUV>().FirstOrDefault().Indices;
                                 bw.Write((int)(uvData.Count));
                                 for (int i = 0; i < uvData.Count; i++)
                                 {
@@ -748,8 +745,9 @@ namespace Obj21S
                                 //    Console.ReadLine();
                                 //}
 
+                                var uvIndices = mesh.VertexElements.OfType<VertexElementUV>().FirstOrDefault().Indices;
                                 int[,] adjacency = BuildTriangleAdjacency(mesh);
-                                bw.Write((int)(mesh.PolygonCount));
+                                bw.Write((int)mesh.PolygonCount);
                                 for (int i = 0; i < mesh.PolygonCount; i++)
                                 {
                                     // uv index
@@ -1083,11 +1081,11 @@ namespace Obj21S
             else
                 bb = node.GetBoundingBox();
             bw.Write((float)bb.Minimum.X);
+            bw.Write((float)bb.Maximum.Z * -1);
             bw.Write((float)bb.Minimum.Y);
-            bw.Write((float)bb.Minimum.Z);
             bw.Write((float)bb.Maximum.X);
+            bw.Write((float)bb.Minimum.Z * -1);
             bw.Write((float)bb.Maximum.Y);
-            bw.Write((float)bb.Maximum.Z);
 
         }
         public static string Adler32Hex(string s)

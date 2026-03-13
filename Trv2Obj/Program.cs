@@ -1,4 +1,5 @@
-﻿using Aspose.ThreeD.Utilities;
+﻿using Aspose.ThreeD.Render;
+using Aspose.ThreeD.Utilities;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -2142,28 +2143,19 @@ ReSimpleShadow = 87 05 58 28
                 bool UseAlpha = f.ReadBoolean(); //啟用透明
                 int AlphaFunction = f.ReadInt32(); //透明度測試函數
                 byte AlphaRef = f.ReadByte(); //透明度
-                string GetBlendArg(int mode) =>
-                    mode == 1 ? "Zero" :
-                    mode == 2 ? "One" :
-                    mode == 3 ? "SourceColor" :
-                    mode == 4 ? "InverseSourceColor" :
-                    mode == 5 ? "SourceAlpha" :
-                    mode == 6 ? "InverseSourceAlpha" :
-                    mode == 7 ? "DestinationAlpha" :
-                    mode == 8 ? "InverseDestinationAlpha" :
-                    mode == 9 ? "DestinationColor" :
-                    mode == 10 ? "InverseDestinationColor" :
-                    mode == 11 ? "SourceAlphaSaturate" :
-                    mode == 12 ? "BothSourceAlpha" :
-                    mode == 13 ? "BothInverseSourceAlpha" :
-                    mode == 14 ? "BlendFactor" :
-                    mode == 15 ? "InverseBlendFactor" :
-                    mode == 16 ? "SourceColor2" :
-                    mode == 17 ? "InverseSourceColor2" :
-                    $"Unknown({mode})";
 
-                CopyList[id] = ("Alpha", $"UseBlend: {UseBlend}\r\n SourceColorFactor: {GetBlendArg(SourceColorFactor)}\r\n DestinationColorFactor: {GetBlendArg(SourceColorFactor)}\r\n UseAlpha: {UseAlpha}\r\n AlphaFunction: {AlphaFunction}\r\n AlphaRef: {AlphaRef}");//給BB 47 材質複用
-                Console.WriteLine($"AlphaProperty:\r\n id: {id}\r\n UseBlend: {UseBlend}\r\n SourceColorFactor: {GetBlendArg(SourceColorFactor)}\r\n DestinationColorFactor: {GetBlendArg(SourceColorFactor)}\r\n UseAlpha: {UseAlpha}\r\n AlphaFunction: {AlphaFunction}\r\n AlphaRef: {AlphaRef}");
+                Mainobj.Alpha = new AlphaProperty
+                {
+                    Id = id,
+                    UseBlend = UseBlend,
+                    SourceColorFactor = (BlendFactor)SourceColorFactor,
+                    DestinationColorFactor = (BlendFactor)DestinationColorFactor,
+                    UseAlpha = UseAlpha,
+                    AlphaFunction = (CompareFunction)AlphaFunction,
+                    AlphaRef = AlphaRef
+                };
+                CopyList[id] = ("Alpha", Mainobj.Alpha.ToString());//給BB 47 材質複用
+                Console.WriteLine(Mainobj.Alpha.ToString());
             }
             //AA 47 45 06 39 32 BackFaceProperty
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x45 && flag[3] == 0x06 && flag[4] == 0x39 && flag[5] == 0x32)
@@ -2664,12 +2656,9 @@ ReSimpleShadow = 87 05 58 28
                                     _sb.AppendLine(sb.ToString());
                                 }
                                 break;
-                            //case "TextureID":
-                            //    if (Mainobj.Name == "Plane02")
-                            //    {
-                            //        Console.WriteLine();
-                            //    }
-                            //    break;
+                            case "Alpha":
+                                Mainobj.Alpha = AlphaProperty.Parse(kv.Value);
+                                break;
                             default:
                                 Mainobj.Properties[kv.Key] = kv.Value;//給BB 47 材質複用
                                 if (kv.Key == "TextureName")
@@ -3524,6 +3513,85 @@ ReSimpleShadow = 87 05 58 28
         public List<KeyframeDataItem> keyframeDataList = new List<KeyframeDataItem>();
         public List<VertexWeight> Weights { get; set; }
         public BoneInfo Bones { get; set; }
+        public AlphaProperty Alpha { get; set; }
+        public class AlphaProperty
+        {
+            public int Id;
+            public bool UseBlend;
+            public BlendFactor SourceColorFactor;
+            public BlendFactor DestinationColorFactor;
+            public bool UseAlpha;
+            public CompareFunction AlphaFunction;
+            public int AlphaRef;
+            public override string ToString()
+            {
+                return $"AlphaProperty:\n" +
+                       $"  Id: {Id}\n" +
+                       $"  UseBlend: {UseBlend}\n" +
+                       $"  SourceColorFactor: {SourceColorFactor}\n" +
+                       $"  DestinationColorFactor: {DestinationColorFactor}\n" +
+                       $"  UseAlpha: {UseAlpha}\n" +
+                       $"  AlphaFunction: {AlphaFunction}\n" +
+                       $"  AlphaRef: {AlphaRef}";
+            }
+            public static AlphaProperty Parse(string text)
+            {
+                var alpha = new AlphaProperty();
+
+                var lines = text.Split(new[] { '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries);
+
+                foreach (var rawLine in lines)
+                {
+                    var line = rawLine.Trim();
+
+                    if (line.StartsWith("AlphaProperty"))
+                        continue;
+
+                    var parts = line.Split(new[] { ':' }, 2);
+                    if (parts.Length != 2)
+                        continue;
+
+                    string key = parts[0].Trim();
+                    string value = parts[1].Trim();
+
+                    switch (key)
+                    {
+                        case "Id":
+                            alpha.Id = int.Parse(value);
+                            break;
+
+                        case "UseBlend":
+                            alpha.UseBlend = bool.Parse(value);
+                            break;
+
+                        case "SourceColorFactor":
+                            alpha.SourceColorFactor =
+                                (BlendFactor)Enum.Parse(typeof(BlendFactor), value);
+                            break;
+
+                        case "DestinationColorFactor":
+                            alpha.DestinationColorFactor =
+                                (BlendFactor)Enum.Parse(typeof(BlendFactor), value);
+                            break;
+
+                        case "UseAlpha":
+                            alpha.UseAlpha = bool.Parse(value);
+                            break;
+
+                        case "AlphaFunction":
+                            alpha.AlphaFunction =
+                                (CompareFunction)Enum.Parse(typeof(CompareFunction), value);
+                            break;
+
+                        case "AlphaRef":
+                            alpha.AlphaRef = int.Parse(value);
+                            break;
+                    }
+                }
+
+                return alpha;
+            }
+        }
         public class VertexWeight
         {
             public short BoneIndex1;

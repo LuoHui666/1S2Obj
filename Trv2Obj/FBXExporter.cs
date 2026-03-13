@@ -320,7 +320,7 @@ namespace _1S2Fbx
                     else
                         matName = $"{partObj.Name}_mat";
 
-                    var mat = new PbrMaterial { Name = matName };
+                    var mat = new PhongMaterial { Name = matName };
                     var diffuse = new Texture { FileName = foundPath };
 
                     if (partObj.Properties.TryGetValue("TextureMode", out string TextureMode))
@@ -334,6 +334,8 @@ namespace _1S2Fbx
                         diffuse.Content = File.ReadAllBytes(foundPath); // 直接嵌入貼圖數據
 
                     mat.SetTexture("DiffuseColor", diffuse);
+                    if (partObj?.Alpha?.UseAlpha == true && partObj?.Alpha?.AlphaRef == 0)
+                        mat.SetTexture("TransparentColor", diffuse);
                     node.Material = mat;
 
                 }
@@ -348,7 +350,7 @@ namespace _1S2Fbx
                 //如果沒有TextureName
                 if (Path.GetFileNameWithoutExtension(_filepath) == "model" && partObj.Vertices.Count != 0)
                 {
-                    var mat = new PbrMaterial { Name = $"{partObj.Name}_mat" };
+                    var mat = new PhongMaterial { Name = $"{partObj.Name}_mat" };
                     if (partObj.Name == "face")
                         mat.SetTexture("DiffuseColor", new Texture { FileName = $"{Path.GetDirectoryName(_filepath)}\\f00_1.png" });
                     else

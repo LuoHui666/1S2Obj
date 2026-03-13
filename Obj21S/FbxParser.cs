@@ -733,17 +733,11 @@ namespace Obj21S
                                 bw.Write((int)(uvData.Count));
                                 for (int i = 0; i < uvData.Count; i++)
                                 {
-                                    bw.Write((short)0);// ControlPointIndex
-                                    bw.Write((short)0);// UVIndex
+                                    bw.Write((ushort)i);// ControlPointIndex
+                                    bw.Write((ushort)0);// UVIndex
                                     bw.Write((float)uvData[i].X);
                                     bw.Write((float)(1 - uvData[i].Y));
                                 }
-
-                                //if (uvIndices.Count != mesh.PolygonCount * 3)
-                                //{
-                                //    Console.WriteLine($"wtf321");
-                                //    Console.ReadLine();
-                                //}
 
                                 var uvIndices = mesh.VertexElements.OfType<VertexElementUV>().FirstOrDefault().Indices;
                                 int[,] adjacency = BuildTriangleAdjacency(mesh);

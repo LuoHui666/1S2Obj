@@ -94,12 +94,12 @@ ReSimpleShadow = 87 05 58 28
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_R022\track.1s";
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_R04\track.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\mine_R06\track.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\ice_I05\track.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\mine_R06\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\northeu_R01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\sky\sv_tutorial01\skydome.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\sky\sv_tutorial01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
-                filepath = @"C:\Users\Administrator\Desktop\1\test2.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\1\test2.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\beach_R04\test2.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\village_R91\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_L01_02\skydome.1s";
@@ -2315,7 +2315,7 @@ ReSimpleShadow = 87 05 58 28
                     else if (type[0] == 0xAA && type[1] == 0x27)
                     {
                         var MeshId = f.ReadInt16();
-                        var TextureName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //ad_ballon
+                        var TextureName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
                         Mainobj.Properties["TextureName"] = TextureName;
                         Mainobj.Properties["TextureID"] = id.ToString();
                         if (CopyList.TryGetValue(id, out var tuple2))
@@ -2653,10 +2653,10 @@ ReSimpleShadow = 87 05 58 28
                                                      .Split('~')[1],
                                         System.Globalization.CultureInfo.InvariantCulture);
                                     sb.AppendLine($"meditMaterials[1] = sceneMaterials[\"{Mainobj.Name}_{id}_mat\"]\r\nset animate on");
-                                    sb.AppendLine($"meditMaterials[1].{ValueType[0].Split('/')[1]}.controller = {type}\r\nanimationRange = interval 0f {(int)Math.Round(((float)endTime / 1000) * 30, MidpointRounding.AwayFromZero)}f");
+                                    sb.AppendLine($"meditMaterials[1].{ValueType[0]}.controller = {type}");
                                     foreach (var item in retrievedList)
                                     {
-                                        sb.AppendLine($"sliderTime = {(int)Math.Round(((float)item.Time / 1000) * 30, MidpointRounding.AwayFromZero)}f;meditMaterials[1].{ValueType[0].Split('/')[1]} = {item.Value1};");
+                                        sb.AppendLine($"sliderTime = {(int)Math.Round(((float)item.Time / 1000) * 30, MidpointRounding.AwayFromZero)}f;meditMaterials[1].{ValueType[0]} = {item.Value1};");
                                         Mainobj.keyframeDataList.Add(item);
                                     }
                                     sb.AppendLine($"set animate off");

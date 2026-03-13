@@ -590,8 +590,10 @@ namespace _1S2Fbx
                     bindPointScaleList.BindKeyframeSequence("Z", z);
                 }
 
-                //uv 動畫
-                //var UvList = partObj.keyframeDataList.Where(item => item.Type.Contains("diffuseMap.coords.U_Offset")).ToList();
+                //如果有 uv 動畫 uv需要恢复 
+                if (partObj.keyframeDataList.Any(item => item.Type.Contains("diffuseMap.coords")))
+                    foreach (var uv in partObj.Uvs)
+                        uv[1] = 1 - uv[1];
 
             }
 

@@ -22,7 +22,7 @@ namespace _1S2Fbx
             _filepath = filepath;
             SavePath = Path.GetDirectoryName(outputFile);
             Scene scene = new Scene();
-            ExportPartObjToNode(scene, scene.RootNode, rootPartObj, false, Matrix4.Identity, false);
+            ExportPartObjToNode(scene, scene.RootNode, rootPartObj, Matrix4.Identity, false);
 
             // 必須是綁定姿勢類型
             Pose bindPose = new Pose("BindPose");
@@ -49,21 +49,14 @@ namespace _1S2Fbx
 
             Console.WriteLine("FBX export success: " + outputFile);
         }
-        static void ExportPartObjToNode(Scene scene, Node parentNode, _1S2Obj.PartObj partObj, bool parentBake, Matrix4 parentBakeMatrix, bool EmbedMaterial = false)
+        static void ExportPartObjToNode(Scene scene, Node parentNode, _1S2Obj.PartObj partObj, Matrix4 parentMatrix, bool EmbedMaterial = false)
         {
+            //if (!IsOrthogonal(partObj.ScaleBase))
+            //    FixNonOrthogonalRecursive(partObj);
+
             Node node = parentNode;
             Matrix4 localMatrix = partObj.GetLocalMatrix();
             localMatrix.Decompose(out _, out Vector3 scaling, out Quaternion rotation);
-
-            bool currentNonOrthogonal = !IsOrthogonal(partObj.ScaleBase);
-            if (currentNonOrthogonal)
-                Console.WriteLine($"NotOrthogonal: {partObj.Name}");
-            bool needBake = parentBake || currentNonOrthogonal;
-            // 当前累计矩阵
-            Matrix4 currentBakeMatrix = parentBakeMatrix;
-            if (needBake)
-                currentBakeMatrix = parentBakeMatrix * localMatrix;
-
 
             //攝像機
             if (partObj.Properties.TryGetValue("ReCamera", out string camera))
@@ -137,7 +130,7 @@ namespace _1S2Fbx
                     }
                     else
                     {
-                        Console.WriteLine($"Duplicate point found and skipped: [{v[0]}, {v[1]}, {v[2]}]");
+                        //Console.WriteLine($"Duplicate point found and skipped: [{v[0]}, {v[1]}, {v[2]}]");
                     }
                 }
                 line.MakeDefaultIndices();
@@ -152,15 +145,15 @@ namespace _1S2Fbx
                     mesh.ControlPoints.Add(new Vector4(v[0], v[1], v[2], 1));
 
                 //非正交修复
-                if (needBake)
-                {
-                    Console.WriteLine($"NotOrthogonal: {partObj.Name}");
-                    for (int i = 0; i < mesh.ControlPoints.Count; i++)
-                        mesh.ControlPoints[i] = currentBakeMatrix * mesh.ControlPoints[i];
+                //if (needBake)
+                //{
+                //    Console.WriteLine($"NotOrthogonal: {partObj.Name}");
+                //    for (int i = 0; i < mesh.ControlPoints.Count; i++)
+                //        mesh.ControlPoints[i] = currentBakeMatrix * mesh.ControlPoints[i];
 
-                    node.Transform.SetScale(1, 1, 1);
-                    node.Transform.SetRotation(1, 0, 0, 0);
-                }
+                //    node.Transform.SetScale(1, 1, 1);
+                //    node.Transform.SetRotation(1, 0, 0, 0);
+                //}
                 //權重表
                 if (partObj.Weights != null)
                 {
@@ -374,9 +367,79 @@ namespace _1S2Fbx
             // 递归子节点
             // =========================
             foreach (var child in partObj.Child)
+                ExportPartObjToNode(scene, node, child, localMatrix,EmbedMaterial);
+        }
+        static void FixNonOrthogonalRecursive(_1S2Obj.PartObj partObj)
+        {
+            Matrix4 localMatrix = partObj.GetLocalMatrix();
+
+            Console.WriteLine($"Bake Node: {partObj.Name}");
+
+            // bake 当前节点顶点
+            if (partObj.Vertices.Count != 0)
             {
-                ExportPartObjToNode(scene, node, child, needBake, currentBakeMatrix, EmbedMaterial);
+                for (int i = 0; i < partObj.Vertices.Count; i++)
+                {
+                    var v = partObj.Vertices[i];
+
+                    Vector4 p = new Vector4(v[0], v[1], v[2], 1);
+                    p = localMatrix * p;
+
+                    v[0] = (float)p.X;
+                    v[1] = (float)p.Y;
+                    v[2] = (float)p.Z;
+                }
             }
+            localMatrix.Decompose(out var pos, out Vector3 scaling, out Quaternion rotation);
+
+            partObj.Scale[0] = 1;
+            partObj.Scale[1] = 1;
+            partObj.Scale[2] = 1;
+            partObj.ScaleBase = new _1S2Obj.Vector3[]
+            {
+                new _1S2Obj.Vector3(1,0,0),
+                new _1S2Obj.Vector3(0,1,0),
+                new _1S2Obj.Vector3(0,0,1)
+            };
+
+            // 子节点继续 bake
+            foreach (var child in partObj.Child)
+                BakeChildRecursive(child, localMatrix);
+        }
+        static void BakeChildRecursive(_1S2Obj.PartObj partObj, Matrix4 parentMatrix)
+        {
+            Console.WriteLine($"Bake Node: {partObj.Name}");
+            Matrix4 localMatrix = partObj.GetLocalMatrix();
+            Matrix4 currentMatrix = parentMatrix * localMatrix;
+
+            if (partObj.Vertices != null)
+            {
+                for (int i = 0; i < partObj.Vertices.Count; i++)
+                {
+                    var v = partObj.Vertices[i];
+
+                    Vector4 p = new Vector4(v[0], v[1], v[2], 1);
+                    p = currentMatrix * p;
+
+                    v[0] = (float)p.X;
+                    v[1] = (float)p.Y;
+                    v[2] = (float)p.Z;
+                }
+            }
+
+            partObj.Scale[0] = 1;
+            partObj.Scale[1] = 1;
+            partObj.Scale[2] = 1;
+            partObj.ScaleBase = new _1S2Obj.Vector3[]
+            {
+                new _1S2Obj.Vector3(1,0,0),
+                new _1S2Obj.Vector3(0,1,0),
+                new _1S2Obj.Vector3(0,0,1)
+            };
+
+            // 继续递归
+            foreach (var child in partObj.Child)
+                BakeChildRecursive(child, currentMatrix);
         }
         static bool IsOrthogonal(_1S2Obj.Vector3[] basis, float epsilon = 1e-4f)
         {

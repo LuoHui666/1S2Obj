@@ -22,7 +22,7 @@ namespace _1S2Fbx
             _filepath = filepath;
             SavePath = Path.GetDirectoryName(outputFile);
             Scene scene = new Scene();
-            ExportPartObjToNode(scene, scene.RootNode, rootPartObj, Matrix4.Identity, false);
+            ExportPartObjToNode(scene, scene.RootNode, rootPartObj, false, Matrix4.Identity, false);
 
             // 必須是綁定姿勢類型
             Pose bindPose = new Pose("BindPose");
@@ -41,21 +41,29 @@ namespace _1S2Fbx
             }
             scene.Poses.Add(bindPose);
 
-            scene.Save(outputFile, FileFormat.FBX7700Binary);
-            //scene.Save(outputFile, FileFormat.FBX7700ASCII);
+            //scene.Save(outputFile, FileFormat.FBX7700Binary);
+            scene.Save(outputFile, FileFormat.FBX7700ASCII);
 
             foreach (var texName in FileNotFoundList)
                 Console.WriteLine($"[警告] 貼圖 {texName} 不存在");
 
             Console.WriteLine("FBX export success: " + outputFile);
         }
-        static void ExportPartObjToNode(Scene scene, Node parentNode, _1S2Obj.PartObj partObj, Matrix4 currentAccumulatedMatrix, bool EmbedMaterial = false)
+        static void ExportPartObjToNode(Scene scene, Node parentNode, _1S2Obj.PartObj partObj, bool parentBake, Matrix4 parentBakeMatrix, bool EmbedMaterial = false)
         {
             Node node = parentNode;
-
-            // 从本地矩阵分解出缩放和旋转，用于正交对象
             Matrix4 localMatrix = partObj.GetLocalMatrix();
             localMatrix.Decompose(out _, out Vector3 scaling, out Quaternion rotation);
+
+            bool currentNonOrthogonal = !IsOrthogonal(partObj.ScaleBase);
+            if (currentNonOrthogonal)
+                Console.WriteLine($"NotOrthogonal: {partObj.Name}");
+            bool needBake = parentBake || currentNonOrthogonal;
+            // 当前累计矩阵
+            Matrix4 currentBakeMatrix = parentBakeMatrix;
+            if (needBake)
+                currentBakeMatrix = parentBakeMatrix * localMatrix;
+
 
             //攝像機
             if (partObj.Properties.TryGetValue("ReCamera", out string camera))
@@ -73,8 +81,8 @@ namespace _1S2Fbx
                     cam.FieldOfViewX = 視野X角度;
                     cam.NearPlane = Math.Max(近距剪切 / 100, 0.01);
                     cam.FarPlane = Math.Max(遠距剪切 / 100, cam.NearPlane);
-                    node = parentNode.CreateChildNode(partObj.Name, cam);
 
+                    node = parentNode.CreateChildNode(partObj.Name, cam);
                     Vector3 eulerAnglesInRadians = rotation.EulerAngles();
                     double rx_deg = eulerAnglesInRadians.X * 180.0 / Math.PI;
                     double ry_deg = eulerAnglesInRadians.Y * 180.0 / Math.PI;
@@ -133,13 +141,6 @@ namespace _1S2Fbx
                     }
                 }
                 line.MakeDefaultIndices();
-                //for (int i = 0; i < line.ControlPoints.Count; i++)
-                //    line.Segments.Add(new int[] { i + 1, i + 2 });
-                //for (int i = 0; i < line.ControlPoints.Count - 1; i++)
-                //{
-                //    line.Segments.Add(new int[] { i, i + 1 });
-                //}
-
                 node.Entity = line;
             }
             else if (partObj.Vertices != null && partObj.Vertices.Count > 0)
@@ -150,6 +151,16 @@ namespace _1S2Fbx
                 foreach (var v in partObj.Vertices)
                     mesh.ControlPoints.Add(new Vector4(v[0], v[1], v[2], 1));
 
+                //非正交修复
+                if (needBake)
+                {
+                    Console.WriteLine($"NotOrthogonal: {partObj.Name}");
+                    for (int i = 0; i < mesh.ControlPoints.Count; i++)
+                        mesh.ControlPoints[i] = currentBakeMatrix * mesh.ControlPoints[i];
+
+                    node.Transform.SetScale(1, 1, 1);
+                    node.Transform.SetRotation(1, 0, 0, 0);
+                }
                 //權重表
                 if (partObj.Weights != null)
                 {
@@ -364,14 +375,16 @@ namespace _1S2Fbx
             // =========================
             foreach (var child in partObj.Child)
             {
-                if (partObj.Name == "skydome" && child.Name == "")
-                    child.Properties = partObj.Properties;
-
-                Matrix4 nextAccumulated = IsNonOrthogonal(partObj.ScaleBase)
-                    ? currentAccumulatedMatrix   // 🔥 關鍵：被烘焙節點不再貢獻 Transform
-                    : currentAccumulatedMatrix * localMatrix;
-                ExportPartObjToNode(scene, node, child, nextAccumulated, EmbedMaterial);
+                ExportPartObjToNode(scene, node, child, needBake, currentBakeMatrix, EmbedMaterial);
             }
+        }
+        static bool IsOrthogonal(_1S2Obj.Vector3[] basis, float epsilon = 1e-4f)
+        {
+            float d01 = Math.Abs(_1S2Obj.Vector3.Dot(basis[0], basis[1]));
+            float d02 = Math.Abs(_1S2Obj.Vector3.Dot(basis[0], basis[2]));
+            float d12 = Math.Abs(_1S2Obj.Vector3.Dot(basis[1], basis[2]));
+
+            return d01 < epsilon && d02 < epsilon && d12 < epsilon;
         }
 
         private static void AddAnimation(_1S2Obj.PartObj partObj, Node node ,Scene scene)
@@ -647,21 +660,6 @@ namespace _1S2Fbx
             }
 
             return map;
-        }
-        static bool IsNonOrthogonal(_1S2Obj.Vector3[] ScaleBase, double epsilon = 1e-5)
-        {
-            var x = ScaleBase[0];
-            var y = ScaleBase[1];
-            var z = ScaleBase[2];
-
-            double lenX = Math.Sqrt(_1S2Obj.Vector3.Dot(x, x));
-            double lenY = Math.Sqrt(_1S2Obj.Vector3.Dot(y, y));
-            double lenZ = Math.Sqrt(_1S2Obj.Vector3.Dot(z, z));
-
-            return
-                Math.Abs(lenX - 1.0) > epsilon ||
-                Math.Abs(lenY - 1.0) > epsilon ||
-                Math.Abs(lenZ - 1.0) > epsilon;
         }
         static void AddBoneHierarchy(_1S2Obj.PartObj partObj, Node parentNode, Scene scene, Dictionary<int, Bone> boneDict, SkinDeformer skin)
         {

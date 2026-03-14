@@ -95,8 +95,8 @@ ReSimpleShadow = 87 05 58 28
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_R022\track.1s";
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_R04\track.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\mine_R06\track.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\northeu_R01\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\mine_R06\track.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\beach_R04\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\sky\sv_tutorial01\skydome.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\sky\sv_tutorial01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
@@ -2677,7 +2677,7 @@ ReSimpleShadow = 87 05 58 28
             // 未知对象类型，输出警告信息
             else
             {
-                Console.WriteLine($"Track未知对象类型: {flag[0]:X2} {flag[1]:X2} {flag[2]:X2} {flag[3]:X2} {flag[4]:X2} {flag[5]:X2} Pos: {f.BaseStream.Position - 6}");
+                Console.WriteLine($"AA 47 UNKNOW: {flag[0]:X2} {flag[1]:X2} {flag[2]:X2} {flag[3]:X2} {flag[4]:X2} {flag[5]:X2} Pos: {f.BaseStream.Position - 6}");
                 Console.ReadLine();
             }
             return Mainobj;
@@ -3624,6 +3624,42 @@ ReSimpleShadow = 87 05 58 28
 
             Properties = new Dictionary<string, string>();
             keyframeDataList = new List<KeyframeDataItem>();
+        }
+        public override string ToString()
+        {
+            var sb = new System.Text.StringBuilder();
+
+            sb.AppendLine("PartObj:");
+            sb.AppendLine($"  Name: {Name}");
+            sb.AppendLine($"  Vertices: {Vertices?.Count ?? 0}");
+            sb.AppendLine($"  UVs: {Uvs?.Count ?? 0}");
+            sb.AppendLine($"  Indices: {Indices?.Count ?? 0}");
+            sb.AppendLine($"  UV Indices: {Uvindices?.Count ?? 0}");
+            sb.AppendLine($"  Normals: {Tangent?.Count ?? 0}");
+            sb.AppendLine($"  NormalIndices: {NormalIndices?.Count ?? 0}");
+            sb.AppendLine($"  Child Count: {Child?.Count ?? 0}");
+
+            sb.AppendLine($"  Coord: {Coord?[0]}, {Coord?[1]}, {Coord?[2]}");
+            sb.AppendLine($"  Scale: {Scale?[0]}, {Scale?[1]}, {Scale?[2]}");
+
+            sb.AppendLine("  ScaleBase:");
+            sb.AppendLine($"    [{ScaleBase?[0].X}, {ScaleBase?[0].Y}, {ScaleBase?[0].Z}]");
+            sb.AppendLine($"    [{ScaleBase?[1].X}, {ScaleBase?[1].Y}, {ScaleBase?[1].Z}]");
+            sb.AppendLine($"    [{ScaleBase?[2].X}, {ScaleBase?[2].Y}, {ScaleBase?[2].Z}]");
+
+            sb.AppendLine($"  BbMin: {Bbmin?[0]}, {Bbmin?[1]}, {Bbmin?[2]}");
+            sb.AppendLine($"  BbMax: {Bbmax?[0]}, {Bbmax?[1]}, {Bbmax?[2]}");
+
+            sb.AppendLine($"  Keyframes: {keyframeDataList?.Count ?? 0}");
+
+            sb.AppendLine("  Properties:");
+            if (Properties != null && Properties.Count > 0)
+                foreach (var kv in Properties)
+                    sb.AppendLine($"    {kv.Key}: {kv.Value}");
+            else
+                sb.AppendLine("    (none)");
+
+            return sb.ToString();
         }
         public Matrix4 GetLocalMatrix()
         {

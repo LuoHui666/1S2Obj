@@ -97,12 +97,8 @@ ReSimpleShadow = 87 05 58 28
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_R04\track.1s";
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\mine_R06\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\beach_R04\track.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\sky\sv_tutorial01\skydome.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\sky\sv_tutorial01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test2.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\beach_R04\test2.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\village_R91\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_L01_02\skydome.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\enchant.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cottonX_XE\model.1s";
@@ -163,70 +159,73 @@ ReSimpleShadow = 87 05 58 28
                 }
             }
             //輸出3dmax腳本
-            _sb.Insert(0, $"animationRange = interval 0f {(int)Math.Round((float)partObj.GetMaxTimeRecursive() / 1000 * 30, MidpointRounding.AwayFromZero)}f\r\n");
-            foreach (var mainObj in partObj.Child)
-                ProcessVisRecursive(mainObj);
-            void ProcessVisRecursive(PartObj node)
+            if (partObj.GetMaxTimeRecursive() > 0)
             {
-                var sb = new StringBuilder();
-                if (node == null)
-                    return;
-
-                // VisTontrollerUV動畫
-                var visList = node.keyframeDataList?.Where(x => x.Type == "VisTontroller").ToList();
-                if (visList != null && visList.Count > 0 && node.Child.Count > 0)
+                _sb.Insert(0, $"animationRange = interval 0f {(int)Math.Round((float)partObj.GetMaxTimeRecursive() / 1000 * 30, MidpointRounding.AwayFromZero)}f\r\n");
+                foreach (var mainObj in partObj.Child)
+                    ProcessVisRecursive(mainObj);
+                void ProcessVisRecursive(PartObj node)
                 {
-                    foreach (var child in node.Child)
-                    {
-                        child.Properties.TryGetValue("TextureID", out var TexID);
-                        sb.AppendLine($"meditMaterials[1] = sceneMaterials[\"{child.Name}_{TexID}_mat\"]\r\nset animate on");
-                        sb.AppendLine("meditMaterials[1].opacity.controller = Linear_Float()");
-                        foreach (var vis in visList)
-                        {
-                            int frame = (int)Math.Round(
-                                vis.Time / 1000f * 30f,
-                                MidpointRounding.AwayFromZero);
+                    var sb = new StringBuilder();
+                    if (node == null)
+                        return;
 
-                            sb.AppendLine($"sliderTime = {frame}f;meditMaterials[1].opacity = {vis.Value1 * 100};");
+                    // VisTontrollerUV動畫
+                    var visList = node.keyframeDataList?.Where(x => x.Type == "VisTontroller").ToList();
+                    if (visList != null && visList.Count > 0 && node.Child.Count > 0)
+                    {
+                        foreach (var child in node.Child)
+                        {
+                            child.Properties.TryGetValue("TextureID", out var TexID);
+                            sb.AppendLine($"meditMaterials[1] = sceneMaterials[\"{child.Name}_{TexID}_mat\"]\r\nset animate on");
+                            sb.AppendLine("meditMaterials[1].opacity.controller = Linear_Float()");
+                            foreach (var vis in visList)
+                            {
+                                int frame = (int)Math.Round(
+                                    vis.Time / 1000f * 30f,
+                                    MidpointRounding.AwayFromZero);
+
+                                sb.AppendLine($"sliderTime = {frame}f;meditMaterials[1].opacity = {vis.Value1 * 100};");
+                            }
+                            sb.AppendLine("set animate off");
+                            //Console.WriteLine($"---- 3dmax 腳本動畫 -----\r\n{sb}");
+                            _sb.AppendLine(sb.ToString());
                         }
-                        sb.AppendLine("set animate off");
-                        //Console.WriteLine($"---- 3dmax 腳本動畫 -----\r\n{sb}");
+                    }
+                    // PrsTontrollerUV動畫
+                    if (node.keyframeDataList.Count > 1 && node.Vertices.Count != 0)
+                    {
+                        node.Properties.TryGetValue("TextureID", out var TexID);
+                        sb.AppendLine($"meditMaterials[1] = sceneMaterials[\"{node.Name}_{TexID}_mat\"]\r\nset animate on");
+                        //分類
+                        Dictionary<string, List<KeyframeDataItem>> groupedByKeyType = node.keyframeDataList
+                            .GroupBy(item => item.Type) // 以 item.Type 作為分組鍵
+                            .ToDictionary(group => group.Key, group => group.ToList()); // 轉換為 Dictionary
+                        foreach (var keyframeGroup in groupedByKeyType)
+                        {
+                            if (keyframeGroup.Value.Count > 1)
+                            {
+                                sb.AppendLine($"meditMaterials[1].{keyframeGroup.Key}.controller = {(keyframeGroup.Value[1].Value6 == 3 ? "Bezier" : "Linear")}_Float()");
+                                if (keyframeGroup.Value[0].ToString() != keyframeGroup.Value[1].ToString())
+                                    foreach (var keyframe in keyframeGroup.Value)
+                                        sb.AppendLine($"sliderTime = {(int)Math.Round((float)keyframe.Time / 1000 * 30, MidpointRounding.AwayFromZero)}f;meditMaterials[1].{keyframe.Type} = {keyframe.Value1};");
+                                else
+                                    sb.AppendLine($"sliderTime = {(int)Math.Round((float)keyframeGroup.Value[0].Time / 1000 * 30, MidpointRounding.AwayFromZero)}f;meditMaterials[1].{keyframeGroup.Value[0].Type} = {keyframeGroup.Value[0].Value1};");
+                            }
+
+                        }
+                        sb.AppendLine($"set animate off");
+                        //Console.WriteLine($"---- 3dmax 腳本動畫 -----\r\n{sb.ToString()}");
                         _sb.AppendLine(sb.ToString());
                     }
-                }
-                // PrsTontrollerUV動畫
-                if (node.keyframeDataList.Count > 1 && node.Vertices.Count != 0)
-                {
-                    node.Properties.TryGetValue("TextureID", out var TexID);
-                    sb.AppendLine($"meditMaterials[1] = sceneMaterials[\"{node.Name}_{TexID}_mat\"]\r\nset animate on");
-                    //分類
-                    Dictionary<string, List<KeyframeDataItem>> groupedByKeyType = node.keyframeDataList
-                        .GroupBy(item => item.Type) // 以 item.Type 作為分組鍵
-                        .ToDictionary(group => group.Key, group => group.ToList()); // 轉換為 Dictionary
-                    foreach (var keyframeGroup in groupedByKeyType)
-                    {
-                        if (keyframeGroup.Value.Count > 1)
-                        {
-                            sb.AppendLine($"meditMaterials[1].{keyframeGroup.Key}.controller = {(keyframeGroup.Value[1].Value6 == 3 ? "Bezier" : "Linear")}_Float()");
-                            if (keyframeGroup.Value[0].ToString() != keyframeGroup.Value[1].ToString())
-                                foreach (var keyframe in keyframeGroup.Value)
-                                    sb.AppendLine($"sliderTime = {(int)Math.Round((float)keyframe.Time / 1000 * 30, MidpointRounding.AwayFromZero)}f;meditMaterials[1].{keyframe.Type} = {keyframe.Value1};");
-                            else
-                                sb.AppendLine($"sliderTime = {(int)Math.Round((float)keyframeGroup.Value[0].Time / 1000 * 30, MidpointRounding.AwayFromZero)}f;meditMaterials[1].{keyframeGroup.Value[0].Type} = {keyframeGroup.Value[0].Value1};");
-                        }
 
-                    }
-                    sb.AppendLine($"set animate off");
-                    //Console.WriteLine($"---- 3dmax 腳本動畫 -----\r\n{sb.ToString()}");
-                    _sb.AppendLine(sb.ToString());
+                    // 递归处理子节点
+                    foreach (var child in node.Child)
+                        ProcessVisRecursive(child);
                 }
-
-                // 递归处理子节点
-                foreach (var child in node.Child)
-                    ProcessVisRecursive(child);
+                Console.WriteLine("\r\n" + _sb.ToString());
+                partObj.Properties.Add("maxscript", _sb.ToString());
             }
-            Console.WriteLine("\r\n" + _sb.ToString());
-            partObj.Properties.Add("maxscript", _sb.ToString());
 
             _1S2Fbx.FbxExporter.ExportToFbx(partObj, Path.Combine(SavePath, $"{Path.GetFileName(Path.GetDirectoryName(filepath))}_{Path.GetFileNameWithoutExtension(filepath)}.fbx"), filepath);
             Console.ReadLine();
@@ -3690,7 +3689,7 @@ ReSimpleShadow = 87 05 58 28
         }
         public int GetMaxTimeRecursive()
         {
-            int currentMax = int.MinValue; // 使用 int.MinValue 作為初始值，確保任何實際 Time 值都比它大
+            int currentMax = 0;
             if (this.keyframeDataList != null && this.keyframeDataList.Any())
                 currentMax = this.keyframeDataList.Max(item => item.Time);
 

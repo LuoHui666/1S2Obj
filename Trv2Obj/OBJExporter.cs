@@ -587,7 +587,7 @@ namespace _1S2Obj
                 combined.T[2] = Mt[2] + parent.T[2];
                 return combined;
             }
-            private static TransformStack BuildLocalFromPart(PartObj obj)
+            public static TransformStack BuildLocalFromPart(PartObj obj)
             {
                 TransformStack result = new TransformStack();
 

@@ -2939,9 +2939,13 @@ ReSimpleShadow = 87 05 58 28
             if (HasUV)
             {
                 f.ReadBytes(0x1); // 00
-                long uvSeek = f.BaseStream.Position;//位置
+                bool flipV = !obj.keyframeDataList.Any(x => x.Type.Contains("diffuseMap.coords"));
                 for (int i = 0; i < VertLen; i++)
-                    uvs.Add(new float[] { f.ReadSingle(), 1 - f.ReadSingle() });
+                {
+                    float u = f.ReadSingle();
+                    float v = f.ReadSingle();
+                    uvs.Add(new float[] { u, flipV ? 1 - v : v });
+                }
 
                 //AA 47 3B 06 E9 30 MorphTontroller
                 if (f.ReadBoolean())

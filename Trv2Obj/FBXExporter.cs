@@ -8,6 +8,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using static _1S2Obj.OBJExporter;
 
 namespace _1S2Fbx
 {
@@ -16,13 +17,15 @@ namespace _1S2Fbx
         public static string SavePath = @"C:\Users\Administrator\Desktop\1\";
         public static string _filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cotton1\model.1s";
         public static List<string> FileNotFoundList = new List<string>();
+        public static bool EmbedMaterial = true; //是否嵌入貼圖
         public static void ExportToFbx(_1S2Obj.PartObj rootPartObj, string outputFile, string filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cotton1\model.1s")
         {
+            BakePartObjRecursive(rootPartObj, new TransformStack()); //走烘焙但動畫有問題
             //testfbx();
             _filepath = filepath;
             SavePath = Path.GetDirectoryName(outputFile);
             Scene scene = new Scene();
-            ExportPartObjToNode(scene, scene.RootNode, rootPartObj, Matrix4.Identity, false);
+            ExportPartObjToNode(scene, scene.RootNode, rootPartObj, Matrix4.Identity);
 
             // 必須是綁定姿勢類型
             Pose bindPose = new Pose("BindPose");
@@ -34,26 +37,23 @@ namespace _1S2Fbx
                 Matrix4 transM = Matrix4.Translate(t.Translation);
                 Matrix4 rotM = Matrix4.Rotate(t.Rotation);
                 Matrix4 scaleM = Matrix4.Scale(t.Scaling);
-                pose.AddBonePose(node2, scaleM * rotM * transM, true); // localMatrix=true
+                pose.AddBonePose(node2, scaleM * rotM * transM, true);
 
                 foreach (var child in node2.ChildNodes)
                     AddNodeAndChildrenToBindPose(pose, child);
             }
             scene.Poses.Add(bindPose);
 
-            //scene.Save(outputFile, FileFormat.FBX7700Binary);
-            scene.Save(outputFile, FileFormat.FBX7700ASCII);
+            scene.Save(outputFile, FileFormat.FBX7700Binary);
+            //scene.Save(outputFile, FileFormat.FBX7700ASCII);
 
             foreach (var texName in FileNotFoundList)
                 Console.WriteLine($"[警告] 貼圖 {texName} 不存在");
 
             Console.WriteLine("FBX export success: " + outputFile);
         }
-        static void ExportPartObjToNode(Scene scene, Node parentNode, _1S2Obj.PartObj partObj, Matrix4 parentMatrix, bool EmbedMaterial = false)
+        static void ExportPartObjToNode(Scene scene, Node parentNode, _1S2Obj.PartObj partObj, Matrix4 parentMatrix)
         {
-            //if (!IsOrthogonal(partObj.ScaleBase))
-            //    FixNonOrthogonalRecursive(partObj);
-
             Node node = parentNode;
             Matrix4 localMatrix = partObj.GetLocalMatrix();
             localMatrix.Decompose(out _, out Vector3 scaling, out Quaternion rotation);
@@ -145,15 +145,15 @@ namespace _1S2Fbx
                     mesh.ControlPoints.Add(new Vector4(v[0], v[1], v[2], 1));
 
                 //非正交修复
-                //if (needBake)
-                //{
-                //    Console.WriteLine($"NotOrthogonal: {partObj.Name}");
-                //    for (int i = 0; i < mesh.ControlPoints.Count; i++)
-                //        mesh.ControlPoints[i] = currentBakeMatrix * mesh.ControlPoints[i];
+                if (!IsOrthogonal(partObj.ScaleBase))
+                {
+                    Console.WriteLine($"NotOrthogonal: {partObj.Name}");
+                    for (int i = 0; i < mesh.ControlPoints.Count; i++)
+                        mesh.ControlPoints[i] = localMatrix * mesh.ControlPoints[i];
 
-                //    node.Transform.SetScale(1, 1, 1);
-                //    node.Transform.SetRotation(1, 0, 0, 0);
-                //}
+                    node.Transform.SetScale(1, 1, 1);
+                    node.Transform.SetRotation(1, 0, 0, 0);
+                }
                 //權重表
                 if (partObj.Weights != null)
                 {
@@ -367,79 +367,7 @@ namespace _1S2Fbx
             // 递归子节点
             // =========================
             foreach (var child in partObj.Child)
-                ExportPartObjToNode(scene, node, child, localMatrix,EmbedMaterial);
-        }
-        static void FixNonOrthogonalRecursive(_1S2Obj.PartObj partObj)
-        {
-            Matrix4 localMatrix = partObj.GetLocalMatrix();
-
-            Console.WriteLine($"Bake Node: {partObj.Name}");
-
-            // bake 当前节点顶点
-            if (partObj.Vertices.Count != 0)
-            {
-                for (int i = 0; i < partObj.Vertices.Count; i++)
-                {
-                    var v = partObj.Vertices[i];
-
-                    Vector4 p = new Vector4(v[0], v[1], v[2], 1);
-                    p = localMatrix * p;
-
-                    v[0] = (float)p.X;
-                    v[1] = (float)p.Y;
-                    v[2] = (float)p.Z;
-                }
-            }
-            localMatrix.Decompose(out var pos, out Vector3 scaling, out Quaternion rotation);
-
-            partObj.Scale[0] = 1;
-            partObj.Scale[1] = 1;
-            partObj.Scale[2] = 1;
-            partObj.ScaleBase = new _1S2Obj.Vector3[]
-            {
-                new _1S2Obj.Vector3(1,0,0),
-                new _1S2Obj.Vector3(0,1,0),
-                new _1S2Obj.Vector3(0,0,1)
-            };
-
-            // 子节点继续 bake
-            foreach (var child in partObj.Child)
-                BakeChildRecursive(child, localMatrix);
-        }
-        static void BakeChildRecursive(_1S2Obj.PartObj partObj, Matrix4 parentMatrix)
-        {
-            Console.WriteLine($"Bake Node: {partObj.Name}");
-            Matrix4 localMatrix = partObj.GetLocalMatrix();
-            Matrix4 currentMatrix = parentMatrix * localMatrix;
-
-            if (partObj.Vertices != null)
-            {
-                for (int i = 0; i < partObj.Vertices.Count; i++)
-                {
-                    var v = partObj.Vertices[i];
-
-                    Vector4 p = new Vector4(v[0], v[1], v[2], 1);
-                    p = currentMatrix * p;
-
-                    v[0] = (float)p.X;
-                    v[1] = (float)p.Y;
-                    v[2] = (float)p.Z;
-                }
-            }
-
-            partObj.Scale[0] = 1;
-            partObj.Scale[1] = 1;
-            partObj.Scale[2] = 1;
-            partObj.ScaleBase = new _1S2Obj.Vector3[]
-            {
-                new _1S2Obj.Vector3(1,0,0),
-                new _1S2Obj.Vector3(0,1,0),
-                new _1S2Obj.Vector3(0,0,1)
-            };
-
-            // 继续递归
-            foreach (var child in partObj.Child)
-                BakeChildRecursive(child, currentMatrix);
+                ExportPartObjToNode(scene, node, child, localMatrix);
         }
         static bool IsOrthogonal(_1S2Obj.Vector3[] basis, float epsilon = 1e-4f)
         {
@@ -449,7 +377,29 @@ namespace _1S2Fbx
 
             return d01 < epsilon && d02 < epsilon && d12 < epsilon;
         }
+        static void BakePartObjRecursive(_1S2Obj.PartObj obj, TransformStack parentTransform)
+        {
+            // 累积 transform
+            TransformStack currentTransform = TransformStack.Combine(parentTransform, obj);
+            // bake 当前节点 mesh
+            for (int i = 0; i < obj.Vertices.Count; i++)
+                obj.Vertices[i] = currentTransform.ApplyToVertex(obj.Vertices[i]);
 
+            // transform 清零
+            obj.Coord = new float[] { 0, 0, 0 };
+            obj.Scale = new float[] { 1, 1, 1 };
+            obj.ScaleBase = new _1S2Obj.Vector3[]
+            {
+                    new _1S2Obj.Vector3(1,0,0),
+                    new _1S2Obj.Vector3(0,1,0),
+                    new _1S2Obj.Vector3(0,0,1)
+            };
+            obj.keyframeDataList = new List<_1S2Obj.KeyframeDataItem>();
+
+            // 递归子节点
+            foreach (var child in obj.Child)
+                BakePartObjRecursive(child, currentTransform);
+        }
         private static void AddAnimation(_1S2Obj.PartObj partObj, Node node ,Scene scene)
         {
             //動畫
@@ -667,14 +617,7 @@ namespace _1S2Fbx
                     bindPointScaleList.BindKeyframeSequence("Y", y);
                     bindPointScaleList.BindKeyframeSequence("Z", z);
                 }
-
-                //如果有 uv 動畫 uv需要恢复 
-                if (partObj.keyframeDataList.Any(item => item.Type.Contains("diffuseMap.coords")))
-                    foreach (var uv in partObj.Uvs)
-                        uv[1] = 1 - uv[1];
-
             }
-
         }
 
         private static void testfbx()

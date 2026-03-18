@@ -17,10 +17,10 @@ namespace _1S2Fbx
         public static string SavePath = @"C:\Users\Administrator\Desktop\1\";
         public static string _filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cotton1\model.1s";
         public static List<string> FileNotFoundList = new List<string>();
-        public static bool EmbedMaterial = true; //是否嵌入貼圖
+        public static bool EmbedMaterial = false; //是否嵌入貼圖
         public static void ExportToFbx(_1S2Obj.PartObj rootPartObj, string outputFile, string filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cotton1\model.1s")
         {
-            BakePartObjRecursive(rootPartObj, new TransformStack()); //走烘焙但動畫有問題
+            //BakePartObjRecursive(rootPartObj, new TransformStack()); //走烘焙但動畫有問題
             //testfbx();
             _filepath = filepath;
             SavePath = Path.GetDirectoryName(outputFile);
@@ -44,8 +44,8 @@ namespace _1S2Fbx
             }
             scene.Poses.Add(bindPose);
 
-            scene.Save(outputFile, FileFormat.FBX7700Binary);
-            //scene.Save(outputFile, FileFormat.FBX7700ASCII);
+            //scene.Save(outputFile, FileFormat.FBX7700Binary);
+            scene.Save(outputFile, FileFormat.FBX7700ASCII);
 
             foreach (var texName in FileNotFoundList)
                 Console.WriteLine($"[警告] 貼圖 {texName} 不存在");
@@ -247,7 +247,7 @@ namespace _1S2Fbx
             }
             else
             {
-                //不正常對象
+                //dummy對象處理
                 //Console.WriteLine(partObj.Name);
             }
 
@@ -363,9 +363,7 @@ namespace _1S2Fbx
                 }
             }
 
-            // =========================
             // 递归子节点
-            // =========================
             foreach (var child in partObj.Child)
                 ExportPartObjToNode(scene, node, child, localMatrix);
         }
@@ -390,9 +388,9 @@ namespace _1S2Fbx
             obj.Scale = new float[] { 1, 1, 1 };
             obj.ScaleBase = new _1S2Obj.Vector3[]
             {
-                    new _1S2Obj.Vector3(1,0,0),
-                    new _1S2Obj.Vector3(0,1,0),
-                    new _1S2Obj.Vector3(0,0,1)
+                new _1S2Obj.Vector3(1,0,0),
+                new _1S2Obj.Vector3(0,1,0),
+                new _1S2Obj.Vector3(0,0,1)
             };
             obj.keyframeDataList = new List<_1S2Obj.KeyframeDataItem>();
 

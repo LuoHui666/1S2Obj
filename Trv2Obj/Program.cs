@@ -95,7 +95,7 @@ ReSimpleShadow = 87 05 58 28
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_R022\track.1s";
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_R04\track.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\mine_R06\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\mine_R03\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\beach_R04\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test2.1s";
@@ -349,16 +349,16 @@ ReSimpleShadow = 87 05 58 28
                     case "model":
                         //嵌入所有動畫
                         var mergeAni = new PartObj { Name = "mergeAni" };
-                        string[] AniPath = Directory.GetFiles(Path.GetDirectoryName(filepath), "f*.1s", SearchOption.AllDirectories)
-                            .Where(file => System.Text.RegularExpressions.Regex.IsMatch(
-                                Path.GetFileNameWithoutExtension(file),
-                                @"^f\d{2}$" // 正規表示式：以 f 開頭，後面跟 2 個數字，結尾
-                            ))
-                            .ToArray();
-                        foreach (var FilePath in AniPath)
-                            using (BinaryReader ff = new BinaryReader(new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.Read)))
-                                mergeAni.Child.Add(AA47Select(ff, Path.GetFileNameWithoutExtension(FilePath), new PartObj()));
-                        mergeAni = MergeAnimationChildren(mergeAni.Child);
+                        //string[] AniPath = Directory.GetFiles(Path.GetDirectoryName(filepath), "f*.1s", SearchOption.AllDirectories)
+                        //    .Where(file => System.Text.RegularExpressions.Regex.IsMatch(
+                        //        Path.GetFileNameWithoutExtension(file),
+                        //        @"^f\d{2}$" // 正規表示式：以 f 開頭，後面跟 2 個數字，結尾
+                        //    ))
+                        //    .ToArray();
+                        //foreach (var FilePath in AniPath)
+                        //    using (BinaryReader ff = new BinaryReader(new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.Read)))
+                        //        mergeAni.Child.Add(AA47Select(ff, Path.GetFileNameWithoutExtension(FilePath), new PartObj()));
+                        //mergeAni = MergeAnimationChildren(mergeAni.Child);
 
                         //讀取模型並添加動畫
                         var filePath = Path.Combine(Path.GetDirectoryName(((FileStream)f.BaseStream).Name), "model.1s");
@@ -996,7 +996,7 @@ ReSimpleShadow = 87 05 58 28
                     var obj = new PartObj();
                     obj.Name = $"{CharAniTable[j]}";
 
-                    // BindPose World（静态绑定姿态）用于蒙皮
+                    // BindPose（静态绑定姿态）用于蒙皮
                     Vector3 basisX = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
                     float posX = f.ReadSingle();
                     Vector3 basisY = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
@@ -1010,6 +1010,8 @@ ReSimpleShadow = 87 05 58 28
                         posX, posY, posZ, 1
                     );
                     obj.BindPoseMatrix = BindPoseMatrix;
+                    //f.BaseStream.Seek(-0x30, SeekOrigin.Current);
+                    //Console.WriteLine($"\"{BitConverter.ToString(f.ReadBytes(0x30)).Replace("-"," ")}\",");
 
                     // 局部矩陣
                     basisX = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
@@ -1025,27 +1027,18 @@ ReSimpleShadow = 87 05 58 28
                         basisZ.X, basisZ.Y, basisZ.Z, 0,
                         posX2, posY2, posZ2, 1
                     );
-
                     // --- 分解矩阵得到最终局部和世界坐标 ---
-                    //BindPoseMatrix.Decompose(out var pBind, out var sBind, out var rBind);
                     localMatrix.Decompose(out var pLocal, out var sLocal, out var rLocal);
-
-                    //Console.WriteLine(obj.Name);
-                    //Console.WriteLine($"Local Pos: {posX},{posY},{posZ}");
-                    //Console.WriteLine($"Bind Pos: {pBind.X},{pBind.Y},{pBind.Z}");
-                    //Console.WriteLine($"Local sca: {sLocal.X},{sLocal.Y},{sLocal.Z}");
-                    //Console.WriteLine($"Bind sca: {sBind.X},{sBind.Y},{sBind.Z}");
-                    //Console.WriteLine($"Local rot: {rLocal.X},{rLocal.Y},{rLocal.Z}");
-                    //Console.WriteLine($"Bind rot: {rBind.X},{rBind.Y},{rBind.Z}");
-                    //obj.Coord = new float[3] { posX, posY, posZ };
-                    //obj.Scale = new float[3] { (float)sLocal.X, (float)sLocal.Y, (float)sLocal.Z };
                     obj.Coord = new float[3] { (float)pLocal.X, (float)pLocal.Y, (float)pLocal.Z };
                     obj.Scale = new float[3] { (float)sLocal.X, (float)sLocal.Y, (float)sLocal.Z };
+
+                    //Console.WriteLine(BindPoseMatrix.ToString());
+                    //Console.WriteLine(localMatrix.ToString());
 
                     var FatherIndex = f.ReadInt16();//隸屬於誰
                     var unknow = f.ReadBoolean(); //是子結尾?
                     var Add2Child = f.ReadBoolean(); //true 添加為子集  false 添加為父級
-                    Console.WriteLine($"{obj.Name} {FatherIndex} / {unknow} / {Add2Child}");
+                    //Console.WriteLine($"{obj.Name} {FatherIndex} / {unknow} / {Add2Child}");
                     obj.Bones = new BoneInfo
                     {
                         FatherIndex = FatherIndex,
@@ -2791,6 +2784,7 @@ ReSimpleShadow = 87 05 58 28
                         w.Weight1 = f.ReadSingle();
                         w.Weight2 = f.ReadSingle();
                         weights.Add(w);
+                        //Console.WriteLine($"Bone: {w.BoneIndex1} {w.BoneIndex2} {w.Weight1} {w.Weight2}");
                     }
                     obj.Weights = weights;
                 }

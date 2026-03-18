@@ -1,4 +1,5 @@
 ﻿using Aspose.ThreeD;
+using Aspose.ThreeD.Deformers;
 using Aspose.ThreeD.Entities;
 using Aspose.ThreeD.Formats;
 using Aspose.ThreeD.Shading;
@@ -18,7 +19,68 @@ namespace Obj21S
         public static int id = 0,MeshId = 0;
         public static Node 功能區 = new Node();
         public static string TypeName = "";
-        public static void LoadFbxModels(string fbxPath)
+        public static string[] CharAniTable = new string[]
+        {
+            "0_CharAni",
+            "1_Root",
+            "2_Hips",
+            "3_Spine",
+            "4_Spine1",
+            "5_Head",
+            "6_LeftShoulder",
+            "7_LeftArm",
+            "8_LeftForeArm",
+            "9_LeftHand",
+            "10_LeftFinger",
+            "11_RightShoulder",
+            "12_RightArm",
+            "13_RightForeArm",
+            "14_RightHand",
+            "15_RightFinger",
+            "16_LeftUpLeg",
+            "17_LeftLeg",
+            "18_LeftFoot",
+            "19_LeftToe",
+            "20_RightUpLeg",
+            "21_RightLeg",
+            "22_RightFoot",
+            "23_RightToe",
+            "24_??",   // Bone_?
+            "25_??",   // Bone_?
+            "26_Tail01",   // Bone_?
+            "27_Tail02",   // Bone_?
+            "28_Tail03",   // Bone_?
+            "29_Tail04",   // Bone_?
+        };
+        public static string[] CharAniMatrix = new string[]
+        {
+            "00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00",
+            "11 00 B0 B5 EF EE 83 AC FF FF 7F 3F D7 1B A3 BE 0C 11 39 36 FF FF 7F BF D3 BB FB A9 11 0E 86 BD FF FF 7F 3F 0C 11 39 36 EF FF B7 35 D8 8E 89 B4",
+            "48 6E A9 32 FE BF 50 BA FA FF 7F 3F A6 4C C9 BE 00 44 BC B5 FA FF 7F BF FE BF 50 BA 96 23 85 BD 00 00 80 3F 00 44 BC B5 48 6E A9 32 02 06 D5 B3",
+            "48 6E A9 32 FE BF 50 BA FA FF 7F 3F AC CA 0F BF 00 44 BC B5 FA FF 7F BF FE BF 50 BA 3B DD 84 BD 00 00 80 3F 00 44 BC B5 48 6E A9 32 69 29 DC B3",
+            "00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00",
+            "00 00 80 33 2E 44 B4 35 FF FF 7F 3F 0D 5C 47 BF 2C 44 BC B5 FE FF 7F BF 2E 44 B4 35 20 0B 89 BD FF FF 7F 3F 2C 44 BC B5 00 00 80 33 C3 C4 18 B4",
+            "39 29 7D 3F 94 16 B5 35 25 14 18 3E C9 1D 02 BE F4 20 B7 B5 00 00 80 3F 00 40 05 30 11 0E 86 3D 25 14 18 BE B8 17 5A B4 39 29 7D 3F 7E A8 29 BF",
+            "B0 FA 7F 3F 99 40 AC 35 7F 9E 50 3C 71 49 6D BE 2D 44 AC B5 00 00 80 3F 00 00 80 A8 0F 0E 86 3D 7F 9E 50 BC 03 62 8C B2 B0 FA 7F 3F 95 62 33 BF",
+            "96 7D 7F 3F 5A F9 7C 3D 8C 38 50 3C D3 85 ED BE 1A F4 7C BD E3 82 7F 3F 20 26 4E BA E2 19 C1 3D 80 9E 50 BC FF FF 8C B2 B0 FA 7F 3F 94 62 33 BF",
+            "96 7D 7F 3F 5A F9 7C 3D 8E 38 50 3C 10 01 27 BF 3A D0 4F 3C B9 5A 50 3A B4 FA 7F BF 7D 67 33 3F B6 FE 7C BD DE 82 7F 3F 80 4C 25 37 52 F5 BF 3D",
+            "00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00",
+            "3A 29 7D BF B0 D4 B6 B5 25 14 18 3E D5 1D 02 BE 10 DF B8 B5 00 00 80 3F 80 3C 05 30 11 0E 86 3D 25 14 18 BE 39 22 5B B4 3A 29 7D BF 7E A8 29 3F",
+            "B0 FA 7F BF C4 B7 C3 B5 7E 9E 50 3C 7D 49 6D BE D4 BB C3 B5 00 00 80 3F 00 00 80 A8 0E 0E 86 3D 7E 9E 50 BC D5 81 9F B2 B0 FA 7F BF 95 62 33 3F",
+            "99 7D 7F BF 7C F6 7C 3D 8C 38 50 3C D9 85 ED BE 3C F1 7C 3D E6 82 7F 3F 20 26 4E BA E3 19 C1 3D 80 9E 50 BC 01 C0 9E B2 B0 FA 7F BF 94 62 33 3F",
+            "9B 7D 7F BF 7D F6 7C 3D 8E 38 50 3C 14 01 27 BF 3C D0 4F BC 3A 53 50 3A B6 FA 7F BF 7E 67 33 3F DA FB 7C BD E2 82 7F BF 80 31 26 B7 4D F5 BF BD",
+            "00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00",
+            "E6 DE 50 3D 8E D7 BE BD 35 8D 7E BF C3 6B 9B 3E 70 2F 21 BB AB E2 7E BF 80 D5 BE 3D 08 90 C1 BD 89 AA 7F BF 40 21 17 BB 6A E6 50 BD 5E 23 1F 3E",
+            "05 6A 4F 3D BE AA A8 3D 02 CD 7E BF 3E 17 3C 3E A0 D8 D4 3B 33 21 7F BF 36 35 A8 BD D3 C7 81 BD 8A AA 7F BF 40 21 17 BB 8B E6 50 BD 5F 23 1F 3E",
+            "73 FF 7F 33 40 BD 3B 33 FF FF 7F BF 73 53 0A 3E 01 00 B8 35 FE FF 7F BF 40 BD 3B B3 37 09 97 BD FF FF 7F BF 01 00 B8 B5 73 FF 7F 33 CB 74 18 3E",
+            "00 00 B8 35 00 00 80 BF 00 00 00 00 4D 8C 09 BE 00 00 00 00 00 00 80 B3 00 00 80 3F BF 14 0E 38 00 00 80 BF 00 00 BC B5 EE DE 09 AA CC 74 18 3E",
+            "E4 DE 50 BD A2 D7 BE BD 36 8D 7E BF C2 6B 9B 3E 80 5D 21 3B AD E2 7E BF 80 D5 BE 3D 0B 90 C1 BD 8A AA 7F BF 70 F3 16 3B 8C E6 50 3D 6C 23 1F BE",
+            "7C 6A 4F BD AA AA A8 3D 00 CD 7E BF 39 17 3C 3E D0 C1 D4 BB 32 21 7F BF 34 35 A8 BD D3 C7 81 BD 8A AA 7F BF 50 F3 16 3B A4 E6 50 3D 6E 23 1F BE",
+            "73 FF 7F 33 40 BD 3B 33 FF FF 7F BF 74 53 0A 3E 01 00 B8 35 FE FF 7F BF 40 BD 3B B3 39 09 97 BD FF FF 7F BF 01 00 B8 B5 73 FF 7F 33 DA 74 18 BE",
+            "00 00 B8 35 00 00 80 BF 00 00 80 B3 4D 8C 09 BE 00 00 00 B3 00 00 80 B3 00 00 80 3F FB 0F 0E 38 FF FF 7F BF 00 00 B4 B5 04 01 04 AA DA 74 18 BE",
+        };
+
+        public static void LoadFbxModels(string fbxPath,string SavePath)
         {
             License license = new License();
             license.SetLicense("Aspose.3Dfor.NET.lic");
@@ -26,8 +88,7 @@ namespace Obj21S
             var scenes = new Scene();
             var opt = new FbxLoadOptions() { KeepBuiltinGlobalSettings = true };
             scenes.Open(fbxPath, opt);
-            Write1S(scenes, @"C:\Users\Administrator\Desktop\1\test2.1s");
-            Console.ReadLine();
+            Write1S(scenes, SavePath);
         }
         public static void Write1S(Scene scene,string savePath)
         {
@@ -683,6 +744,50 @@ namespace Obj21S
                         }
 
                         break;
+                    case "ReCharacter":
+                        bw.Write(Str2Hex("AA 47 " + Adler32Hex(node.Name)));
+                        bw.Write((short)id++);
+                        nameBytes = Encoding.Unicode.GetBytes("");
+                        bw.Write(nameBytes.Length / 2);
+                        bw.Write(nameBytes);
+
+                        bw.Write((int)node.ChildNodes.Count);
+                        for (int i = 0; i < node.ChildNodes.Count; i++)
+                            AA47Select(node.ChildNodes[i], bw);
+
+                        bw.Write((float)node.Transform.TransformMatrix.m00);
+                        bw.Write((float)node.Transform.TransformMatrix.m10);
+                        bw.Write((float)node.Transform.TransformMatrix.m20);
+                        bw.Write((float)node.Transform.TransformMatrix.m01);
+                        bw.Write((float)node.Transform.TransformMatrix.m11);
+                        bw.Write((float)node.Transform.TransformMatrix.m21);
+                        bw.Write((float)node.Transform.TransformMatrix.m02);
+                        bw.Write((float)node.Transform.TransformMatrix.m12);
+                        bw.Write((float)node.Transform.TransformMatrix.m22);
+
+                        bw.Write((float)node.Transform.Translation.X);
+                        bw.Write((float)node.Transform.Translation.Y);
+                        bw.Write((float)node.Transform.Translation.Z);
+                        node.Transform.TransformMatrix.Decompose(out _, out scaling, out _);
+                        bw.Write((float)(node.Transform.Scaling.X / scaling.X));
+                        bw.Write((float)(node.Transform.Scaling.Y / scaling.Y));
+                        bw.Write((float)(node.Transform.Scaling.Z / scaling.Z));
+
+                        bb = new BoundingBox();
+                        if (node.Entity is Mesh mesh2)
+                            bb = mesh2.GetBoundingBox();
+                        else
+                            bb = node.GetBoundingBox();
+                        bw.Write((float)bb.Minimum.X);
+                        bw.Write((float)bb.Maximum.Z * -1);
+                        bw.Write((float)bb.Minimum.Y);
+                        bw.Write((float)bb.Maximum.X);
+                        bw.Write((float)bb.Minimum.Z * -1);
+                        bw.Write((float)bb.Maximum.Y);
+
+                        //Modelattr(node, bw);
+                        bw.Write(Str2Hex("00 03 00 00 00 EE E3 6C 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 01 AA 47 4B 05 59 23 10 00 00 02 00 00 00 01 00 00 00 01 05 00 00 00 7F 00 00 00 00 00 00 00 00 00 00 00 00"));
+                        break;
                     default: //dummy
                         bw.Write(Str2Hex("AA 47 " + Adler32Hex("Relement")));
                         bw.Write((short)id++);
@@ -700,68 +805,41 @@ namespace Obj21S
 
                         switch (TypeName)
                         {
+                            case "ReCharacter":
+                                if (node.Name == "body")
+                                {
+                                    WriteReToonSkinned(bw, node, mesh);
+                                }
+                                else if (node.ParentNode.Name == "face")
+                                {
+                                    bw.Write(Str2Hex("AA 47 " + Adler32Hex("ReToonRigid")));
+                                    bw.Write((short)id++);
+                                    StructurePRS(node, bw);
+                                    node.Materials.Clear(); //有默認材質
+                                    Modelattr(node, bw);
+                                    bw.Write((float)0);
+                                    WriteMesh(bw, node, mesh);
+                                }
+                                else
+                                {
+                                    bw.Write(Str2Hex("AA 47 " + Adler32Hex("ReToonRigid")));
+                                    bw.Write((short)id++);
+                                    StructurePRS(node, bw);
+                                    node.Materials.Clear(); //有默認材質
+                                    Modelattr(node, bw);
+                                    bw.Write((float)0);
+                                    WriteMesh(bw, node, mesh);
+                                }
+                                break;
                             case "ReKart":
                                 bw.Write(Str2Hex("AA 47 " + Adler32Hex("ReToonRigid")));
                                 bw.Write((short)id++);
                                 StructurePRS(node, bw);
-                                node.Materials.Clear(); //rekart有默認材質
+                                node.Materials.Clear(); //有默認材質
                                 Modelattr(node, bw);
                                 bw.Write((float)0);
 
-                                bw.Write(Str2Hex("AA 27"));
-                                bw.Write((short)MeshId++);
-
-                                //頂點
-                                bw.Write((int)mesh.ControlPoints.Count);
-                                foreach (var item in mesh.ControlPoints)
-                                {
-                                    bw.Write((float)item.X);
-                                    bw.Write((float)item.Y);
-                                    bw.Write((float)item.Z);
-                                }
-
-                                var normal = mesh.VertexElements.OfType<VertexElementNormal>().FirstOrDefault().Data;
-                                bw.Write((int)(normal.Count / 3));
-                                for (int i = 0; i < normal.Count / 3; i++)
-                                {
-                                    bw.Write(normal[i].X);
-                                    bw.Write(normal[i].Y);
-                                    bw.Write(normal[i].Z);
-                                }
-
-                                var uvData = mesh.VertexElements.OfType<VertexElementUV>().FirstOrDefault().Data;
-                                bw.Write((int)(uvData.Count));
-                                for (int i = 0; i < uvData.Count; i++)
-                                {
-                                    bw.Write((ushort)i);// ControlPointIndex
-                                    bw.Write((ushort)0);// UVIndex
-                                    bw.Write((float)uvData[i].X);
-                                    bw.Write((float)(1 - uvData[i].Y));
-                                }
-
-                                var uvIndices = mesh.VertexElements.OfType<VertexElementUV>().FirstOrDefault().Indices;
-                                int[,] adjacency = BuildTriangleAdjacency(mesh);
-                                bw.Write((int)mesh.PolygonCount);
-                                for (int i = 0; i < mesh.PolygonCount; i++)
-                                {
-                                    // uv index
-                                    bw.Write((ushort)uvIndices[i * 3 + 0]);
-                                    bw.Write((ushort)uvIndices[i * 3 + 1]);
-                                    bw.Write((ushort)uvIndices[i * 3 + 2]);
-
-                                    // ---- triangle adjacency table 三角形邻接表 轮廓检测 ----
-                                    bw.Write((ushort)(adjacency[i, 0] < 0 ? 0xFFFF : adjacency[i, 0]));
-                                    bw.Write((ushort)(adjacency[i, 1] < 0 ? 0xFFFF : adjacency[i, 1]));
-                                    bw.Write((ushort)(adjacency[i, 2] < 0 ? 0xFFFF : adjacency[i, 2]));
-
-                                    // vertex index
-                                    bw.Write((ushort)mesh.Polygons[i][0]);
-                                    bw.Write((ushort)mesh.Polygons[i][1]);
-                                    bw.Write((ushort)mesh.Polygons[i][2]);
-
-                                    //unknow
-                                    bw.Write((ushort)0);
-                                }
+                                WriteMesh(bw, node, mesh);
                                 break;
                             default:
                                 //TrackMesh
@@ -843,6 +921,258 @@ namespace Obj21S
                 }
             }
         }
+
+        private static void WriteMesh(BinaryWriter bw, Node node, Mesh mesh, bool isToonSkinned = false)
+        {
+            bw.Write(Str2Hex("AA 27"));
+            bw.Write((short)MeshId++);
+
+            if (isToonSkinned)
+            {
+                //var normal = mesh.VertexElements.OfType<VertexElementNormal>().FirstOrDefault().Data;
+                //if (mesh.ControlPoints.Count != normal.Count)
+                //{
+                //    Console.WriteLine("wtf");
+                //}
+                //寫權重表
+                Dictionary<string, int> nameToIndex = new Dictionary<string, int>();
+                for (int i = 0; i < CharAniTable.Length; i++)
+                    nameToIndex[CharAniTable[i]] = i;
+
+                var vertexWeights = new Dictionary<int, List<(int boneIndex, double weight)>>();
+
+                foreach (var deformer in mesh.Deformers)
+                {
+                    if (deformer is SkinDeformer skin)
+                    {
+                        foreach (var bone in skin.Bones)
+                        {
+                            string name = bone.Node.Name;
+
+                            if (!nameToIndex.TryGetValue(name, out int boneIndex))
+                                continue;
+
+                            for (int vIndex = 0; vIndex < mesh.ControlPoints.Count; vIndex++)
+                            {
+                                double w = bone.GetWeight(vIndex);
+
+                                if (w <= 0) continue;
+
+                                if (!vertexWeights.ContainsKey(vIndex))
+                                    vertexWeights[vIndex] = new List<(int, double)>();
+
+                                vertexWeights[vIndex].Add((boneIndex, w));
+                            }
+                        }
+                    }
+                }
+
+                bw.Write((int)mesh.ControlPoints.Count);
+                for (int i = 0; i < mesh.ControlPoints.Count; i++)
+                {
+                    //頂點
+                    bw.Write((float)mesh.ControlPoints[i].X);
+                    bw.Write((float)mesh.ControlPoints[i].Y);
+                    bw.Write((float)mesh.ControlPoints[i].Z);
+
+                    //Tangent?
+                    bw.Write((float)0);
+                    bw.Write((float)0);
+                    bw.Write((float)0);
+
+                    //蒙皮權重表
+                    short bone1 = 255;
+                    short bone2 = 255;
+                    float weight1 = 0;
+                    float weight2 = 0;
+
+                    if (vertexWeights.TryGetValue(i, out var list))
+                    {
+                        var top = list
+                            .OrderByDescending(x => x.weight)
+                            .Take(2)
+                            .ToList();
+
+                        if (top.Count > 0)
+                        {
+                            bone1 = (short)top[0].boneIndex;
+                            weight1 = (float)top[0].weight;
+                        }
+
+                        if (top.Count > 1)
+                        {
+                            bone2 = (short)top[1].boneIndex;
+                            weight2 = (float)top[1].weight;
+                        }
+
+                        float sum = weight1 + weight2;
+                        if (sum > 0)
+                        {
+                            weight1 /= sum;
+                            weight2 /= sum;
+                        }
+                    }
+
+                    bw.Write(bone1);
+                    bw.Write(bone2);
+                    bw.Write(weight1);
+                    bw.Write(weight2);
+                }
+            }
+            else
+            {
+                //頂點
+                bw.Write((int)mesh.ControlPoints.Count);
+                foreach (var item in mesh.ControlPoints)
+                {
+                    bw.Write((float)item.X);
+                    bw.Write((float)item.Y);
+                    bw.Write((float)item.Z);
+                }
+
+                var normal = mesh.VertexElements.OfType<VertexElementNormal>().FirstOrDefault().Data;
+                bw.Write((int)(normal.Count / 3));
+                for (int i = 0; i < normal.Count / 3; i++)
+                {
+                    bw.Write(normal[i].X);
+                    bw.Write(normal[i].Y);
+                    bw.Write(normal[i].Z);
+                }
+            }
+
+            var uvData = mesh.VertexElements.OfType<VertexElementUV>().FirstOrDefault().Data;
+            bw.Write((int)(uvData.Count));
+            for (int i = 0; i < uvData.Count; i++)
+            {
+                bw.Write((ushort)i);// ControlPointIndex
+                bw.Write((ushort)0);// UVIndex
+                bw.Write((float)uvData[i].X);
+                bw.Write((float)(1 - uvData[i].Y));
+            }
+
+            var uvIndices = mesh.VertexElements.OfType<VertexElementUV>().FirstOrDefault().Indices;
+            int[,] adjacency = BuildTriangleAdjacency(mesh);
+            bw.Write((int)mesh.PolygonCount);
+            for (int i = 0; i < mesh.PolygonCount; i++)
+            {
+                // uv index
+                bw.Write((ushort)uvIndices[i * 3 + 0]);
+                bw.Write((ushort)uvIndices[i * 3 + 1]);
+                bw.Write((ushort)uvIndices[i * 3 + 2]);
+
+                // ---- triangle adjacency table 三角形邻接表 轮廓检测 ----
+                bw.Write((ushort)(adjacency[i, 0] < 0 ? 0xFFFF : adjacency[i, 0]));
+                bw.Write((ushort)(adjacency[i, 1] < 0 ? 0xFFFF : adjacency[i, 1]));
+                bw.Write((ushort)(adjacency[i, 2] < 0 ? 0xFFFF : adjacency[i, 2]));
+
+                // vertex index
+                bw.Write((ushort)mesh.Polygons[i][0]);
+                bw.Write((ushort)mesh.Polygons[i][1]);
+                bw.Write((ushort)mesh.Polygons[i][2]);
+
+                //unknow
+                bw.Write((ushort)0);
+            }
+        }
+
+        private static void WriteReToonSkinned(BinaryWriter bw,Node node,Mesh mesh)
+        {
+            //寫蒙皮模型
+            bw.Write(Str2Hex("AA 47 " + Adler32Hex("ReToonSkinned")));
+            bw.Write((short)id++);
+
+            //複製出來再清除
+            var BoneList = node.ChildNodes.ToList();
+            node.ChildNodes.Clear();
+            StructurePRS(node, bw);
+            node.Materials.Clear(); //用默認材質
+            Modelattr(node, bw);
+            bw.Write((float)0);
+
+            //寫mesh
+            WriteMesh(bw,node,mesh,true);
+
+            //寫骨骼表
+            Node FindNode(Node root, string name)
+            {
+                if (root.Name == name)
+                    return root;
+                foreach (var c in root.ChildNodes)
+                {
+                    var found = FindNode(c, name);
+                    if (found != null)
+                        return found;
+                }
+                return null;
+            }
+            //手動生成骨骼表
+            if (true)
+            {
+                bw.Write(Str2Hex("18 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 B8 35 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 80 BF 00 00 B8 35 00 00 00 00 12 0E 86 BD 00 00 00 00 00 00 00 00 00 00 80 3F D8 1B A3 3E FF 00 01 00 11 00 B0 B5 EF EE 83 AC FF FF 7F 3F D7 1B A3 BE 0C 11 39 36 FF FF 7F BF D3 BB FB A9 11 0E 86 BD FF FF 7F 3F 0C 11 39 36 EF FF B7 35 D8 8E 89 B4 00 00 00 00 00 00 80 3F 00 00 BC B5 00 00 00 00 00 00 BC B5 00 00 B8 35 00 00 80 3F 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 B8 35 00 00 00 00 00 00 01 01 48 6E A9 32 FE BF 50 BA FA FF 7F 3F A6 4C C9 BE 00 44 BC B5 FA FF 7F BF FE BF 50 BA 96 23 85 BD 00 00 80 3F 00 44 BC B5 48 6E A9 32 02 06 D5 B3 FB FF 7F 3F FF BF 50 BA FB 6D BA B5 03 A8 98 3D FF BF 50 3A FB FF 7F 3F 8E 99 8B 36 46 B1 0C B9 21 FC B9 35 0C A3 8B B6 00 00 80 3F 12 63 DE 33 01 00 01 01 48 6E A9 32 FE BF 50 BA FA FF 7F 3F AC CA 0F BF 00 44 BC B5 FA FF 7F BF FE BF 50 BA 3B DD 84 BD 00 00 80 3F 00 44 BC B5 48 6E A9 32 69 29 DC B3 00 00 80 3F 00 00 00 80 00 00 00 00 66 91 2C 3E 00 00 00 00 00 00 80 3F 00 00 00 00 61 B4 0C B9 00 00 00 80 00 00 00 00 00 00 80 3F 66 96 CC AF 02 00 01 01 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 83 E2 7F 3F 28 B9 F5 BC 32 A9 B2 B3 B4 91 2C 3E 28 B9 F5 3C 83 E2 7F 3F 00 00 00 00 43 52 22 B8 32 A9 B2 33 00 00 00 00 00 00 80 3F 1E 25 EC AE 03 00 01 00 00 00 80 33 2E 44 B4 35 FF FF 7F 3F 0D 5C 47 BF 2C 44 BC B5 FE FF 7F BF 2E 44 B4 35 20 0B 89 BD FF FF 7F 3F 2C 44 BC B5 00 00 80 33 C3 C4 18 B4 EC E0 7F 3F 2F 41 FC 3C E1 66 B7 33 D8 1D 47 3D 2F 41 FC BC EC E0 7F 3F 00 00 00 00 A9 70 0D 32 E1 66 B7 B3 00 00 00 00 00 00 80 3F B8 1E 85 28 04 00 01 01 39 29 7D 3F 94 16 B5 35 25 14 18 3E C9 1D 02 BE F4 20 B7 B5 00 00 80 3F 00 40 05 30 11 0E 86 3D 25 14 18 BE B8 17 5A B4 39 29 7D 3F 7E A8 29 BF AC 01 18 3E 5E 3E FC BC 7F 0A 7D 3F E9 E4 64 BD D8 EF 95 BB EE E0 7F BF 64 71 F9 BC BD B3 E6 3A 39 29 7D 3F 00 A0 39 B6 30 14 18 BE 31 18 DF 3C 04 00 01 01 B0 FA 7F 3F 99 40 AC 35 7F 9E 50 3C 71 49 6D BE 2D 44 AC B5 00 00 80 3F 00 00 80 A8 0F 0E 86 3D 7F 9E 50 BC 03 62 8C B2 B0 FA 7F 3F 95 62 33 BF E6 9F 7D 3F 1E 0F AE 33 1A 2C 0B 3E 6F 7D 4A 3E 78 38 AF B3 00 00 80 3F 00 00 00 00 B8 1E 05 B0 1A 2C 0B BE 00 00 00 00 E6 9F 7D 3F 00 00 00 00 06 00 01 01 96 7D 7F 3F 5A F9 7C 3D 8C 38 50 3C D3 85 ED BE 1A F4 7C BD E3 82 7F 3F 20 26 4E BA E2 19 C1 3D 80 9E 50 BC FF FF 8C B2 B0 FA 7F 3F 94 62 33 BF E5 82 7F 3F 02 F8 7C BD 00 00 00 00 94 D0 72 3E 02 F8 7C 3D E5 82 7F 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 8F C2 95 B3 07 00 01 01 96 7D 7F 3F 5A F9 7C 3D 8E 38 50 3C 10 01 27 BF 3A D0 4F 3C B9 5A 50 3A B4 FA 7F BF 7D 67 33 3F B6 FE 7C BD DE 82 7F 3F 80 4C 25 37 52 F5 BF 3D 00 00 80 3F 00 00 00 00 00 00 00 00 A1 F8 40 3E 00 00 00 00 00 BC 50 3A FA FF 7F 3F B8 1E 05 B0 00 00 00 00 FA FF 7F BF 00 BC 50 3A A4 70 8D 33 08 00 01 01 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 C1 65 87 3E 00 00 00 00 FB FF 7F 3F FE BE 50 3A EB 51 F2 31 00 00 00 00 FE BE 50 BA FB FF 7F 3F 14 AE 47 B0 09 00 00 00 3A 29 7D BF B0 D4 B6 B5 25 14 18 3E D5 1D 02 BE 10 DF B8 B5 00 00 80 3F 80 3C 05 30 11 0E 86 3D 25 14 18 BE 39 22 5B B4 3A 29 7D BF 7E A8 29 3F A8 01 18 3E 60 3E FC BC 7E 0A 7D BF EA E4 64 BD D0 C1 95 BB EE E0 7F BF 21 73 F9 3C F2 B8 E6 3A 3A 29 7D BF 00 60 3A B6 20 14 18 BE 2D 18 DF BC 04 00 01 01 B0 FA 7F BF C4 B7 C3 B5 7E 9E 50 3C 7D 49 6D BE D4 BB C3 B5 00 00 80 3F 00 00 80 A8 0E 0E 86 3D 7E 9E 50 BC D5 81 9F B2 B0 FA 7F BF 95 62 33 3F E7 9F 7D 3F 61 B9 AC 33 17 2C 0B BE 6D 7D 4A 3E C9 CB AC B3 00 00 80 3F 00 00 00 00 99 99 F9 31 17 2C 0B 3E 00 00 00 00 E7 9F 7D 3F B8 1E 05 31 0B 00 01 01 99 7D 7F BF 7C F6 7C 3D 8C 38 50 3C D9 85 ED BE 3C F1 7C 3D E6 82 7F 3F 20 26 4E BA E3 19 C1 3D 80 9E 50 BC 01 C0 9E B2 B0 FA 7F BF 94 62 33 3F E5 82 7F 3F 02 F8 7C BD 00 00 00 00 94 D0 72 3E 02 F8 7C 3D E5 82 7F 3F 00 00 00 00 29 DC 38 31 00 00 00 00 00 00 00 00 00 00 80 3F C2 F5 80 33 0C 00 01 01 9B 7D 7F BF 7D F6 7C 3D 8E 38 50 3C 14 01 27 BF 3C D0 4F BC 3A 53 50 3A B6 FA 7F BF 7E 67 33 3F DA FB 7C BD E2 82 7F BF 80 31 26 B7 4D F5 BF BD 00 00 80 3F 00 00 00 00 00 00 00 00 99 F8 40 3E 00 00 00 00 00 BC 50 3A FA FF 7F BF 70 FD 04 32 00 00 00 00 FA FF 7F 3F 00 BC 50 3A 3D 0A 83 B3 0D 00 01 01 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 BB 65 87 3E 00 00 00 00 FB FF 7F 3F FF BF 50 BA 9E 7D FA B0 00 00 00 00 FF BF 50 3A FB FF 7F 3F B8 1E 85 AD 0E 00 00 00 E6 DE 50 3D 8E D7 BE BD 35 8D 7E BF C3 6B 9B 3E 70 2F 21 BB AB E2 7E BF 80 D5 BE 3D 08 90 C1 BD 89 AA 7F BF 40 21 17 BB 6A E6 50 BD 5E 23 1F 3E 52 88 7E BF 2A 75 C0 3D 7E E4 50 BD EF A7 98 BD A4 76 C0 3D C9 DD 7E 3F 34 E2 19 3B 4C 8C 4A 39 0E DF 50 3D FA 17 21 BB 8A AA 7F BF 70 D7 0E 3E 02 00 01 01 05 6A 4F 3D BE AA A8 3D 02 CD 7E BF 3E 17 3C 3E A0 D8 D4 3B 33 21 7F BF 36 35 A8 BD D3 C7 81 BD 8A AA 7F BF 40 21 17 BB 8B E6 50 BD 5F 23 1F 3E 3A 0E 7C 3F 58 10 33 3E 00 00 00 00 11 FF 08 3E 58 10 33 BE 3A 0E 7C 3F 00 00 00 00 8F C2 D6 31 00 00 00 00 00 00 00 00 00 00 80 3F B8 1E 85 32 10 00 01 01 73 FF 7F 33 40 BD 3B 33 FF FF 7F BF 73 53 0A 3E 01 00 B8 35 FE FF 7F BF 40 BD 3B B3 37 09 97 BD FF FF 7F BF 01 00 B8 B5 73 FF 7F 33 CB 74 18 3E 01 CD 7E 3F AC AA A8 BD 26 6A 4F BD 5F A7 4F 3D 2E 35 A8 3D 32 21 7F 3F 22 CD D4 BB 8F 52 20 B2 72 E6 50 3D 64 0A 17 3B 8A AA 7F 3F B8 1E 85 B2 11 00 01 01 00 00 B8 35 00 00 80 BF 00 00 00 00 4D 8C 09 BE 00 00 00 00 00 00 80 B3 00 00 80 3F BF 14 0E 38 00 00 80 BF 00 00 BC B5 EE DE 09 AA CC 74 18 3E 00 00 00 00 00 00 80 BF 06 00 40 B3 54 5C 0A 3E 00 00 80 3F 00 00 00 00 00 00 00 00 C2 1E 78 3D 00 00 00 00 06 00 40 B3 00 00 80 3F 00 00 00 00 12 00 01 01 E4 DE 50 BD A2 D7 BE BD 36 8D 7E BF C2 6B 9B 3E 80 5D 21 3B AD E2 7E BF 80 D5 BE 3D 0B 90 C1 BD 8A AA 7F BF 70 F3 16 3B 8C E6 50 3D 6C 23 1F BE 52 88 7E BF 2A 75 C0 3D AB E4 50 3D EF A7 98 BD CA 76 C0 3D C9 DD 7E 3F 42 85 19 BB 4E 5C 4B 39 AF DE 50 BD E6 74 21 3B 8A AA 7F BF 70 D7 0E BE 02 00 01 01 7C 6A 4F BD AA AA A8 3D 00 CD 7E BF 39 17 3C 3E D0 C1 D4 BB 32 21 7F BF 34 35 A8 BD D3 C7 81 BD 8A AA 7F BF 50 F3 16 3B A4 E6 50 3D 6E 23 1F BE 3A 0E 7C 3F 58 10 33 3E 00 00 00 00 13 FF 08 3E 58 10 33 BE 3A 0E 7C 3F 00 00 00 00 B4 D2 92 32 00 00 00 00 00 00 00 00 00 00 80 3F B8 1E 05 2F 14 00 01 01 73 FF 7F 33 40 BD 3B 33 FF FF 7F BF 74 53 0A 3E 01 00 B8 35 FE FF 7F BF 40 BD 3B B3 39 09 97 BD FF FF 7F BF 01 00 B8 B5 73 FF 7F 33 DA 74 18 BE 00 CD 7E 3F AC AA A8 BD 54 6A 4F 3D 61 A7 4F 3D 2E 35 A8 3D 32 21 7F 3F 42 CD D4 3B 1E AF E1 B0 A0 E6 50 BD 68 0A 17 BB 89 AA 7F 3F B8 1E 85 AE 15 00 01 01 00 00 B8 35 00 00 80 BF 00 00 80 B3 4D 8C 09 BE 00 00 00 B3 00 00 80 B3 00 00 80 3F FB 0F 0E 38 FF FF 7F BF 00 00 B4 B5 04 01 04 AA DA 74 18 BE 00 00 C0 34 FF FF 7F BF 02 00 F0 32 56 5C 0A 3E FF FF 7F 3F 00 00 C0 34 00 00 00 00 BF 1E 78 3D 00 00 00 00 02 00 F0 32 00 00 80 3F 00 00 00 00 16 00 01 01"));
+            }
+            else
+            {
+                bw.Write((int)24); //必須
+                for (int i = 0; i < 24; i++)
+                {
+                    string name = CharAniTable[i];
+                    var n = FindNode(BoneList[0], name);
+                    //Matrix4 bindPoseWorld = n.EvaluateGlobalTransform(true);
+
+                    //bw.Write((float)bindPoseWorld.m01);
+                    //bw.Write((float)bindPoseWorld.m11);
+                    //bw.Write((float)bindPoseWorld.m21);
+                    //bw.Write((float)bindPoseWorld.m30);
+
+                    //bw.Write((float)bindPoseWorld.m00);
+                    //bw.Write((float)bindPoseWorld.m10);
+                    //bw.Write((float)bindPoseWorld.m20);
+                    //bw.Write((float)bindPoseWorld.m31);
+
+                    //bw.Write((float)bindPoseWorld.m02);
+                    //bw.Write((float)bindPoseWorld.m12);
+                    //bw.Write((float)bindPoseWorld.m22);
+                    //bw.Write((float)bindPoseWorld.m32);
+                    bw.Write(Str2Hex(CharAniMatrix[i]));
+
+                    Matrix4 localMatrix = n.Transform.TransformMatrix;
+                    var rot = Matrix4.Rotate(Math.PI / 2, new Aspose.ThreeD.Utilities.Vector3(1, 0, 0));
+                    localMatrix = localMatrix * rot;
+                    // 写入 Row 0 (basisX) - 对 Y 分量取反
+                    bw.Write((float)localMatrix.m00);         // X轴 X分量
+                    bw.Write((float)localMatrix.m01);        // X轴 Y分量 -> 取反
+                    bw.Write((float)localMatrix.m02);         // X轴 Z分量
+                    bw.Write((float)localMatrix.m30);         // posX2 (平移X)
+
+                    // 写入 Row 1 (basisY) - 对 X 分量取反
+                    bw.Write((float)localMatrix.m10);        // Y轴 X分量 -> 取反
+                    bw.Write((float)localMatrix.m11);         // Y轴 Y分量
+                    bw.Write((float)localMatrix.m12);         // Y轴 Z分量
+                    bw.Write((float)localMatrix.m31);         // posY2 (平移Y)
+
+                    // 写入 Row 2 (basisZ) - 保持不变
+                    bw.Write((float)localMatrix.m20);         // Z轴 X分量
+                    bw.Write((float)localMatrix.m21);         // Z轴 Y分量
+                    bw.Write((float)localMatrix.m22);         // Z轴 Z分量
+                    bw.Write((float)localMatrix.m32);         // posZ2 (平移Z)
+
+
+                    //Console.WriteLine(bindPoseWorld.ToString());
+                    //Console.WriteLine(localMatrix.ToString());
+
+                    short parentIndex = 255;
+                    if (n.ParentNode != null)
+                        parentIndex = (short)Array.IndexOf(CharAniTable, n.ParentNode.Name);
+
+                    bw.Write(parentIndex);
+                    bw.Write(false); // unknow（保持一致）
+                    bw.Write(parentIndex >= 0);
+                }
+            }
+            
+            bw.Write(false);
+        }
+
         private static void Modelattr(Node node, BinaryWriter bw)
         {
             Dictionary<string, string> ParseKeyValueBlock(string text)

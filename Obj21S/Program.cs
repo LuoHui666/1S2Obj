@@ -20,17 +20,22 @@ namespace Obj21S
             Console.Title = "Obj21S By LuoHui v1.0.2";
             Console.OutputEncoding = Encoding.UTF8;
 
-            FbxParser.LoadFbxModels(@"C:\Users\Administrator\Desktop\1\1.fbx");
-
-            string objFile = @"C:\Users\Administrator\Desktop\1\1.obj";
-            objFile = @"C:\Users\Administrator\Desktop\王者峡谷MAP0\MAP5.obj";
-            //objFile = @"C:\Users\Administrator\Desktop\122\8.obj";
-            //objFile = @"C:\Users\Administrator\Desktop\ae86.obj";
-            string outputPath = @"C:\Users\Administrator\Desktop\1\test.1s";
-
-            var objs = ObjParser.LoadObjModels(objFile);
-            //ConvertObjToKart1S(objs, outputPath);
-            ConvertObjToTrack1S(objs, outputPath);
+            string filepath = "", SavePath = "";
+            if (args.Length > 0)
+            {
+                filepath = args[0];
+                SavePath = args[1];
+            }
+            else
+            {
+                filepath = @"C:\Users\Administrator\Desktop\1\1.obj";
+                filepath = @"C:\Users\Administrator\Desktop\王者峡谷MAP0\MAP5.obj";
+                filepath = @"C:\Users\Administrator\Desktop\1\1.fbx";
+                SavePath = @"C:\Users\Administrator\Desktop\1\test.1s";
+            }
+            FbxParser.LoadFbxModels(filepath, SavePath);
+            //var objs = ObjParser.LoadObjModels(filepath);
+            //ConvertObjToTrack1S(objs, SavePath);
         }
 
         private static void ConvertObjToKart1S(List<ObjModel> objs, string outputPath, bool isStrip = false)

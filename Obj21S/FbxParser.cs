@@ -1107,7 +1107,7 @@ namespace Obj21S
                     var BoneTable = BoneTables.CharAniTable[i];
                     var bone = bones.Where(b => string.Equals(b.Node.Name, BoneTable.Name, StringComparison.OrdinalIgnoreCase)).ToList();
                     var skeleton = skeletons.Where(b => string.Equals(b.ParentNode.Name, BoneTable.Name, StringComparison.OrdinalIgnoreCase)).ToList();
-
+                    Console.WriteLine();
                     //if (bone.Count > 0)
                     //{
                     //    //有骨骼

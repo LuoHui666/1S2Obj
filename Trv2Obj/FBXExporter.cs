@@ -27,28 +27,10 @@ namespace _1S2Fbx
             Scene scene = new Scene();
             ExportPartObjToNode(scene, scene.RootNode, rootPartObj, Matrix4.Identity);
 
-            // 必須是綁定姿勢類型
-            Pose bindPose = new Pose("BindPose");
-            bindPose.PoseType = PoseType.BindPose;
-            AddNodeAndChildrenToBindPose(bindPose, scene.RootNode);
-            void AddNodeAndChildrenToBindPose(Pose pose, Node node2)
-            {
-                var t = node2.Transform;
-                Matrix4 transM = Matrix4.Translate(t.Translation);
-                Matrix4 rotM = Matrix4.Rotate(t.Rotation);
-                Matrix4 scaleM = Matrix4.Scale(t.Scaling);
-                pose.AddBonePose(node2, scaleM * rotM * transM, true);
-
-                foreach (var child in node2.ChildNodes)
-                    AddNodeAndChildrenToBindPose(pose, child);
-            }
-            scene.Poses.Add(bindPose);
-
             FbxSaveOptions options = new FbxSaveOptions(FileFormat.FBX7700Binary);
             //FbxSaveOptions options = new FbxSaveOptions(FileFormat.FBX7700ASCII);
             options.EmbedTextures = false;               // 嵌入貼圖
             options.ExportLegacyMaterialProperties = false; // 兼容舊版材質屬性
-            //options.VideoForTexture = true;
             scene.Save(outputFile, options);
 
             foreach (var texName in FileNotFoundList)
@@ -180,6 +162,18 @@ namespace _1S2Fbx
                         if (w.BoneIndex2 != 255 && w.Weight2 > 0)
                             boneDict[w.BoneIndex2].SetWeight(vertexIndex, w.Weight2);
                     }
+
+                    //設定bindpose
+                    Pose bindPose = new Pose("BindPose");
+                    bindPose.PoseType = PoseType.BindPose;
+                    AddNodeAndChildrenToBindPose(bindPose, scene.RootNode);
+                    void AddNodeAndChildrenToBindPose(Pose pose, Node node2)
+                    {
+                        pose.AddBonePose(node2, partObj.BindPoseMatrix, true);
+                        foreach (var child in node2.ChildNodes)
+                            AddNodeAndChildrenToBindPose(pose, child);
+                    }
+                    scene.Poses.Add(bindPose);
                 }
 
                 // ---- Faces and Collect Fixed Faces for UVs (if needed) ----

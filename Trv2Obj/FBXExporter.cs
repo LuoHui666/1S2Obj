@@ -183,9 +183,7 @@ namespace _1S2Fbx
                     int[] face = partObj.Indices[i];
                     int[] fixedFace = new int[face.Length];
                     for (int j = 0; j < face.Length; j++)
-                    {
                         fixedFace[j] = face[j] - 1; // OBJ 是 1-based，这里必须转成 0-based
-                    }
                     mesh.CreatePolygon(fixedFace);
                     fixedFacesForUVs.Add(fixedFace); // 保存修正後的面索引
                 }
@@ -207,13 +205,9 @@ namespace _1S2Fbx
                     {
                         // 備用情況：沒有顯式的 UVindices，但頂點和 UV 一一對應
                         if (partObj.Vertices != null && partObj.Vertices.Count == partObj.Uvs.Count)
-                        {
                             uvsId = fixedFacesForUVs.SelectMany(face => face).ToArray(); // 使用修正後的索引
-                        }
                         else
-                        {
                             uvsId = new int[0]; // 跳過 UV 設置
-                        }
                     }
 
                     // 只有在 uvsId 有效且非空時才創建 UV 元素

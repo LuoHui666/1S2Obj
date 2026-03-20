@@ -68,6 +68,8 @@ namespace Obj21S
         {
             using (var bw = new BinaryWriter(new FileStream(savePath, FileMode.Create,FileAccess.Write)))
             {
+                id = 0;
+                MeshId = 0;
                 Node nodess = scene.RootNode.GetChild("ObjByLuoHui");
                 if (nodess != null)
                 {
@@ -631,12 +633,23 @@ namespace Obj21S
                         bw.Write(nameBytes);
 
                         var childNodesSnapshot = node.ChildNodes.ToList();
-                        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                        var 部件檢查 = new HashSet<string>(StringComparer.OrdinalIgnoreCase){"handle","seat"};
+                        if (!childNodesSnapshot.Any(n => 部件檢查.Contains(n?.Name)))
                         {
-                            "ShadowPlane",
-                            "CollisionBody"
-                        };
-                        var Nodes = childNodesSnapshot.Where(n => !names.Contains(n.Name)).OrderBy(n => !n.Name.Equals("seat", StringComparison.OrdinalIgnoreCase)).ToList();
+                            Console.WriteLine($"Not found handle / seat");
+                            Console.ReadLine();
+                        }
+                        var 特殊處理 = new HashSet<string>(StringComparer.OrdinalIgnoreCase){"ShadowPlane", "CollisionBody"};
+                        var Nodes = childNodesSnapshot.Where(n => !特殊處理.Contains(n.Name)).OrderBy(n =>
+                            string.Equals(n.Name, "seat", StringComparison.OrdinalIgnoreCase) ? 0 :
+                            string.Equals(n.Name, "handle", StringComparison.OrdinalIgnoreCase) ? 1 : 
+                            string.Equals(n.Name, "wheel0", StringComparison.OrdinalIgnoreCase) ? 2 :
+                            string.Equals(n.Name, "wheel1", StringComparison.OrdinalIgnoreCase) ? 3 :
+                            string.Equals(n.Name, "wheel2", StringComparison.OrdinalIgnoreCase) ? 4 :
+                            string.Equals(n.Name, "wheel3", StringComparison.OrdinalIgnoreCase) ? 5 :
+                            string.Equals(n.Name, "lamp0", StringComparison.OrdinalIgnoreCase) ? 6 :
+                            string.Equals(n.Name, "lamp1", StringComparison.OrdinalIgnoreCase) ? 7 :8
+                        ).ToList();
 
                         bw.Write((int)Nodes.Count);
                         for (int i = 0; i < Nodes.Count; i++)
@@ -675,7 +688,7 @@ namespace Obj21S
                         Modelattr(node, bw);
                         bw.Write(0);
 
-                        foreach (var item in childNodesSnapshot.Where(n => names.Contains(n.Name)).ToList())
+                        foreach (var item in childNodesSnapshot.Where(n => 特殊處理.Contains(n.Name)).ToList())
                         {
                             switch (item.Name)
                             {
@@ -711,8 +724,6 @@ namespace Obj21S
                                     bw.Write(yMin);
                                     bw.Write(xMin);
                                     bw.Write(yMax);
-                                    break;
-                                default:
                                     break;
                             }
                         }
@@ -788,7 +799,7 @@ namespace Obj21S
                 {
                     case Mesh mesh:
                         //"ReCharacter/body" v: 7584 f: 12471 極限?
-                        Console.WriteLine($"\"{node.ParentNode.Name}/{node.Name}\" v: {mesh.ControlPoints.Count} f: {mesh.PolygonCount} uv: {mesh.VertexElements.OfType<VertexElementUV>().FirstOrDefault().Data.Count}");
+                        Console.WriteLine($"\"{node.ParentNode.Name}/{node.Name}\" v: {mesh.ControlPoints.Count} f: {mesh.PolygonCount} uv: {mesh.VertexElements.OfType<VertexElementUV>().FirstOrDefault().Data.Count} n: {mesh.VertexElements.OfType<VertexElementNormal>().FirstOrDefault()?.Data?.Count}");
                         switch (TypeName)
                         {
                             case "ReCharacter":

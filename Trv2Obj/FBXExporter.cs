@@ -63,7 +63,7 @@ namespace _1S2Fbx
             {
                 var parts = camera.Split('/');
                 if (float.TryParse(parts[4], System.Globalization.NumberStyles.Float,
-                        System.Globalization.CultureInfo.InvariantCulture, out float 視野X角度) &&
+                        System.Globalization.CultureInfo.InvariantCulture, out float fovX) &&
                     float.TryParse(parts[6], System.Globalization.NumberStyles.Float,
                         System.Globalization.CultureInfo.InvariantCulture, out float 近距剪切) &&
                     float.TryParse(parts[8], System.Globalization.NumberStyles.Float,
@@ -71,7 +71,7 @@ namespace _1S2Fbx
                 {
                     var cam = new Camera(ProjectionType.Perspective);
                     cam.ApertureMode = ApertureMode.HorizAndVert;
-                    cam.FieldOfViewX = 視野X角度;
+                    cam.FieldOfViewX = fovX;
                     cam.NearPlane = Math.Max(近距剪切 / 100, 0.01);
                     cam.FarPlane = Math.Max(遠距剪切 / 100, cam.NearPlane);
 

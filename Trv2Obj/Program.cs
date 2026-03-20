@@ -67,12 +67,12 @@ namespace _1S2Obj
             //string[] test2 = { "ReAirMobile", "ToItemCubeEx", "ToActionCamera", "ToRailZone", "ToSoundDummy", "ReSimpleShadow" , "KartSequence", "CharSequence", "SmoothSequence", "BossSequence" , "PetSequence" , "PetSmoothSequence" };
             //PrintAdler32Results(test2);
             /*
-ReAirMobile = 2B 04 20 18
-ToItemCubeEx = 8E 04 5A 1D
-ToActionCamera = 6A 05 DA 27
-ToRailZone = E7 03 EE 14
-ToSoundDummy = D8 04 9E 1E
-ReSimpleShadow = 87 05 58 28
+            ReAirMobile = 2B 04 20 18
+            ToItemCubeEx = 8E 04 5A 1D
+            ToActionCamera = 6A 05 DA 27
+            ToRailZone = E7 03 EE 14
+            ToSoundDummy = D8 04 9E 1E
+            ReSimpleShadow = 87 05 58 28
             */
             //3dmax腳本命令
             //newPoint = point pos:[-0.7400464,-0.06691573,-1.399701E-07]
@@ -97,14 +97,14 @@ ReSimpleShadow = 87 05 58 28
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_R04\track.1s";
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\mine_R03\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\beach_R04\track.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
+                filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test2.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_L01_02\skydome.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\enchant.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cottonX_XE\model.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cottonXUN\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cottonX\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\boss\titanLoader\02\body\model.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\dizni\model.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\dizni - 副本\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\pinkCandy\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\flyingDevil\model.1s";
@@ -1010,9 +1010,7 @@ ReSimpleShadow = 87 05 58 28
                         posX, posY, posZ, 1
                     );
                     obj.BindPoseMatrix = BindPoseMatrix;
-                    //f.BaseStream.Seek(-0x30, SeekOrigin.Current);
-                    //Console.WriteLine($"\"{BitConverter.ToString(f.ReadBytes(0x30)).Replace("-"," ")}\",");
-
+                    
                     // 局部矩陣
                     basisX = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
                     float posX2 = f.ReadSingle();
@@ -1027,6 +1025,9 @@ ReSimpleShadow = 87 05 58 28
                         basisZ.X, basisZ.Y, basisZ.Z, 0,
                         posX2, posY2, posZ2, 1
                     );
+                    //f.BaseStream.Seek(-0x30, SeekOrigin.Current);
+                    //Console.WriteLine($"\"{BitConverter.ToString(f.ReadBytes(0x30)).Replace("-"," ")}\",");
+
                     // --- 分解矩阵得到最终局部和世界坐标 ---
                     localMatrix.Decompose(out var pLocal, out var sLocal, out var rLocal);
                     obj.Coord = new float[3] { (float)pLocal.X, (float)pLocal.Y, (float)pLocal.Z };

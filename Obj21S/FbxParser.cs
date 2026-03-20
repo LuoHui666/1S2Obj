@@ -56,6 +56,13 @@ namespace Obj21S
             var opt = new FbxLoadOptions() { KeepBuiltinGlobalSettings = true };
             scenes.Open(fbxPath, opt);
             Write1S(scenes, SavePath);
+            //var options = new Html5SaveOptions()
+            //{
+            //    ShowRulers = true,
+            //};
+            //// save 3D scene as HTML5
+            //scenes.Save(@"C:\Users\Administrator\Desktop\1\dizz1.html", options);
+
         }
         public static void Write1S(Scene scene,string savePath)
         {
@@ -780,26 +787,25 @@ namespace Obj21S
                 switch (node.Entity)
                 {
                     case Mesh mesh:
-
+                        //"ReCharacter/body" v: 7584 f: 12471 極限?
+                        Console.WriteLine($"\"{node.ParentNode.Name}/{node.Name}\" v: {mesh.ControlPoints.Count} f: {mesh.PolygonCount} uv: {mesh.VertexElements.OfType<VertexElementUV>().FirstOrDefault().Data.Count}");
                         switch (TypeName)
                         {
                             case "ReCharacter":
-                                //"ReCharacter/body" v: 7584 f: 12471 極限?
-                                Console.WriteLine($"\"{node.ParentNode.Name}/{node.Name}\" v: {mesh.ControlPoints.Count} f: {mesh.PolygonCount}");
                                 if (node.Name == "body")
                                 {
                                     WriteReToonSkinned(bw, node, mesh);
                                 }
-                                else if (node.ParentNode.Name == "face")
-                                {
-                                    bw.Write(Str2Hex("AA 47 " + Adler32Hex("ReToonRigid")));
-                                    bw.Write((short)id++);
-                                    StructurePRS(node, bw);
-                                    node.Materials.Clear(); //有默認材質
-                                    Modelattr(node, bw);
-                                    bw.Write((float)0);
-                                    WriteMesh(bw, node, mesh);
-                                }
+                                //else if (node.ParentNode.Name == "face")
+                                //{
+                                //    bw.Write(Str2Hex("AA 47 " + Adler32Hex("ReToonRigid")));
+                                //    bw.Write((short)id++);
+                                //    StructurePRS(node, bw);
+                                //    node.Materials.Clear(); //有默認材質
+                                //    Modelattr(node, bw);
+                                //    bw.Write((float)0);
+                                //    WriteMesh(bw, node, mesh);
+                                //}
                                 else
                                 {
                                     bw.Write(Str2Hex("AA 47 " + Adler32Hex("ReToonRigid")));
@@ -998,13 +1004,20 @@ namespace Obj21S
                     bw.Write((float)item.Z);
                 }
 
-                var normal = mesh.VertexElements.OfType<VertexElementNormal>().FirstOrDefault().Data;
-                bw.Write((int)(normal.Count / 3));
-                for (int i = 0; i < normal.Count / 3; i++)
+                if (mesh.VertexElements.OfType<VertexElementNormal>().FirstOrDefault() == null)
                 {
-                    bw.Write(normal[i].X);
-                    bw.Write(normal[i].Y);
-                    bw.Write(normal[i].Z);
+                    bw.Write((int)0);
+                }
+                else
+                {
+                    var normal = mesh.VertexElements.OfType<VertexElementNormal>().FirstOrDefault().Data;
+                    bw.Write((int)(normal.Count / 3));
+                    for (int i = 0; i < normal.Count / 3; i++)
+                    {
+                        bw.Write(normal[i].X);
+                        bw.Write(normal[i].Y);
+                        bw.Write(normal[i].Z);
+                    }
                 }
             }
 

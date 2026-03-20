@@ -2,6 +2,7 @@
 using Aspose.ThreeD.Animation;
 using Aspose.ThreeD.Deformers;
 using Aspose.ThreeD.Entities;
+using Aspose.ThreeD.Formats;
 using Aspose.ThreeD.Shading;
 using Aspose.ThreeD.Utilities;
 using System;
@@ -17,7 +18,6 @@ namespace _1S2Fbx
         public static string SavePath = @"C:\Users\Administrator\Desktop\1\";
         public static string _filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cotton1\model.1s";
         public static List<string> FileNotFoundList = new List<string>();
-        public static bool EmbedMaterial = false; //是否嵌入貼圖
         public static void ExportToFbx(_1S2Obj.PartObj rootPartObj, string outputFile, string filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cotton1\model.1s")
         {
             //BakePartObjRecursive(rootPartObj, new TransformStack()); //走烘焙但動畫有問題
@@ -44,8 +44,12 @@ namespace _1S2Fbx
             }
             scene.Poses.Add(bindPose);
 
-            //scene.Save(outputFile, FileFormat.FBX7700Binary);
-            scene.Save(outputFile, FileFormat.FBX7700ASCII);
+            FbxSaveOptions options = new FbxSaveOptions(FileFormat.FBX7700Binary);
+            //FbxSaveOptions options = new FbxSaveOptions(FileFormat.FBX7700ASCII);
+            options.EmbedTextures = false;               // 嵌入貼圖
+            options.ExportLegacyMaterialProperties = false; // 兼容舊版材質屬性
+            //options.VideoForTexture = true;
+            scene.Save(outputFile, options);
 
             foreach (var texName in FileNotFoundList)
                 Console.WriteLine($"[警告] 貼圖 {texName} 不存在");
@@ -334,9 +338,6 @@ namespace _1S2Fbx
                         diffuse.WrapModeV = (WrapMode)int.Parse(TextureModeID[1]);
                     }
 
-                    if (EmbedMaterial)
-                        diffuse.Content = File.ReadAllBytes(foundPath); // 直接嵌入貼圖數據
-
                     mat.SetTexture("DiffuseColor", diffuse);
                     if (partObj?.Alpha?.UseAlpha == true && partObj?.Alpha?.AlphaRef == 0)
                         mat.SetTexture("TransparentColor", diffuse);
@@ -621,16 +622,23 @@ namespace _1S2Fbx
         private static void testfbx()
         {
             Scene scene = new Scene();
-            var node = scene.RootNode.CreateChildNode("Test_Matrix_Node");
-            Matrix4 M = new Matrix4(
-                 -0.0082944,0.2822328 ,0.0000000 ,791.8724365, -0.4055924 ,- 0.0089848 ,0.0000001 ,600.0328369, 0.0000001 ,0.0000000 ,0.4056855 ,82.7263641, 0.0000000, 0.0000000, 0.0000000 ,1.0000000
-            );
-
-            // 直接寫入矩陣
-            node.Transform.TransformMatrix = M;
+            var node = scene.RootNode.CreateChildNode("Test_box");
             node.Entity = new Box().ToMesh();
 
-            scene.Save(@"C:\Users\Administrator\Desktop\1\testfbx.fbx", FileFormat.FBX7700ASCII);
+            var mat = new PhongMaterial { Name = "test" }; var diffuse = new Texture { FileName = @"C:\Users\Administrator\Desktop\1\1.png" };
+            mat.SetTexture("DiffuseColor", diffuse);
+            node.Material = mat;
+
+            var clip = new AnimationClip("Empty");
+            clip.Start = 0;
+            clip.Stop = 500;
+            scene.AnimationClips.Add(clip);
+
+            FbxSaveOptions options = new FbxSaveOptions(FileFormat.FBX7700ASCII);
+            options.EmbedTextures = false;               // 嵌入貼圖
+            options.ExportLegacyMaterialProperties = false; // 兼容舊版材質屬性
+            options.VideoForTexture = true;
+            scene.Save(@"C:\Users\Administrator\Desktop\1\testfbx.fbx", options);
             Console.ReadLine();
         }
         public Dictionary<string, string> ToExtraMap(_1S2Obj.PropertyNode bml)

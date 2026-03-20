@@ -28,8 +28,8 @@ namespace Obj21S
             }
             else
             {
-                filepath = @"C:\Users\Administrator\Desktop\1\1.obj";
-                filepath = @"C:\Users\Administrator\Desktop\王者峡谷MAP0\MAP5.obj";
+                //filepath = @"C:\Users\Administrator\Desktop\1\1.obj";
+                filepath = @"C:\Users\Administrator\Desktop\1\cottonXUN_model.fbx";
                 filepath = @"C:\Users\Administrator\Desktop\1\1.fbx";
                 SavePath = @"C:\Users\Administrator\Desktop\1\test.1s";
             }

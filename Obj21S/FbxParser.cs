@@ -16,7 +16,7 @@ namespace Obj21S
 {
     public static class FbxParser
     {
-        public static int id = 0,MeshId = 0;
+        public static int id = 0, MeshId = 0;
         public static Node 功能區 = new Node();
         public static string TypeName = "";
         public static string[] CharAniMatrix = new string[]
@@ -47,7 +47,7 @@ namespace Obj21S
             "00 00 B8 35 00 00 80 BF 00 00 80 B3 4D 8C 09 BE 00 00 00 B3 00 00 80 B3 00 00 80 3F FB 0F 0E 38 FF FF 7F BF 00 00 B4 B5 04 01 04 AA DA 74 18 BE",
         };
 
-        public static void LoadFbxModels(string fbxPath,string SavePath)
+        public static void LoadFbxModels(string fbxPath, string SavePath)
         {
             License license = new License();
             license.SetLicense("Aspose.3Dfor.NET.lic");
@@ -64,9 +64,9 @@ namespace Obj21S
             //scenes.Save(@"C:\Users\Administrator\Desktop\1\dizz1.html", options);
 
         }
-        public static void Write1S(Scene scene,string savePath)
+        public static void Write1S(Scene scene, string savePath)
         {
-            using (var bw = new BinaryWriter(new FileStream(savePath, FileMode.Create,FileAccess.Write)))
+            using (var bw = new BinaryWriter(new FileStream(savePath, FileMode.Create, FileAccess.Write)))
             {
                 id = 0;
                 MeshId = 0;
@@ -633,22 +633,20 @@ namespace Obj21S
                         bw.Write(nameBytes);
 
                         var childNodesSnapshot = node.ChildNodes.ToList();
-                        var 部件檢查 = new HashSet<string>(StringComparer.OrdinalIgnoreCase){"handle","seat"};
+                        var 部件檢查 = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "handle", "seat" };
                         if (!childNodesSnapshot.Any(n => 部件檢查.Contains(n?.Name)))
                         {
                             Console.WriteLine($"Not found handle / seat");
                             Console.ReadLine();
                         }
-                        var 特殊處理 = new HashSet<string>(StringComparer.OrdinalIgnoreCase){"ShadowPlane", "CollisionBody"};
+                        var 特殊處理 = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "ShadowPlane", "CollisionBody" };
                         var Nodes = childNodesSnapshot.Where(n => !特殊處理.Contains(n.Name)).OrderBy(n =>
                             string.Equals(n.Name, "seat", StringComparison.OrdinalIgnoreCase) ? 0 :
-                            string.Equals(n.Name, "handle", StringComparison.OrdinalIgnoreCase) ? 1 : 
+                            string.Equals(n.Name, "handle", StringComparison.OrdinalIgnoreCase) ? 1 :
                             string.Equals(n.Name, "wheel0", StringComparison.OrdinalIgnoreCase) ? 2 :
                             string.Equals(n.Name, "wheel1", StringComparison.OrdinalIgnoreCase) ? 3 :
                             string.Equals(n.Name, "wheel2", StringComparison.OrdinalIgnoreCase) ? 4 :
-                            string.Equals(n.Name, "wheel3", StringComparison.OrdinalIgnoreCase) ? 5 :
-                            string.Equals(n.Name, "lamp0", StringComparison.OrdinalIgnoreCase) ? 6 :
-                            string.Equals(n.Name, "lamp1", StringComparison.OrdinalIgnoreCase) ? 7 :8
+                            string.Equals(n.Name, "wheel3", StringComparison.OrdinalIgnoreCase) ? 5 : 6
                         ).ToList();
 
                         bw.Write((int)Nodes.Count);
@@ -724,6 +722,8 @@ namespace Obj21S
                                     bw.Write(yMin);
                                     bw.Write(xMin);
                                     bw.Write(yMax);
+                                    break;
+                                default:
                                     break;
                             }
                         }
@@ -1015,20 +1015,13 @@ namespace Obj21S
                     bw.Write((float)item.Z);
                 }
 
-                if (mesh.VertexElements.OfType<VertexElementNormal>().FirstOrDefault() == null)
+                var normal = mesh.VertexElements.OfType<VertexElementNormal>().FirstOrDefault().Data;
+                bw.Write((int)(normal.Count / 3));
+                for (int i = 0; i < normal.Count / 3; i++)
                 {
-                    bw.Write((int)0);
-                }
-                else
-                {
-                    var normal = mesh.VertexElements.OfType<VertexElementNormal>().FirstOrDefault().Data;
-                    bw.Write((int)(normal.Count / 3));
-                    for (int i = 0; i < normal.Count / 3; i++)
-                    {
-                        bw.Write(normal[i].X);
-                        bw.Write(normal[i].Y);
-                        bw.Write(normal[i].Z);
-                    }
+                    bw.Write(normal[i].X);
+                    bw.Write(normal[i].Y);
+                    bw.Write(normal[i].Z);
                 }
             }
 
@@ -1173,7 +1166,7 @@ namespace Obj21S
                     bw.Write(BoneTable.Flag2);
                 }
             }
-            
+
             bw.Write(false);
         }
 

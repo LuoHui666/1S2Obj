@@ -58,27 +58,17 @@
     <StartupObject />
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="HelixToolkit">
-      <HintPath>..\EditorCore\bin\Debug\HelixToolkit.dll</HintPath>
+    <Reference Include="Aspose.3D, Version=26.2.0.0, Culture=neutral, PublicKeyToken=f071c641d0b4582b, processorArchitecture=MSIL">
+      <HintPath>..\packages\Aspose.3D.26.2.0\lib\net46\Aspose.3D.dll</HintPath>
     </Reference>
-    <Reference Include="HelixToolkit.Wpf, Version=2.27.3.0, Culture=neutral, PublicKeyToken=52aa3500039caf0d, processorArchitecture=MSIL">
-      <SpecificVersion>False</SpecificVersion>
-      <HintPath>..\EditorCore\bin\Debug\HelixToolkit.Wpf.dll</HintPath>
-    </Reference>
-    <Reference Include="PresentationCore" />
-    <Reference Include="PresentationFramework" />
     <Reference Include="System" />
     <Reference Include="System.Core" />
     <Reference Include="Microsoft.CSharp" />
     <Reference Include="System.Data" />
-    <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Xaml" />
-    <Reference Include="WindowsBase" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="1SEditor.xaml.cs">
-      <DependentUpon>1SEditor.xaml</DependentUpon>
-    </Compile>
+    <Compile Include="FBXExporter.cs" />
     <Compile Include="OBJExporter.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
@@ -88,29 +78,19 @@
     <None Include="packages.config" />
   </ItemGroup>
   <ItemGroup>
-    <Content Include="Importer.py" />
-    <Content Include="Import_Charater.py" />
-    <Content Include="Import_Kart.py" />
-    <Content Include="Operator.py" />
+    <Content Include="KartRider_1s_Importer\Importer.py" />
+    <Content Include="KartRider_1s_Importer\Import_Animation.py" />
+    <Content Include="KartRider_1s_Importer\Import_Charater.py" />
+    <Content Include="KartRider_1s_Importer\Import_Kart.py" />
+    <Content Include="KartRider_1s_Importer\kartrider_1s_plugin.py" />
+    <Content Include="KartRider_1s_Importer\model_1s_to_obj.py" />
+    <Content Include="KartRider_1s_Importer\Operator.py" />
+    <Content Include="KartRider_1s_Importer\ReToonRigid.java" />
   </ItemGroup>
   <ItemGroup>
-    <Page Include="1SEditor.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-  </ItemGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\EditorCoreCommon\EditorCoreCommon.csproj">
-      <Project>{ee9882d0-f7a7-45e1-971a-1527b7e399f5}</Project>
-      <Name>EditorCoreCommon</Name>
-    </ProjectReference>
-    <ProjectReference Include="..\EditorCore\EditorCore.csproj">
-      <Project>{df37f616-9cb6-4594-b30a-d5dd52ee1b3e}</Project>
-      <Name>EditorCore</Name>
-    </ProjectReference>
-    <ProjectReference Include="..\ModelViewer\ModelViewerCore.csproj">
-      <Project>{44045645-b2ab-43d0-a1b7-a67a9d00dc4b}</Project>
-      <Name>ModelViewerCore</Name>
+    <ProjectReference Include="..\Obj21S\Obj21S.csproj">
+      <Project>{9BC69E53-82D4-4AAD-97D2-4BF6F507610C}</Project>
+      <Name>Obj21S</Name>
     </ProjectReference>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />

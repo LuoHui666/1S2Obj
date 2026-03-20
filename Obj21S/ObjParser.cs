@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text;
 
 namespace Obj21S
 {
@@ -18,13 +19,17 @@ namespace Obj21S
         public List<int[]> Lines { get; set; } = new List<int[]>();
         internal Dictionary<(int vIndex, int vtIndex, int vnIndex), int> IndexMap { get; } = new Dictionary<(int, int, int), int>();
         public List<uint> Indices { get; set; } = new List<uint>();
+        // ✅ 新增：用來檢測多材質
+        public HashSet<string> UsedMaterials { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        public bool HasMultiMaterial => UsedMaterials.Count > 1;
+
     }
 
     public static class ObjParser
     {
         public static List<ObjModel> LoadObjModels(string objPath)
         {
-            var lines = File.ReadAllLines(objPath);
+            var lines = File.ReadAllLines(objPath,Encoding.Default);
             var models = new List<ObjModel>();
             var globalVertices = new List<float[]>();
             var globalUVs = new List<float[]>();
@@ -59,7 +64,7 @@ namespace Obj21S
                         if (line.StartsWith("newmtl "))
                             currentMat = line.Substring(7).Trim();
                         else if (line.StartsWith("map_Kd ") && currentMat != null)
-                            materialMap[currentMat] = line.Substring(7).Trim();
+                            materialMap[currentMat] = line.Substring(7).Trim().Replace("\"","");
                     }
                 }
             }
@@ -89,7 +94,11 @@ namespace Obj21S
                     }
 
                     var mtlName = line.Substring(7).Trim();
-                    current.MaterialName = mtlName;
+                    current.UsedMaterials.Add(mtlName);
+
+                    // 第一個材質仍然記住（方便後續）
+                    if (string.IsNullOrEmpty(current.MaterialName))
+                        current.MaterialName = mtlName;
 
                     // ✅ 若在 mtl 表裡找到 map_Kd，存入材質貼圖路徑
                     if (materialMap.TryGetValue(mtlName, out string mapKd))
@@ -196,44 +205,44 @@ namespace Obj21S
                 }
             }
 
-            return models;
-        }
+            //重名檢查
+            var duplicates = models
+                .GroupBy(m => m.Name)
+                .Where(g => g.Count() > 1)
+                .ToList();
 
-        public static void SaveObj(string filePath, List<ObjModel> models)
-        {
-            foreach (var model in models)
+            if (duplicates.Any())
             {
-                using (var sw = new StreamWriter($@"{filePath}/{model.Name}.obj"))
+                Console.WriteLine("ObjName 出現重複:");
+                foreach (var group in duplicates)
                 {
-                    sw.WriteLine("# Exported OBJ");
-                    sw.WriteLine($"g {model.Name}");
-
-                    // 寫入頂點
-                    foreach (var v in model.Vertices)
-                        sw.WriteLine($"v {v[0].ToString(CultureInfo.InvariantCulture)} {v[1].ToString(CultureInfo.InvariantCulture)} {v[2].ToString(CultureInfo.InvariantCulture)}");
-
-                    // 寫入UV
-                    foreach (var uv in model.UVs)
-                        sw.WriteLine($"vt {uv[0].ToString(CultureInfo.InvariantCulture)} {uv[1].ToString(CultureInfo.InvariantCulture)}");
-
-                    // 寫入面
-                    foreach (var f in model.Faces)
+                    Console.WriteLine($"- ObjName: \"{group.Key}\"  重複數: {group.Count()}");
+                    // 可选：输出每个重复对象的详细信息（如 ID、ToString() 等）
+                    foreach (var obj in group)
                     {
-                        // OBJ 索引從1開始
-                        int v1 = f.Item1 + 1;
-                        int v2 = f.Item2 + 1;
-                        int v3 = f.Item3 + 1;
-
-                        int vt1 = f.Item1 + 1;
-                        int vt2 = f.Item2 + 1;
-                        int vt3 = f.Item3 + 1;
-
-                        sw.WriteLine($"f {v1}/{vt1} {v2}/{vt2} {v3}/{vt3}");
+                        Console.WriteLine($"    ObjName: {obj.Name}");
                     }
-
                 }
-                    
+                Console.ReadLine();
             }
+
+            //多材質問題則暫停
+            var multiMaterialModels = models
+                .Where(m => m.HasMultiMaterial)
+                .ToList();
+
+            if (multiMaterialModels.Any())
+            {
+                foreach (var m in multiMaterialModels)
+                {
+                    Console.WriteLine($"\"{m.Name}\" 不能用多材質:");
+                    foreach (var mat in m.UsedMaterials)
+                        Console.WriteLine($"  {mat}");
+                }
+                Console.ReadLine();
+            }
+
+            return models;
         }
     }
 }

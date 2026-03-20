@@ -1,5 +1,4 @@
-﻿using EditorCore.Common;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -7,7 +6,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Trv2Obj
+namespace _1S2Obj
 {
     internal class OBJExporter
     {
@@ -27,9 +26,7 @@ namespace Trv2Obj
             ExportChildObjRecursive(root, savePath, type, new TransformStack(), SanitizeName(root.Name), nameCounts, filepath);
 
             foreach (var texName in FileNotFoundList)
-            {
                 Console.WriteLine($"[警告] 貼圖 {texName} 不存在");
-            }
         }
 
         private static void ExportChildObjRecursive(PartObj obj, string savePath, string type, TransformStack parentTransform, string hierarchyPath, Dictionary<string, int> nameCounts,string filepath)
@@ -67,46 +64,14 @@ namespace Trv2Obj
                     transformed[i] = tv;
                 }
 
-                //角色的face手動修正位置
-                if (obj.Name == "face")
+                // 如果路径太长，尝试缩短
+                if (objFile.Length > 259)
                 {
-                    currentTransform.M = new float[3, 3]
-                    {
-                        { 0f, 0f, -1f },   // X' = -Z
-                        { 0f, -1f, 0f },   // Y' = -Y
-                        { 1f, 0f, 0f }     // Z' = X
-                    };
-                    for (int i = 0; i < vCount; i++)
-                    {
-                        float[] tv = currentTransform.ApplyToVertex(obj.Vertices[i]);
-                        transformed[i] = tv;
-                    }
-                    for (int i = 0; i < transformed.Length; i++)
-                    {
-                        // 取出原始頂點
-                        float[] tv = transformed[i];
-
-                        // ⭐ 直接在 transformed 中加上偏移
-                        tv[0] += 0.74f;  // 修改 transformed[i] 的 x 坐標
-                        tv[1] += 0.0618f;  // 修改 transformed[i] 的 y 坐標
-                        tv[2] += 0f;  // 修改 transformed[i] 的 z 坐標
-                    }
+                    string shortName = "short_" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".obj";
+                    objFile = Path.Combine(savePath, shortName);
+                    mtlFile = objFile.Replace(".obj", ".mtl");
                 }
-
-                // 计算包围盒
-                float[] bbmin = new float[]
-                {
-                    transformed.Min(tv => tv[0]),
-                    transformed.Min(tv => tv[1]),
-                    transformed.Min(tv => tv[2])
-                };
-
-                float[] bbmax = new float[]
-                {
-                    transformed.Max(tv => tv[0]),
-                    transformed.Max(tv => tv[1]),
-                    transformed.Max(tv => tv[2])
-                };
+                //導出基礎模型
                 using (StreamWriter writer = new StreamWriter(objFile, false, Encoding.UTF8))
                 {
                     writer.WriteLine($"# OBJ for {obj.Name} By LuoHui");
@@ -131,18 +96,20 @@ namespace Trv2Obj
 
                         // 写Line
                         writer.Write("l");
-                        var L = 1;
                         for (int i = 0; i < transformed.Length; i++)
                         {
-                            writer.Write($" {L++}");
+                            writer.Write($" {i + 1}");
                         }
 
                     }
                     else
                     {
                         //是模型
-                        writer.WriteLine($"usemtl material_{objName}");
-                        writer.WriteLine($"mtllib {Path.GetFileName(mtlFile)}");
+                        if (obj.Name.IndexOf("CheckPoint", StringComparison.OrdinalIgnoreCase) == -1)
+                        {
+                            writer.WriteLine($"usemtl material_{objName}");
+                            writer.WriteLine($"mtllib {Path.GetFileName(mtlFile)}");
+                        }
                         // 写顶点
                         for (int i = 0; i < transformed.Length; i++)
                         {
@@ -164,21 +131,25 @@ namespace Trv2Obj
                                 writer.WriteLine($"vt {uv[0]:R} {uv[1]:R}");
                         }
 
-                        // 写法线
-                        if (obj.Normals != null)
-                        {
-                            foreach (var n in obj.Normals)
-                            {
-                                float[] tn = currentTransform.ApplyToNormal(n);
-                                writer.WriteLine($"vn {tn[0]:R} {tn[1]:R} {tn[2]:R}");
-                            }
-                        }
+                        // 顶点切线（Tangent）
+                        //if (obj.Tangent != null)
+                        //{
+                        //    foreach (var n in obj.Tangent)
+                        //    {
+                        //        float[] tn = currentTransform.ApplyToNormal(n);
+                        //        writer.WriteLine($"vn {tn[0]:R} {tn[1]:R} {tn[2]:R}");
+                        //    }
+                        //}
 
                         // 写面
                         for (int i = 0; i < obj.Indices.Count; i++)
                         {
                             int[] f = obj.Indices[i];
                             int[] uvf = obj.Uvindices != null && obj.Uvindices.Count > i ? obj.Uvindices[i] : null;
+                            // ★★★【新增：每个角点必须有独立法线索引】★★★
+                            int[] ninf = (obj.NormalIndices != null && obj.NormalIndices.Count > i)
+                                         ? obj.NormalIndices[i]
+                                         : null;   // <--- 关键修复点
 
                             writer.Write("f");
                             for (int j = 0; j < f.Length; j++)
@@ -186,36 +157,31 @@ namespace Trv2Obj
                                 // 读取阶段已将索引转换为1基，这里不要再+1
                                 int vi = f[j];
                                 int uvi = uvf != null ? uvf[j] + 1 : 0; // vt 需要1基
-                                int ni = (obj.Normals != null && obj.Normals.Count > 0) ? Math.Min(vi, obj.Normals.Count) : 0;
+                                int ni = (ninf != null) ? ninf[j] + 1 : 0; // ★★★ 这里必须来自「角点法线索引」★★★
 
-                                if (uvf != null && uvi > 0)
+                                if (uvi > 0 && ni > 0)
                                 {
-                                    if (ni > 0)
-                                        writer.Write($" {vi}/{uvi}/{ni}");
-                                    else
-                                        writer.Write($" {vi}/{uvi}");
+                                    writer.Write($" {vi}/{uvi}/{ni}");
                                 }
-                                else if (obj.Uvs.Count == 0)
+                                else if (uvi > 0)
                                 {
-                                    //Console.WriteLine(obj.Name);
-                                    writer.Write($" {vi}");
+                                    writer.Write($" {vi}/{uvi}");
+                                }
+                                else if (ni > 0)
+                                {
+                                    writer.Write($" {vi}/{ni}");
                                 }
                                 else
                                 {
-                                    if (ni > 0)
-                                        writer.Write($" {vi}/{ni}");
-                                    else
-                                        writer.Write($" {vi}/{vi}");
+                                    writer.Write($" {vi}/{vi}");
                                 }
                             }
                             writer.WriteLine();
                         }
                     }
-                    
                 }
-
                 // 写 MTL 文件
-                if (obj.Vertices.Count != 0 && !obj.Name.Contains("_TrackLine"))
+                if (obj.Vertices.Count != 0 && obj.Name.IndexOf("CheckPoint", StringComparison.OrdinalIgnoreCase) < 0)
                 {
                     using (StreamWriter mtlWriter = new StreamWriter(mtlFile, false, Encoding.UTF8))
                     {
@@ -236,6 +202,12 @@ namespace Trv2Obj
                         //mtlWriter.WriteLine("Kd 0.5500 0.5500 0.5500");
                         //mtlWriter.WriteLine("Ks 0.0000 0.0000 0.0000");
                         //mtlWriter.WriteLine("Ke 0.0000 0.0000 0.0000");
+                        if (obj.Name == "xt_minimap" || obj.Name == "CollisionBody")
+                        {
+                            //小地圖使用透明度
+                            mtlWriter.WriteLine("d 0.3000");
+                        }
+
                         if (obj.Properties.TryGetValue("TextureName", out var texName))
                         {
                             string objDir = Path.GetDirectoryName(filepath); //先從根目錄尋找貼圖
@@ -248,12 +220,12 @@ namespace Trv2Obj
                             string stuff = Path.Combine(objDir, "..", "..", "stuff");//動畫模型的貼圖
                             string foundPath = null;
 
-                            foreach (var dir in new[] { objDir, themeDir, themeDir2, themeCommonDir, themeCommonDir2, ad, stuff })
+                            foreach (var dir in new[] { objDir, themeDir2, themeCommonDir2, themeDir,  themeCommonDir, ad, stuff })
                             {
                                 if (!Directory.Exists(dir)) continue;
 
                                 bool isRecursive = (dir == stuff || dir == ad); // 只有 stuff、ad 遞迴搜尋
-                                foreach (var ext in new[] { ".tga", ".png", ".dds" })
+                                foreach (var ext in new[] {  ".png", ".dds", ".tga" })
                                 {
                                     if (isRecursive)
                                     {
@@ -268,9 +240,9 @@ namespace Trv2Obj
                                                 break;
                                             }
                                         }
-                                        catch
+                                        catch(Exception e)
                                         {
-                                            // 忽略沒有權限或損壞的資料夾
+                                            Console.WriteLine($"ERROR(Texture): {e.Message}");
                                         }
                                     }
                                     else
@@ -288,29 +260,6 @@ namespace Trv2Obj
                                 if (foundPath != null) break;
                             }
 
-                            if (foundPath == null)
-                            {
-                                // 通用貼圖: 遍歷所有主題資料夾尋找
-                                string themeRoot = Path.GetFullPath(Path.Combine(objDir, "..", "..", "theme"));
-                                if (Directory.Exists(themeRoot))
-                                {
-                                    foreach (var themeSubDir in Directory.GetDirectories(themeRoot))
-                                    {
-                                        string textureDir = Path.Combine(themeSubDir, "texture");
-                                        foreach (var ext in new[] { ".png", ".dds" })
-                                        {
-                                            string testPath = Path.Combine(textureDir, texName + ext);
-                                            if (File.Exists(testPath))
-                                            {
-                                                foundPath = testPath;
-                                                break;
-                                            }
-                                        }
-                                        if (foundPath != null) break;
-                                    }
-                                }
-                            }
-
                             if (foundPath != null)
                             {
                                 //如果貼圖路徑有韓文
@@ -322,7 +271,7 @@ namespace Trv2Obj
                                     foundPath = $"{savePath}/{FileName}";
                                 }
                                 //mtlWriter.WriteLine($"map_Ka {foundPath}");
-                                mtlWriter.WriteLine($"map_Kd {foundPath}");
+                                mtlWriter.WriteLine($"map_Kd \"{foundPath}\"");
                                 //mtlWriter.WriteLine($"map_d {foundPath}");
 
                             }
@@ -364,6 +313,249 @@ namespace Trv2Obj
                 ExportChildObjRecursive(child, savePath, type, currentTransform, childPath, nameCounts , filepath);
             }
         }
+        public static void MergeExportedObjs(string objFolder = ".", string outputMtl = "", string ansiName = "", int objCount = 1)
+        {
+            var objFiles = Directory.GetFiles(objFolder, "*.obj");
+            Array.Sort(objFiles);
+
+            var allVertices = new List<string>();
+            var allUVs = new List<string>();
+            var allGroupInfo = new List<(string groupName, string usemtl, List<string> faces, List<string> lines, string sourceFile)>();
+
+            int vOffset = 0, vtOffset = 0;
+
+            // 第一步：收集所有顶点、UV和组信息
+            foreach (var file in objFiles)
+            {
+                var lines = File.ReadAllLines(file, Encoding.UTF8);
+
+                var vertices = new List<string>();
+                var uvs = new List<string>();
+                var normals = new List<string>();
+                var faceLines = new List<string>();
+                var lineLines = new List<string>();
+                var groupName = "";
+                var currentUsemtl = "";
+
+                foreach (var line in lines)
+                {
+                    if (line.StartsWith("v "))
+                    {
+                        if (!line.Contains("NaN") && !line.Contains("Inf") && !line.Contains("nan"))
+                        {
+                            vertices.Add(line);
+                        }
+                        else
+                        {
+                            Console.WriteLine($"obj頂點數據異常: {line}");
+                            Console.ReadLine();
+                        }
+                    }
+                    else if (line.StartsWith("vt "))
+                    {
+                        uvs.Add(line);
+                    }
+                    else if (line.StartsWith("vn "))
+                    {
+                        normals.Add(line);
+                    }
+                    else if (line.StartsWith("g "))
+                    {
+                        // 保存前一个组的信息
+                        if (faceLines.Count > 0 || lineLines.Count > 0)
+                        {
+                            allGroupInfo.Add((groupName, currentUsemtl, new List<string>(faceLines), new List<string>(lineLines), Path.GetFileName(file)));
+                            faceLines.Clear();
+                            lineLines.Clear();
+                        }
+                        groupName = line.Substring(2).Trim();
+                    }
+                    else if (line.StartsWith("usemtl "))
+                    {
+                        currentUsemtl = line;
+                    }
+                    else if (line.StartsWith("f "))
+                    {
+                        string adjustedFace = "f";
+                        var parts = line.Substring(2).Trim().Split(' ');
+
+                        foreach (var part in parts)
+                        {
+                            if (part.Contains("/"))
+                            {
+                                var sub = part.Split('/');
+                                string vStr = sub[0];
+                                string vtStr = sub.Length > 1 && sub[1] != "" ? sub[1] : null;
+
+                                int v = int.Parse(vStr) + vOffset;
+                                if (vtStr != null)
+                                {
+                                    int vt = int.Parse(vtStr) + vtOffset;
+                                    adjustedFace += $" {v}/{vt}";
+                                }
+                                else
+                                {
+                                    adjustedFace += $" {v}";
+                                }
+                            }
+                            else
+                            {
+                                int v = int.Parse(part) + vOffset;
+                                adjustedFace += $" {v}";
+                            }
+                        }
+                        faceLines.Add(adjustedFace);
+                    }
+                    else if (line.StartsWith("l "))
+                    {
+                        //Console.WriteLine(file);
+                        string adjustedLine = Regex.Replace(line, @"\d+", match =>
+                        {
+                            int v = int.Parse(match.Value) + vOffset;
+                            return v.ToString();
+                        });
+                        lineLines.Add(adjustedLine);
+                    }
+                }
+
+                // 保存最后一个组的信息
+                if (faceLines.Count > 0 || lineLines.Count > 0)
+                {
+                    allGroupInfo.Add((groupName, currentUsemtl, new List<string>(faceLines), new List<string>(lineLines), Path.GetFileName(file)));
+                }
+
+                allVertices.AddRange(vertices);
+                allUVs.AddRange(uvs);
+                vOffset = allVertices.Count;
+                vtOffset = allUVs.Count;
+            }
+
+            // 第二步：解决 g 冲突，为每个组生成唯一名称
+            var uniqueGroups = new List<(string uniqueGroupName, string usemtl, List<string> faces, List<string> lines)>();
+            var groupNameCounter = new Dictionary<string, int>();
+
+            foreach (var info in allGroupInfo)
+            {
+                string baseGroupName = info.groupName;
+                string uniqueGroupName = baseGroupName;
+
+                // 如果组名已存在，添加计数器后缀
+                if (groupNameCounter.ContainsKey(baseGroupName))
+                {
+                    groupNameCounter[baseGroupName]++;
+                    uniqueGroupName = $"{baseGroupName}_{groupNameCounter[baseGroupName]}";
+                }
+                else
+                {
+                    groupNameCounter[baseGroupName] = 0;
+                }
+
+                uniqueGroups.Add((uniqueGroupName, info.usemtl, info.faces, info.lines));
+            }
+
+            // 第三步：计算实际需要生成的文件数量
+            int totalGroups = uniqueGroups.Count;
+            int actualObjCount = Math.Min(objCount, totalGroups); // 确保不超过实际组数
+
+            if (actualObjCount <= 0)
+            {
+                actualObjCount = 1; // 至少生成一个文件
+            }
+
+            int groupsPerFile = (int)Math.Ceiling((double)totalGroups / actualObjCount);
+
+            //Console.WriteLine($"[INFO] 总共有 {totalGroups} 个独立组，将生成 {actualObjCount} 个 .obj 文件，每个文件约 {groupsPerFile} 个组");
+            Console.WriteLine($"[INFO] ObjGroupCount : {totalGroups}");
+
+            // 第四步：生成输出文件
+            for (int i = 0; i < actualObjCount; i++)
+            {
+                string outputObj;
+                if (actualObjCount == 1)
+                {
+                    outputObj = $"{objFolder}{ansiName}.obj";
+                }
+                else
+                {
+                    outputObj = $"{objFolder}{ansiName}_{i}.obj";
+                }
+
+                var mergedLines = new List<string>();
+                mergedLines.Add($"mtllib {Path.GetFileName(outputMtl)}");
+
+                // 添加所有顶点和UV（所有文件共享）
+                mergedLines.AddRange(allVertices);
+                mergedLines.AddRange(allUVs);
+
+                // 计算当前文件应包含的组范围
+                int start = i * groupsPerFile;
+                int end = Math.Min((i + 1) * groupsPerFile, totalGroups);
+
+                // 添加当前文件包含的组
+                for (int g = start; g < end; g++)
+                {
+                    var info = uniqueGroups[g];
+                    mergedLines.Add($"g {info.uniqueGroupName}");
+                    if (!string.IsNullOrEmpty(info.usemtl))
+                        mergedLines.Add(info.usemtl);
+                    mergedLines.AddRange(info.faces);
+                    mergedLines.AddRange(info.lines);
+                }
+
+                // 写入文件
+                using (var writer = new StreamWriter(outputObj, false, Encoding.UTF8))
+                {
+                    writer.WriteLine("#Export kartrider.1s to obj By LuoHui");
+                    foreach (var line in mergedLines)
+                        writer.WriteLine(line);
+                }
+
+                Console.WriteLine($"[INFO] Saved {outputObj}");
+            }
+
+            // 第五步：合并 MTL 文件
+            var mtlFiles = Directory.GetFiles(objFolder, "*.mtl");
+            var mtlSet = new HashSet<string>();
+            var mergedMtlLines = new List<string>();
+
+            foreach (var mtlFile in mtlFiles)
+            {
+                var lines = File.ReadAllLines(mtlFile, Encoding.Default);
+                var sb = new StringBuilder();
+
+                foreach (var line in lines)
+                {
+                    if (line.StartsWith("newmtl "))
+                    {
+                        if (sb.Length > 0)
+                        {
+                            string blockStr = sb.ToString();
+                            if (mtlSet.Add(blockStr))
+                                mergedMtlLines.Add(blockStr.TrimEnd());
+                            sb.Clear();
+                        }
+                    }
+                    sb.AppendLine(line);
+                }
+
+                if (sb.Length > 0)
+                {
+                    string blockStr = sb.ToString();
+                    if (mtlSet.Add(blockStr))
+                        mergedMtlLines.Add(blockStr.TrimEnd());
+                }
+            }
+
+            using (var writer = new StreamWriter(outputMtl, false, Encoding.UTF8))
+            {
+                writer.WriteLine("#Export kartrider.1s to obj By LuoHui");
+                foreach (var line in mergedMtlLines)
+                    writer.WriteLine(line);
+            }
+
+            //Console.WriteLine($"[INFO] 合并完成！总共生成了 {actualObjCount} 个 .obj 文件，包含 {totalGroups} 个独立组");
+        }
+
         #region TransformStack
         /// <summary>
         /// 用于累积父子对象的变换（3x3 线性矩阵 + 平移）
@@ -395,7 +587,7 @@ namespace Trv2Obj
                 combined.T[2] = Mt[2] + parent.T[2];
                 return combined;
             }
-            private static TransformStack BuildLocalFromPart(PartObj obj)
+            public static TransformStack BuildLocalFromPart(PartObj obj)
             {
                 TransformStack result = new TransformStack();
 
@@ -487,12 +679,9 @@ namespace Trv2Obj
             {
                 float[,] C = new float[3, 3];
                 for (int r = 0; r < 3; r++)
-                {
                     for (int c = 0; c < 3; c++)
-                    {
                         C[r, c] = A[r, 0] * B[0, c] + A[r, 1] * B[1, c] + A[r, 2] * B[2, c];
-                    }
-                }
+
                 return C;
             }
             public static float Determinant(float[,] m)
@@ -503,17 +692,13 @@ namespace Trv2Obj
                 return a*(e*i - f*h) - b*(d*i - f*g) + c*(d*h - e*g);
             }
         }
-
         #endregion
-
         private static string SanitizeName(string name)
         {
             if (string.IsNullOrEmpty(name)) return "unnamed";
             string replaced = name.Replace(" ", "_");
             foreach (char c in Path.GetInvalidFileNameChars())
-            {
                 replaced = replaced.Replace(c.ToString(), "_");
-            }
             return replaced;
         }
 
@@ -527,14 +712,9 @@ namespace Trv2Obj
             if (!string.IsNullOrEmpty(type) && type.Equals("track", StringComparison.OrdinalIgnoreCase))
             {
                 if (parts.Length >= 3)
-                {
                     parts = SubArray(parts, 2, parts.Length - 2);
-                }
                 else if (parts.Length > 0)
-                {
-                    // 层级不足两级，尽量保留最后一段
                     parts = new string[] { parts[parts.Length - 1] };
-                }
             }
 
             string tail = parts.Length > 0 ? string.Join("__", parts) : hierarchyPath;

@@ -1015,13 +1015,20 @@ namespace Obj21S
                     bw.Write((float)item.Z);
                 }
 
-                var normal = mesh.VertexElements.OfType<VertexElementNormal>().FirstOrDefault().Data;
-                bw.Write((int)(normal.Count / 3));
-                for (int i = 0; i < normal.Count / 3; i++)
+                var normal = mesh.VertexElements.OfType<VertexElementNormal>().FirstOrDefault()?.Data;
+                if (normal == null)
                 {
-                    bw.Write(normal[i].X);
-                    bw.Write(normal[i].Y);
-                    bw.Write(normal[i].Z);
+                    bw.Write((int)0);
+                }
+                else
+                {
+                    bw.Write((int)(normal.Count / 3));
+                    for (int i = 0; i < normal.Count / 3; i++)
+                    {
+                        bw.Write(normal[i].X);
+                        bw.Write(normal[i].Y);
+                        bw.Write(normal[i].Z);
+                    }
                 }
             }
 

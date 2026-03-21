@@ -75,6 +75,7 @@ namespace _1S2Fbx
                 node.Transform.SetRotation(rotation.W, rotation.X, rotation.Y, rotation.Z);
                 node.Transform.SetScale(scaling.X, scaling.Y, scaling.Z);
                 node.Transform.SetTranslation(partObj.Coord[0], partObj.Coord[1], partObj.Coord[2]);
+                //node.Transform.TransformMatrix = localMatrix; //矩陣負縮放還沒修
 
                 //根對象處理
                 if (partObj.Name == "ObjByLuoHui")
@@ -674,6 +675,7 @@ namespace _1S2Fbx
             bodyNode.Transform.SetEulerAngles(rx_deg, ry_deg, rz_deg);
             bodyNode.Transform.SetScale(scaling.X, scaling.Y, scaling.Z);
             bodyNode.Transform.SetTranslation(partObj.Coord[0], partObj.Coord[1], partObj.Coord[2]);
+            //bodyNode.Transform.TransformMatrix = partObj.GetLocalMatrix(); //矩陣負縮放還沒修
 
             // 添加到父节点
             parentNode.AddChildNode(bodyNode);

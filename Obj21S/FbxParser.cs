@@ -1212,7 +1212,6 @@ namespace Obj21S
                 bw.Write(true);
                 bw.Write(Str2Hex("AA 47 " + Adler32Hex("TexProperty")));
                 bw.Write((short)id++);
-                bw.Write((int)1);
                 if (dict.TryGetValue("TexPropertyD3DTextureOp", out value))
                     bw.Write((int)int.Parse(value));
                 else
@@ -1286,7 +1285,7 @@ namespace Obj21S
                 }
                 else
                     bw.Write(false);
-            }
+                }
             else
                 bw.Write(false);
             //ToonProperty
@@ -1300,7 +1299,7 @@ namespace Obj21S
                 bw.Write((byte)int.Parse(value.Split('/')[1]));
             }
             else
-                bw.Write(false);
+            bw.Write(false);
             //_additionalProp
             bw.Write(false);
         }

@@ -2011,7 +2011,7 @@ namespace _1S2Obj
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x3B && flag[3] == 0x06 && flag[4] == 0xE9 && flag[5] == 0x30)
             {
                 id = f.ReadInt16();
-                Mainobj.Properties[$"MorphTontrollerID"] = id.ToString();
+                //Mainobj.Properties[$"MorphTontrollerID"] = id.ToString();
                 var u1 = f.ReadInt32();
                 var _loopCount = f.ReadInt32();
                 var u3 = f.ReadInt32();
@@ -2128,7 +2128,7 @@ namespace _1S2Obj
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x4B && flag[3] == 0x05 && flag[4] == 0x59 && flag[5] == 0x23)
             {
                 id = f.ReadInt16();
-                Mainobj.Properties[$"AlphaID"] = id.ToString();
+                //Mainobj.Properties[$"AlphaID"] = id.ToString();
                 bool UseBlend = f.ReadBoolean(); //是否啟用混合（透明物體）
                 int SourceColorFactor = f.ReadInt32(); //源顏色因子
                 int DestinationColorFactor = f.ReadInt32(); //目標顏色因子
@@ -2147,13 +2147,14 @@ namespace _1S2Obj
                     AlphaRef = AlphaRef
                 };
                 CopyList[id] = ("Alpha", Mainobj.Alpha.ToString());//給BB 47 材質複用
+                Mainobj.Properties[$"AlphaProperty"] = Mainobj.Alpha.ToString();
                 Console.WriteLine(Mainobj.Alpha.ToString());
             }
             //AA 47 45 06 39 32 BackFaceProperty
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x45 && flag[3] == 0x06 && flag[4] == 0x39 && flag[5] == 0x32)
             {
                 id = f.ReadInt16();
-                Mainobj.Properties[$"BackFaceID"] = id.ToString();
+                //Mainobj.Properties[$"BackFaceID"] = id.ToString();
                 //D3D12_CULL_MODE  不渲染的面
                 string GetCullMode(int mode) =>
                     mode == 1 ? "None" :
@@ -2169,7 +2170,7 @@ namespace _1S2Obj
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x81 && flag[3] == 0x04 && flag[4] == 0xAA && flag[5] == 0x19)
             {
                 id = f.ReadInt16();
-                Mainobj.Properties[$"FogID"] = id.ToString();
+                //Mainobj.Properties[$"FogID"] = id.ToString();
                 //00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 80 3F
                 var FogPropertyMode = f.ReadInt32() == 1 ? "enable" : "disable"; //D3DRS_FOGENABLE
                 var FogMode = f.ReadInt32(); // Default: 1 FogVertexMode or FogTableMode
@@ -2190,7 +2191,7 @@ namespace _1S2Obj
             {
                 //DX9的材质结构 D3DMATERIAL9 包含了 Diffuse（漫反射）、Ambient（环境光）、Specular（镜面反射）、Emissive（自发光）和 Power（镜面高光指数）等成员 。
                 id = f.ReadInt16();
-                Mainobj.Properties[$"MtlID"] = id.ToString();
+                //Mainobj.Properties[$"MtlID"] = id.ToString();
                 //02 00 00 00 FF FF FF FF FF FF FF FF FF FF FF FF 00 00 80 3F 00 00 00 00 FF 00 00 00 00
                 //02 00 00 00 FF FF FF FF FF FF FF FF FF FF FF FF 00 00 80 3F 00 00 00 00 FF 00 00 00 00
                 //02 00 00 00 00 00 00 FF 00 00 00 FF 00 00 00 FF 00 00 80 3F 00 FF FF FF FF 00 00 00
@@ -3522,13 +3523,13 @@ namespace _1S2Obj
             public int AlphaRef;
             public override string ToString()
             {
-                return $"AlphaProperty:\n" +
-                       $"  Id: {Id}\n" +
-                       $"  UseBlend: {UseBlend}\n" +
-                       $"  SourceColorFactor: {SourceColorFactor}\n" +
-                       $"  DestinationColorFactor: {DestinationColorFactor}\n" +
-                       $"  UseAlpha: {UseAlpha}\n" +
-                       $"  AlphaFunction: {AlphaFunction}\n" +
+                return $"AlphaProperty:\r\n" +
+                       $"  Id: {Id}\r\n" +
+                       $"  UseBlend: {UseBlend}\r\n" +
+                       $"  SourceColorFactor: {SourceColorFactor}\r\n" +
+                       $"  DestinationColorFactor: {DestinationColorFactor}\r\n" +
+                       $"  UseAlpha: {UseAlpha}\r\n" +
+                       $"  AlphaFunction: {AlphaFunction}\r\n" +
                        $"  AlphaRef: {AlphaRef}";
             }
             public static AlphaProperty Parse(string text)

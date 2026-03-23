@@ -562,24 +562,14 @@ namespace Obj21S
                                 var MiniMapMesh = 功能.Entities.OfType<Mesh>().FirstOrDefault();
                                 var v0 = MiniMapMesh.ControlPoints[0];
                                 var v1 = MiniMapMesh.ControlPoints[1];
-                                var v2 = MiniMapMesh.ControlPoints[2];
-                                var v3 = MiniMapMesh.ControlPoints[3];
-
-                                // 1) 中心點 = minimapX, minimapY
-                                float centerX = (float)(v0.X + v2.X) * 0.5f;
-                                float centerY = (float)(v0.Y + v1.Y) * 0.5f;
-
-                                // 2) 邊長（假設 axis-aligned）
-                                float sideX = (float)Math.Abs(v2.X - v0.X);
-                                float sideY = (float)Math.Abs(v0.Y - v1.Y);
-                                float side = (sideX + sideY) * 0.5f;
-
-                                // 3) 反推出 Scale
+                                float side = (float)Math.Sqrt(
+                                    Math.Pow(v1.X - v0.X, 2) +
+                                    Math.Pow(v1.Y - v0.Y, 2)
+                                );
                                 float scale = 256.0f / side;
 
-                                // 4) 寫入
-                                bw.Write(centerX);
-                                bw.Write(centerY);
+                                bw.Write((float)功能.Transform.Translation.X);
+                                bw.Write((float)功能.Transform.Translation.Y);
                                 bw.Write(scale);
 
                                 bw.Write(Str2Hex("00 01 00 00 00 01 00 00 04 00 00 00")); //minimap 其他參數 每個地圖都一樣
@@ -1182,17 +1172,36 @@ namespace Obj21S
             bw.Write(false);
             bw.Write(false);
             //AA 47 4B 05 59 23 AlphaProperty
-            if (mat != null && Path.GetFileNameWithoutExtension(mat.FileName) == "transparency")
+            if (dict.TryGetValue("AlphaProperty", out var value))
             {
                 bw.Write(true);
                 bw.Write(Str2Hex("AA 47 " + Adler32Hex("AlphaProperty")));
                 bw.Write((short)id++);
-                bw.Write(Str2Hex("00 01 00 00 00 03 00 00 00 01 05 00 00 00 7F"));
+
+                var Alpha = PartObj.AlphaProperty.Parse(value);
+                bw.Write(Alpha.UseBlend ? (byte)1 : (byte)0);
+                bw.Write((int)Alpha.SourceColorFactor);
+                bw.Write((int)Alpha.DestinationColorFactor);
+                bw.Write(Alpha.UseAlpha ? (byte)1 : (byte)0);
+                bw.Write((int)Alpha.AlphaFunction);
+                bw.Write((byte)Alpha.AlphaRef);
             }
             else
                 bw.Write(false);
             //AA 47 45 06 39 32 BackFaceProperty
-            bw.Write(false);
+            if (dict.TryGetValue("BackFaceProperty", out value))
+            {
+                bw.Write(true);
+                bw.Write(Str2Hex("AA 47 " + Adler32Hex("BackFaceProperty")));
+                bw.Write((short)id++);
+                int GetCullMode(string mode) =>
+                    mode == "None" ? 1 :
+                    mode == "Front" ? 2 :
+                    mode == "Back" ? 3 : 0; // 默認值
+                bw.Write((int)GetCullMode(value));
+            }
+            else
+                bw.Write(false);
             //AA 47 81 04 AA 19 FogProperty
             bw.Write(false);
             //AA 47 92 04 56 1A MtlProperty
@@ -1317,9 +1326,7 @@ namespace Obj21S
                 }
             }
             else
-            {
                 bw.Write(false);
-            }
             //ToonProperty
             bw.Write(false);
             //WireProperty

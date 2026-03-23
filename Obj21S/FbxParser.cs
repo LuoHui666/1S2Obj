@@ -1213,6 +1213,10 @@ namespace Obj21S
                 bw.Write(Str2Hex("AA 47 " + Adler32Hex("TexProperty")));
                 bw.Write((short)id++);
                 bw.Write((int)1);
+                if (dict.TryGetValue("TexPropertyD3DTextureOp", out value))
+                    bw.Write((int)int.Parse(value));
+                else
+                    bw.Write((int)1);
 
                 //使用材質貼圖
                 bw.Write(true);
@@ -1277,53 +1281,11 @@ namespace Obj21S
                     bw.Write(true);
                     bw.Write(Str2Hex("AA 27"));
                     bw.Write((short)MeshId++);
-
-                    //var roadAttributes = new Dictionary<string, string>();
-                    //var Property = new PropertyNode
-                    //{
-                    //    Name = "property",
-                    //    Desc = "",
-                    //    Attributes = new Dictionary<string, string>(),
-                    //    Children = new List<PropertyNode>
-                    //        {
-                    //            new PropertyNode
-                    //            {
-                    //                Name = "road", //碰撞體
-                    //                Desc = "",
-                    //                Attributes = roadAttributes,
-                    //                Children = new List<PropertyNode>()
-                    //            },
-                    //            new PropertyNode
-                    //            {
-                    //                Name = "shadowed",
-                    //                Desc = "",
-                    //                Attributes = new Dictionary<string, string>
-                    //                {
-                    //                    //{ "r", "128" },
-                    //                    //{ "g", "128" },
-                    //                    //{ "b", "128" },
-                    //                },
-                    //                Children = new List<PropertyNode>()
-                    //            },
-                    //            new PropertyNode
-                    //            {
-                    //                Name = "alphaBias",
-                    //                Desc = "",
-                    //                Attributes = new Dictionary<string, string>
-                    //                {
-                    //                    { "val", "9900" },
-                    //                },
-                    //                Children = new List<PropertyNode>()
-                    //            }
-                    //        }
-                    //};
                     var Property = ParsePropertyText(textureTree);
                     Program.WriteProperty(Property, bw);
                 }
                 else
-                {
                     bw.Write(false);
-                }
             }
             else
                 bw.Write(false);
@@ -1332,7 +1294,13 @@ namespace Obj21S
             //WireProperty
             bw.Write(false);
             //ZBufProperty
-            bw.Write(false);
+            if (dict.TryGetValue("ZBufProperty", out value))
+            {
+                bw.Write((int)int.Parse(value.Split('/')[0]));
+                bw.Write((byte)int.Parse(value.Split('/')[1]));
+            }
+            else
+                bw.Write(false);
             //_additionalProp
             bw.Write(false);
         }

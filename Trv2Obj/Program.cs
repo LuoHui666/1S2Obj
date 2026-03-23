@@ -2170,7 +2170,6 @@ namespace _1S2Obj
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x81 && flag[3] == 0x04 && flag[4] == 0xAA && flag[5] == 0x19)
             {
                 id = f.ReadInt16();
-                //Mainobj.Properties[$"FogID"] = id.ToString();
                 //00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 80 3F
                 var FogPropertyMode = f.ReadInt32() == 1 ? "enable" : "disable"; //D3DRS_FOGENABLE
                 var FogMode = f.ReadInt32(); // Default: 1 FogVertexMode or FogTableMode
@@ -2184,6 +2183,7 @@ namespace _1S2Obj
                 var FogStart = f.ReadSingle(); // 線性霧起始距離（僅 LINEAR 有效）
                 var FogEnd = f.ReadSingle(); // 線性霧結束距離（僅 LINEAR 有效）
                 var FogDensity = f.ReadSingle(); // 霧密度（僅 EXP / EXP2 有效）
+                Mainobj.Properties[$"FogProperty"] = $"{FogPropertyMode}/{FogMode}/{FogColor}/{FogStart}/{FogEnd}/{FogDensity}";
                 Console.WriteLine($"FogProperty: id: {id} Pos: {f.BaseStream.Position} value: {FogPropertyMode}/{GetFogMode(FogMode)}/{FogColor}/{FogStart}/{FogEnd}/{FogDensity}");
             }
             //AA 47 92 04 56 1A MtlProperty
@@ -2279,6 +2279,7 @@ namespace _1S2Obj
                     mode == 25 ? "MultiplyAdd" :
                     mode == 26 ? "Lerp" :
                     $"Unknown({mode})";
+                Mainobj.Properties["TexPropertyD3DTextureOp"] = D3DTextureOp.ToString();
                 Console.WriteLine($"TexProperty: {Mainobj.Name} id: {id} Pos: {f.BaseStream.Position} D3DTextureOp: {GetTextureOp(D3DTextureOp)}");
 
                 //有5個bool 並且到00 00 80 3F 結束
@@ -2580,7 +2581,7 @@ namespace _1S2Obj
                     mode == 8 ? "Always" :
                     $"Unknown({mode})";
                 Console.WriteLine($"ZBufProperty: Id: {id} Value: {GetDepthFunctionMode(DepthFunction)}/{EnableDepthWrite} Pos: {f.BaseStream.Position}");
-                Mainobj.Properties[$"ZBufProperty"] = $"{GetDepthFunctionMode(DepthFunction)}/{EnableDepthWrite}";
+                Mainobj.Properties[$"ZBufProperty"] = $"{DepthFunction}/{(EnableDepthWrite ? '1' : '0')}";
                 CopyList[id] = ("ZBufProperty", $"{GetDepthFunctionMode(DepthFunction)}/{EnableDepthWrite}");//給BB 47 材質複用
             }
             //BB 47

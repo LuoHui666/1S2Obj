@@ -102,439 +102,6 @@ namespace Obj21S
                         AA47Select(Container, bw);
                     }
                 }
-                return;
-
-
-                //short id = 0, MeshId = 0;
-                //string text;
-                var objs = new List<ObjModel>();
-                //正常模型對象數量處理
-                var TrackModels = objs.Where(m =>
-                    !string.IsNullOrEmpty(m.Name) &&
-                    !m.Name.Contains("CheckPoint") &&
-                    !m.Name.Contains("xt_minimap")
-                );
-                bw.Write((int)TrackModels.Count());
-                foreach (var obj in TrackModels)
-                {
-                    bw.Write(Str2Hex("AA 47 82 03 D4 10")); //ReTriList
-                    bw.Write((short)id++);
-                    //text = obj.Name;
-                    //bw.Write((int)text.Length);
-                    //bw.Write(Encoding.Unicode.GetBytes(text));
-                    bw.Write((int)0);//no child
-
-                    Program.StructurePRS(obj, bw);
-
-                    //模型功能
-                    //VisTontroller
-                    bw.Write(false);
-                    //PRSTontroller
-                    bw.Write(false);
-
-                    //AlphaProperty 是否使用透明通道
-                    if (true)
-                    {
-                        bw.Write(true);
-                        bw.Write(Str2Hex("AA 47 4B 05 59 23"));
-                        bw.Write((short)id++);
-                        //01 05 00 00 00 06 00 00 00 00 05 00 00 00 00 空氣墻全透明 橙色 / 海浪
-                        //00 05 00 00 00 06 00 00 00 01 05 00 00 00 7F 濺起的水花 / 方向圓形路牌 / 柵欄
-                        //00 01 00 00 00 03 00 00 00 01 05 00 00 00 7F 旗子背景透明 / 通用數量多
-                        bool UseBlend = false; //是否啟用混合（透明物體）
-                        int SourceColorFactor = 1; //源顏色因子
-                        int DestinationColorFactor = 3; //目標顏色因子
-                        bool UseAlpha = true; //啟用透明
-                        int AlphaFunction = 5; //透明度測試函數
-                        byte AlphaRef = 127; //透明度
-                        //bw.Write(Str2Hex("00 01 00 00 00 03 00 00 00 01 05 00 00 00 7F"));
-                        if (obj.Name.ToLower().Contains("_alpha"))
-                        {
-                            UseBlend = true;
-                            SourceColorFactor = 5;
-                            DestinationColorFactor = 6;
-                            UseAlpha = false;
-                            AlphaFunction = 5;
-                            AlphaRef = 0;
-                        }
-                        bw.Write(UseBlend);
-                        bw.Write(SourceColorFactor);
-                        bw.Write(DestinationColorFactor);
-                        bw.Write(UseAlpha);
-                        bw.Write(AlphaFunction);
-                        bw.Write(AlphaRef);
-                    }
-                    else
-                    {
-                        bw.Write(false);
-                    }
-
-                    //AA 47 45 06 39 32 BackFaceProperty 是否雙面顯示
-                    if (true)
-                    {
-                        bw.Write(true);
-                        bw.Write(Str2Hex("AA 47 45 06 39 32"));
-                        bw.Write((short)id++);
-                        //D3D12_CULL_MODE  不渲染的面
-                        //string GetCullMode(int mode) =>
-                        //    mode == 1 ? "None" :
-                        //    mode == 2 ? "Front" :
-                        //    mode == 3 ? "Back" :
-                        //    $"Unknown({mode})";
-                        bw.Write((int)1);
-                    }
-                    else
-                    {
-                        bw.Write(false);
-                    }
-
-                    //FogProperty
-                    bw.Write(false);
-                    //AA 47 92 04 56 1A MtlProperty
-                    bw.Write(false);
-
-                    //AA 47 96 04 79 1A 材質 TexProperty
-                    if (true)
-                    {
-                        bw.Write(true);
-                        bw.Write(Str2Hex("AA 47 96 04 79 1A"));
-                        bw.Write((short)id++);
-                        //string GetTextureOp(int mode) =>
-                        //        mode == 1 ? "Disable" :
-                        //        mode == 2 ? "SelectARG1" :
-                        //        mode == 3 ? "SelectARG2" :
-                        //        mode == 4 ? "Modulate" :
-                        //        mode == 5 ? "Modulate2X" :
-                        //        mode == 6 ? "Modulate4X" :
-                        //        mode == 7 ? "Add" :
-                        //        mode == 8 ? "AddSIGNED" :
-                        //        mode == 9 ? "AddSIGNED2X" :
-                        //        mode == 10 ? "Subtract" :
-                        //        mode == 11 ? "AddSMOOTH" :
-                        //        mode == 12 ? "BlendDiffuseAlpha" :
-                        //        mode == 13 ? "BlendTextureAlpha" :
-                        //        mode == 14 ? "BlendFACTORAlpha" :
-                        //        mode == 15 ? "BlendTextureAlphaPM" :
-                        //        mode == 16 ? "BlendCurrentAlpha" :
-                        //        mode == 17 ? "PreModulate" :
-                        //        mode == 18 ? "ModulateAlphaAddColor" :
-                        //        mode == 19 ? "ModulateColorAddAlpha" :
-                        //        mode == 20 ? "ModulateINVAlphaAddColor" :
-                        //        mode == 21 ? "ModulateINVColorAddAlpha" :
-                        //        mode == 22 ? "BumpENVMAP" :
-                        //        mode == 23 ? "BumpEnvMapluminance" :
-                        //        mode == 24 ? "DotProduct3" :
-                        //        mode == 25 ? "MultiplyAdd" :
-                        //        mode == 26 ? "Lerp" :
-                        //        $"Unknown({mode})";
-                        bw.Write((int)1);
-
-                        //使用材質貼圖
-                        bw.Write(true);
-                        bw.Write(Str2Hex("AA 27"));
-                        bw.Write((short)MeshId++);
-
-                        //text = Path.GetFileNameWithoutExtension(obj.TexturePath); //材質名字不需要格式
-                        //bw.Write((int)text.Length);
-                        //bw.Write(Encoding.Unicode.GetBytes(text));
-                        int uMode = 1; // 1=Wrap, 2=Mirror, 3=Clamp, 4=Border, 5=MirrorOnce
-                        bw.Write(uMode);
-                        int vMode = 1; // 1=Wrap, 2=Mirror, 3=Clamp, 4=Border, 5=MirrorOnce
-                        bw.Write(vMode);
-                        int MinFilter = 2; // MINFILTER if == 3, MAXANISOTROPY = u9
-                        bw.Write(MinFilter);
-                        int MagFilter = 2;
-                        bw.Write(MagFilter);
-                        int MipFilter = 2;
-                        bw.Write(MipFilter);
-                        int MaxAnisotropy = 1;
-                        bw.Write(MaxAnisotropy);
-
-                        //TextureOffsetXTontroller 材質滾動
-                        bw.Write(false);
-                        //TextureOffsetYTontroller
-                        bw.Write(false);
-                        //FloatTontroller
-                        bw.Write(false);
-                        //FloatTontroller
-                        bw.Write(false);
-                        //FloatTontroller
-                        bw.Write(false);
-                        //TextureAlpha
-                        bw.Write((float)1);
-                        //AlphaTontroller
-                        bw.Write(false);
-
-                        //Property
-                        string[] NoColKeywords = { "TREE", "GRASS", "NOCOL" }; //沒碰撞體關鍵字
-                        if (!NoColKeywords.Any(keyword => obj.Name.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0))
-                        {
-                            bw.Write(true);
-                            bw.Write(Str2Hex("AA 27"));
-                            bw.Write((short)MeshId++);
-
-
-                            // === 根據 obj.Name 決定 road 的 Attributes ===
-                            var roadAttributes = new Dictionary<string, string>();
-                            string nameUpper = obj.Name.ToUpperInvariant(); // 統一轉大寫方便比對
-                            // 1. 表面類型 (surface)
-                            if (nameUpper.Contains("_DF"))
-                            {
-                                //變速  3.0減速   0.5加速  1.0基準?
-                                var match = Regex.Match(obj.Name, @"_DF([0-9_]+)", RegexOptions.IgnoreCase);
-                                if (match.Success)
-                                {
-                                    string paramPart = match.Groups[1].Value; // 例如 "3_0", "0_5", "1"
-                                                                              // 把底線換回小數點（只在數字間）
-                                    string restored = paramPart.Replace('_', '.');
-                                    if (float.TryParse(restored, NumberStyles.Float, CultureInfo.InvariantCulture, out _))
-                                    {
-                                        roadAttributes["surface"] = $"DF{restored}";
-                                    }
-                                    else
-                                    {
-                                        roadAttributes["surface"] = "DF1.0";
-                                    }
-                                }
-                            }
-                            else if (nameUpper.Contains("_DJ"))
-                            {
-                                //紅色彈簧 方向/速度/高度
-                                var match = Regex.Match(obj.Name, @"_DJ(-?[0-9_]+)_(-?[0-9_]+)_(-?[0-9_]+)", RegexOptions.IgnoreCase);
-                                if (match.Success)
-                                {
-                                    string p1 = match.Groups[1].Value.Replace('_', '.');
-                                    string p2 = match.Groups[2].Value.Replace('_', '.');
-                                    string p3 = match.Groups[3].Value.Replace('_', '.');
-
-                                    bool valid = float.TryParse(p1, NumberStyles.Float, CultureInfo.InvariantCulture, out _) &&
-                                                 float.TryParse(p2, NumberStyles.Float, CultureInfo.InvariantCulture, out _) &&
-                                                 float.TryParse(p3, NumberStyles.Float, CultureInfo.InvariantCulture, out _);
-
-                                    if (valid)
-                                    {
-                                        roadAttributes["surface"] = $"DJ{p1}/{p2}/{p3}";
-                                    }
-                                    else
-                                    {
-                                        roadAttributes["surface"] = "DJ-20/-50/40";
-                                    }
-                                }
-                            }
-                            else if (nameUpper.Contains("_BS"))
-                            {
-                                //綠色加速
-                                var match = Regex.Match(obj.Name, @"_BS([0-9_]+)", RegexOptions.IgnoreCase);
-                                if (match.Success)
-                                {
-                                    string restored = match.Groups[1].Value.Replace('_', '.');
-                                    if (float.TryParse(restored, NumberStyles.Float, CultureInfo.InvariantCulture, out _))
-                                    {
-                                        roadAttributes["surface"] = $"BS{restored}";
-                                    }
-                                    else
-                                    {
-                                        roadAttributes["surface"] = "BS1.0";
-                                    }
-                                }
-                            }
-                            else if (nameUpper.Contains("_JM"))
-                            {
-                                //紅色彈簧 JM 速度/高度
-                                var match = Regex.Match(obj.Name, @"_JM([0-9_]+)_([0-9_]+)", RegexOptions.IgnoreCase);
-                                if (match.Success)
-                                {
-                                    string p1 = match.Groups[1].Value.Replace('_', '.');
-                                    string p2 = match.Groups[2].Value.Replace('_', '.');
-
-                                    bool valid = float.TryParse(p1, NumberStyles.Float, CultureInfo.InvariantCulture, out _) &&
-                                                 float.TryParse(p2, NumberStyles.Float, CultureInfo.InvariantCulture, out _);
-
-                                    if (valid)
-                                    {
-                                        roadAttributes["surface"] = $"JM{p1}/{p2}";
-                                    }
-                                    else
-                                    {
-                                        roadAttributes["surface"] = "JM2.0/0.2";
-                                    }
-                                }
-                            }
-                            else if (nameUpper.Contains("_SLIP"))
-                            {
-                                //滑行
-                                roadAttributes["surface"] = "slip";
-                            }
-                            else if (nameUpper.Contains("_RESET") || nameUpper.Contains("_리셋"))
-                            {
-                                //復位
-                                roadAttributes["surface"] = "리셋";
-                            }
-                            else if (nameUpper.Contains("_MRX"))
-                            {
-                                //反重力
-                                roadAttributes["surface"] = "MRx+";
-                            }
-                            else if (nameUpper.Contains("_BCHARGE"))
-                            {
-                                //自動集氣
-                                roadAttributes["surface"] = "bcharge";
-                            }
-                            else if (nameUpper.Contains("_RETIRE"))
-                            {
-                                //穿透
-                                roadAttributes["surface"] = "retire";
-                            }
-                            else if (nameUpper.Contains("_PIT"))
-                            {
-                                //???
-                                roadAttributes["surface"] = "pit";
-                            }
-
-                            //踩到的音效 DataRaw\sound\fx\
-                            if (nameUpper.Contains("나무") || nameUpper.Contains("WOOD"))
-                                roadAttributes["sound"] = "나무다리";
-                            else if (nameUpper.Contains("돌") || nameUpper.Contains("STONE"))
-                                roadAttributes["sound"] = nameUpper.Contains("다리") ? "돌다리" : "돌바닥";
-                            else if (nameUpper.Contains("눈") || nameUpper.Contains("SNOW"))
-                                roadAttributes["sound"] = "눈바닥";
-                            else if (nameUpper.Contains("모래") || nameUpper.Contains("SAND"))
-                                roadAttributes["sound"] = "모래바닥";
-                            else if (nameUpper.Contains("물") || nameUpper.Contains("WATER"))
-                                roadAttributes["sound"] = "물밟기";
-                            else if (nameUpper.Contains("SLIDE"))
-                                roadAttributes["sound"] = "미끄러운바닥";
-                            else if (nameUpper.Contains("얼음") || nameUpper.Contains("ICE"))
-                                roadAttributes["sound"] = "얼음다리";
-                            else if (nameUpper.Contains("부스터") || nameUpper.Contains("BOOST"))
-                                roadAttributes["sound"] = "부스터존";
-                            else if (nameUpper.Contains("수풀") || nameUpper.Contains("GRASS"))
-                                roadAttributes["sound"] = "수풀바닥";
-                            else if (nameUpper.Contains("강철") || nameUpper.Contains("철") || nameUpper.Contains("METAL"))
-                            {
-                                // 金屬類：優先用更精確的
-                                if (nameUpper.Contains("철길"))
-                                    roadAttributes["sound"] = nameUpper.Contains("다리") ? "철길다리" : "철길바닥";
-                                else if (nameUpper.Contains("다리"))
-                                    roadAttributes["sound"] = "강철다리";
-                                else
-                                    roadAttributes["sound"] = "철바닥";
-                            }
-
-                            // 3. 可移動物件？
-                            //if (nameUpper.Contains("MOVABLE") || nameUpper.Contains("MOVE"))
-                            //{
-                            //    roadAttributes["movable"] = "true";
-                            //}
-
-                            var Property = new PropertyNode
-                            {
-                                Name = "property",
-                                Desc = "",
-                                Attributes = new Dictionary<string, string>(),
-                                Children = new List<PropertyNode>
-                                {
-                                    new PropertyNode
-                                    {
-                                        Name = "road", //碰撞體
-                                        Desc = "",
-                                        Attributes = roadAttributes,
-                                        Children = new List<PropertyNode>()
-                                    },
-                                    //new PropertyNode
-                                    //{
-                                    //    Name = "shadowed",
-                                    //    Desc = "",
-                                    //    Attributes = new Dictionary<string, string>
-                                    //    {
-                                    //        //{ "r", "128" },
-                                    //        //{ "g", "128" },
-                                    //        //{ "b", "128" },
-                                    //    },
-                                    //    Children = new List<PropertyNode>()
-                                    //},
-                                    //new PropertyNode
-                                    //{
-                                    //    Name = "alphaBias",
-                                    //    Desc = "",
-                                    //    Attributes = new Dictionary<string, string>
-                                    //    {
-                                    //        { "val", "9900" },
-                                    //    },
-                                    //    Children = new List<PropertyNode>()
-                                    //}
-                                }
-                            };
-                            Program.WriteProperty(Property, bw);
-
-                        }
-                        else
-                        {
-                            bw.Write(false);
-                        }
-                        bw.Write(Str2Hex("00 00 00 00 00 00 00 00"));
-
-                    }
-                    else
-                    {
-                        bw.Write(false);
-                    }
-
-                    //模型數據
-                    bw.Write(Str2Hex("AA 27"));
-                    bw.Write((short)MeshId++); // Mesh ID
-
-                    // ---- Vertices ----
-                    if (obj.Vertices.Count > 0)
-                    {
-                        bw.Write((short)obj.Vertices.Count);
-                        bw.Write(true);
-                        foreach (var v in obj.Vertices)
-                        {
-                            bw.Write(v[0]);
-                            bw.Write(v[1]);
-                            bw.Write(v[2]);
-                            //Console.WriteLine($"f {v[0]} {v[1]} {v[2]}");
-                        }
-                    }
-                    else
-                    {
-                        bw.Write(false);
-                    }
-
-                    // ---- FF 區段 ----
-                    bw.Write(false);
-
-                    // ---- UV ----
-                    if (obj.UVs.Count > 0)
-                    {
-                        bw.Write(true);
-                        bw.Write(false);
-                        foreach (var uv in obj.UVs)
-                        {
-                            bw.Write(uv[0]);
-                            bw.Write(1 - uv[1]);
-                        }
-                    }
-                    else
-                    {
-                        bw.Write(false);
-                    }
-
-                    bw.Write(false); // 結尾標記
-
-                    // ---- Faces ----
-                    bw.Write((short)(obj.Faces.Count * 3));
-                    foreach (var face in obj.Faces)
-                    {
-                        // 每個面都是三個頂點索引
-                        bw.Write((short)(face.Item1)); // 已經是0基
-                        bw.Write((short)(face.Item2));
-                        bw.Write((short)(face.Item3));
-                    }
-
-                    Console.WriteLine($"{obj.Name,-8}: Ver: {obj.Vertices.Count,-6} UV: {obj.UVs.Count,-6} Face: {obj.Faces.Count,-6} Texture: {obj.MaterialName}");
-                }
             }
         }
         private static void AA47Select(Node node, BinaryWriter bw)
@@ -703,23 +270,22 @@ namespace Obj21S
                         break;
                     case "ReCharacter":
                         OrderNode = node.ChildNodes
-                        .OrderBy(n =>
-                        {
-                            var name = n.Name?.ToLower();
-                            if (n.Name == "body") return 0;
-                            if (n.Name == "face") return 1;
-                            return 2;
-                        })
-                        .ThenBy(n => n.Name)
-                        .ToList();
+                            .OrderBy(n =>
+                            {
+                                var name = n.Name?.ToLower();
+                                if (n.Name == "body") return 0;
+                                if (n.Name == "face") return 1;
+                                return 2;
+                            })
+                            .ThenBy(n => n.Name)
+                            .ToList();
 
                         bw.Write(Str2Hex("AA 47 " + Adler32Hex(node.Name)));
                         bw.Write((short)id++);
 
                         node.Name = "";
                         StructurePRS(node, bw, OrderNode);
-                        //Modelattr(node, bw);
-                        bw.Write(Str2Hex("00 03 00 00 00 EE E3 6C 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 01 AA 47 4B 05 59 23 10 00 00 02 00 00 00 01 00 00 00 01 05 00 00 00 7F 00 00 00 00 00 00 00 00 00 00 00 00"));
+                        Modelattr(node, bw);
                         break;
                     default: //dummy
                         bw.Write(Str2Hex("AA 47 " + Adler32Hex("Relement")));
@@ -1184,40 +750,43 @@ namespace Obj21S
                 : null;
 
             //AA 47 2A 05 4B 22 PRSTontroller
-            foreach (var p in node.Scene.AnimationClips[0].Animations[0].BindPoints)
-            {
-                var prop = p.Property;
-                var field = prop.GetType()
-                    .GetFields(BindingFlags.NonPublic | BindingFlags.Instance)
-                    .FirstOrDefault(f => f.FieldType == typeof(A3DObject));
-                var owner = field?.GetValue(prop) as A3DObject;
-                var nodeField = typeof(Transform)
-                        .GetFields(BindingFlags.NonPublic | BindingFlags.Instance)
-                        .FirstOrDefault(f => typeof(Node).IsAssignableFrom(f.FieldType));
+            //foreach (var p in node.Scene.AnimationClips[0].Animations[0].BindPoints)
+            //{
+            //    var prop = p.Property;
+            //    var field = prop.GetType()
+            //        .GetFields(BindingFlags.NonPublic | BindingFlags.Instance)
+            //        .FirstOrDefault(f => f.FieldType == typeof(A3DObject));
+            //    var owner = field?.GetValue(prop) as A3DObject;
+            //    var nodeField = typeof(Transform)
+            //            .GetFields(BindingFlags.NonPublic | BindingFlags.Instance)
+            //            .FirstOrDefault(f => typeof(Node).IsAssignableFrom(f.FieldType));
 
-                var nodeOwner = nodeField?.GetValue(owner) as Node;
-                Console.WriteLine($"Node: {nodeOwner.Name} | Property: {p.Name}");
-                string[] channels = { "X", "Y", "Z" };
-                foreach (var chName in channels)
-                {
-                    var seq = p.GetKeyframeSequence(chName);
-                    if (seq == null)
-                        continue;
+            //    var nodeOwner = nodeField?.GetValue(owner) as Node;
+            //    Console.WriteLine($"Node: {nodeOwner.Name} | Property: {p.Name}");
+            //    string[] channels = { "X", "Y", "Z" };
+            //    foreach (var chName in channels)
+            //    {
+            //        var seq = p.GetKeyframeSequence(chName);
+            //        if (seq == null)
+            //            continue;
 
-                    Console.WriteLine($"  Channel: {chName}");
-                    Console.WriteLine($"    Keyframe Count: {seq.KeyFrames.Count}");
+            //        Console.WriteLine($"  Channel: {chName}");
+            //        Console.WriteLine($"    Keyframe Count: {seq.KeyFrames.Count}");
 
-                    foreach (var key in seq.KeyFrames)
-                        Console.WriteLine($"      Time: {key.Time} | Value: {key.Value}");
-                }
+            //        foreach (var key in seq.KeyFrames)
+            //            Console.WriteLine($"      Time: {key.Time} | Value: {key.Value}");
+            //    }
 
-            }
+            //}
             bw.Write(false);
             bw.Write(false);
             bw.Write(false);
             //AA 47 4B 05 59 23 AlphaProperty
             if (dict.TryGetValue("AlphaProperty", out var value))
             {
+                //01 05 00 00 00 06 00 00 00 00 05 00 00 00 00 空氣墻全透明 橙色 / 海浪
+                //00 05 00 00 00 06 00 00 00 01 05 00 00 00 7F 濺起的水花 / 方向圓形路牌 / 柵欄
+                //00 01 00 00 00 03 00 00 00 01 05 00 00 00 7F 旗子背景透明 / 通用數量多
                 bw.Write(true);
                 bw.Write(Str2Hex("AA 47 " + Adler32Hex("AlphaProperty")));
                 bw.Write((short)id++);
@@ -1386,7 +955,6 @@ namespace Obj21S
             bw.Write((float)1);
             bw.Write((float)1);
             bw.Write((float)1);
-
             
             var bb = node.GetBoundingBox();
             if (node.Entity is Mesh mesh)

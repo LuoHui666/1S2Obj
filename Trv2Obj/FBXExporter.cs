@@ -93,11 +93,12 @@ namespace _1S2Fbx
                     .Where(kv => kv.Key.IndexOf("Property", StringComparison.OrdinalIgnoreCase) >= 0)
                     .Select(kv => $"{kv.Key}={kv.Value}")
             );
-            if (!string.IsNullOrEmpty(propertyValue))
-                node.SetProperty("UDP3DSMAX", propertyValue);
 
             if (partObj.Properties.TryGetValue("maxscript", out string maxscript))
-                node.SetProperty("UDP3DSMAX", maxscript);
+                propertyValue += $"\r\n{maxscript}";
+
+            if (!string.IsNullOrEmpty(propertyValue))
+                node.SetProperty("UDP3DSMAX", propertyValue);
 
             AddAnimation(partObj,node,scene);
             

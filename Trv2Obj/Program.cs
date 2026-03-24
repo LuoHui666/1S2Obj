@@ -104,8 +104,8 @@ namespace _1S2Obj
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cottonXUN\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cottonX\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\boss\titanLoader\02\body\model.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\dizni - 副本\model.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\dao\model.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\dizni - 副本\model.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\dao\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\pinkCandy\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\flyingDevil\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\pet\pig1\model.1s";
@@ -1087,10 +1087,10 @@ namespace _1S2Obj
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x44 && flag[3] == 0x04 && flag[4] == 0x6F && flag[5] == 0x18)
             {
                 id = f.ReadInt16();
-                Mainobj.Properties[$"ReCharacterID"] = id.ToString();
+                //Mainobj.Properties[$"ReCharacterID"] = id.ToString();
 
                 var obj = StructurePRS(f);
-                Mainobj.Name = obj.Name;
+                Mainobj.Name = "ReCharacter";
                 Mainobj.Child = obj.Child;
                 Mainobj.ScaleBase = obj.ScaleBase;
                 Mainobj.Coord = obj.Coord;
@@ -1099,7 +1099,6 @@ namespace _1S2Obj
                 Mainobj.Bbmax = obj.Bbmax;
 
                 Mainobj = Modelattr(f, Mainobj);
-                Mainobj.Name = "ReCharacter";
 
                 //給所有面添加默認材質1.png
                 Action<PartObj, bool> traverse = null;

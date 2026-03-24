@@ -6,12 +6,9 @@ using Aspose.ThreeD.Shading;
 using Aspose.ThreeD.Utilities;
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using System.Text;
-using System.Text.RegularExpressions;
 
 namespace Obj21S
 {
@@ -347,8 +344,7 @@ namespace Obj21S
                                 bw.Write((short)id++);
                                 StructurePRS(node, bw);
                                 Modelattr(node, bw);
-                                if (mesh.Name != "face")
-                                    bw.Write((float)0);
+                                bw.Write((float)0);//透明度? 0~1
 
                                 bw.Write(Str2Hex("AA 27"));
                                 bw.Write((short)MeshId++);

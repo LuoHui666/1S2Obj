@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -79,14 +80,28 @@ namespace Obj21S
                 else
                 {
                     //非標准格式
-                    var NewScene = new Scene();
-                    var trackContainer = new Node("TrackContainer");
-                    scene.RootNode.Name = "rootRelement";
-                    trackContainer.AddChildNode(scene.RootNode);
-                    NewScene.RootNode.AddChildNode(trackContainer);
-                    AA47Select(NewScene.RootNode.ChildNodes[0], bw);
+                    var FileName = Path.GetFileNameWithoutExtension(savePath);
+                    Node Container;
+                    if (FileName == "track")
+                    {
+                        scene.RootNode.Name = "rootRelement";
+                        Container = new Node("TrackContainer");
+                        Container.AddChildNode(scene.RootNode);
+                        AA47Select(Container, bw);
+                    }
+                    else if (FileName == "model")
+                    {
+                        Container = new Node("ReKart");
+                        Container.AddChildNode(scene.RootNode);
+                        AA47Select(Container, bw);
+                    }
+                    else
+                    {
+                        Container = new Node("Relement");
+                        Container.AddChildNode(scene.RootNode);
+                        AA47Select(Container, bw);
+                    }
                 }
-
                 return;
 
 
@@ -1168,6 +1183,35 @@ namespace Obj21S
                 ? node.Materials[0]?.GetTexture(Material.MapDiffuse) as Texture
                 : null;
 
+            //AA 47 2A 05 4B 22 PRSTontroller
+            foreach (var p in node.Scene.AnimationClips[0].Animations[0].BindPoints)
+            {
+                var prop = p.Property;
+                var field = prop.GetType()
+                    .GetFields(BindingFlags.NonPublic | BindingFlags.Instance)
+                    .FirstOrDefault(f => f.FieldType == typeof(A3DObject));
+                var owner = field?.GetValue(prop) as A3DObject;
+                var nodeField = typeof(Transform)
+                        .GetFields(BindingFlags.NonPublic | BindingFlags.Instance)
+                        .FirstOrDefault(f => typeof(Node).IsAssignableFrom(f.FieldType));
+
+                var nodeOwner = nodeField?.GetValue(owner) as Node;
+                Console.WriteLine($"Node: {nodeOwner.Name} | Property: {p.Name}");
+                string[] channels = { "X", "Y", "Z" };
+                foreach (var chName in channels)
+                {
+                    var seq = p.GetKeyframeSequence(chName);
+                    if (seq == null)
+                        continue;
+
+                    Console.WriteLine($"  Channel: {chName}");
+                    Console.WriteLine($"    Keyframe Count: {seq.KeyFrames.Count}");
+
+                    foreach (var key in seq.KeyFrames)
+                        Console.WriteLine($"      Time: {key.Time} | Value: {key.Value}");
+                }
+
+            }
             bw.Write(false);
             bw.Write(false);
             bw.Write(false);
@@ -1295,11 +1339,12 @@ namespace Obj21S
             //ZBufProperty
             if (dict.TryGetValue("ZBufProperty", out value))
             {
+                bw.Write(true);
                 bw.Write((int)int.Parse(value.Split('/')[0]));
                 bw.Write((byte)int.Parse(value.Split('/')[1]));
             }
             else
-            bw.Write(false);
+                bw.Write(false);
             //_additionalProp
             bw.Write(false);
         }

@@ -77,13 +77,23 @@ namespace _1S2Fbx
                 node.Transform.SetTranslation(partObj.Coord[0], partObj.Coord[1], partObj.Coord[2]);
                 //node.Transform.TransformMatrix = localMatrix; //矩陣負縮放還沒修
 
-                //根對象處理
+                //指定對象特殊處理
                 if (partObj.Name == "ObjByLuoHui")
                 {
                     node.Transform.SetScale(scaling.X * 0.01f, scaling.Y * 0.01f, scaling.Z * 0.01f); // 整体缩放
                     float angleRad = -90.0f * (float)(Math.PI / 180.0); // 转为弧度
                     Quaternion rotX = Quaternion.FromAngleAxis(angleRad, Vector3.UnitX);
                     node.Transform.Rotation = rotX;
+                }
+                else if (partObj.Name == "face")
+                {
+                    var ToDummy = parentNode.GetChild("body").GetChild(0).GetChild(0).GetChild(0).GetChild(0).GetChild(0).GetChild("5_Head");
+                    ToDummy.AddChildNode(node);
+                }
+                else if (partObj.Name == "eyebrow")
+                {
+                    var HeadDummy = parentNode.GetChild("body").GetChild(0).GetChild(0).GetChild(0).GetChild(0).GetChild(0).GetChild("5_Head");
+                    HeadDummy.AddChildNode(node);
                 }
             }
 

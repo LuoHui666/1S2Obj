@@ -266,6 +266,12 @@ namespace Obj21S
 
                         break;
                     case "ReCharacter":
+                        var faceDummy = node.GetChild("body").GetChild(0).GetChild(0).GetChild(0).GetChild(0).GetChild(0).GetChild(0).GetChild("face");
+                        if (faceDummy != null)
+                            node.AddChildNode(faceDummy);
+                        var eyebrow = node.GetChild("body").GetChild(0).GetChild(0).GetChild(0).GetChild(0).GetChild(0).GetChild(0).GetChild("eyebrow");
+                        if (eyebrow != null)
+                            node.AddChildNode(faceDummy);
                         OrderNode = node.ChildNodes
                             .OrderBy(n =>
                             {
@@ -425,7 +431,7 @@ namespace Obj21S
 
             if (isToonSkinned)
             {
-                //寫權重表
+                //獲取權重表
                 var vertexWeights = new Dictionary<int, List<(int boneIndex, double weight)>>();
                 foreach (var deformer in mesh.Deformers)
                 {
@@ -464,7 +470,7 @@ namespace Obj21S
                     bw.Write((float)0);
                     bw.Write((float)0);
 
-                    //蒙皮權重表
+                    //寫蒙皮權重表
                     short bone1 = 255;
                     short bone2 = 255;
                     float weight1 = 0;
@@ -587,7 +593,7 @@ namespace Obj21S
             bw.Write((short)id++);
 
             //複製出來再清除
-            var BoneList = node.ChildNodes.ToList();
+            //var BoneList = node.ChildNodes.ToList();
             node.ChildNodes.Clear();
             StructurePRS(node, bw);
             node.Materials.Clear(); //用默認材質
@@ -597,19 +603,6 @@ namespace Obj21S
             //寫mesh
             WriteMesh(bw,node,mesh,true);
 
-            //寫骨骼表
-            Node FindNode(Node root, string name)
-            {
-                if (root.Name == name)
-                    return root;
-                foreach (var c in root.ChildNodes)
-                {
-                    var found = FindNode(c, name);
-                    if (found != null)
-                        return found;
-                }
-                return null;
-            }
             //手動生成骨骼表
             if (false)
             {
@@ -619,14 +612,14 @@ namespace Obj21S
             {
                 var bones = node.Scene.Library.OfType<Bone>().ToList();
                 var skeletons = node.Scene.Library.OfType<Skeleton>().ToList();
-                if (node.ParentNode.Name == "ReCharacter" && skeletons.Count != 24)
-                {
-                    Console.WriteLine($"角色綁骨數量不是24");
-                    Console.ReadLine();
-                }
+                var BoneCount = 24;
+                if (TypeName == "ReCharacter") //角色必須24個
+                    BoneCount = 24;
+                else if (TypeName == "RePet2")
+                    BoneCount = 30;
 
-                bw.Write((int)skeletons.Count); //角色必須24個
-                for (int i = 0; i < skeletons.Count; i++)
+                bw.Write((int)BoneCount);
+                for (int i = 0; i < BoneCount; i++)
                 {
                     var BoneTable = BoneTables.CharAniTable[i];
                     var bone = bones.Where(b => string.Equals(b.Node.Name, BoneTable.Name, StringComparison.OrdinalIgnoreCase)).ToList();
@@ -1494,7 +1487,6 @@ namespace Obj21S
                     StringComparer.OrdinalIgnoreCase
                 );
 
-            // ===== 对外方法 =====
             public static bool TryGetIndex(string name, out short index)
             {
                 if (string.IsNullOrWhiteSpace(name))

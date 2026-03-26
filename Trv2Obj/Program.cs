@@ -2,6 +2,7 @@
 using Aspose.ThreeD.Utilities;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel.Design;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -104,7 +105,7 @@ namespace _1S2Obj
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cottonX\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\boss\titanLoader\02\body\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\dizni - 副本\model.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\mos\model.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\dao\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\pinkCandy\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\flyingDevil\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\pet\pig1\model.1s";
@@ -347,20 +348,30 @@ namespace _1S2Obj
                     case "model":
                         //嵌入所有動畫
                         var mergeAni = new PartObj { Name = "mergeAni" };
-                        //string[] AniPath = Directory.GetFiles(Path.GetDirectoryName(filepath), "f*.1s", SearchOption.AllDirectories)
-                        //    .Where(file => System.Text.RegularExpressions.Regex.IsMatch(
-                        //        Path.GetFileNameWithoutExtension(file),
-                        //        @"^f\d{2}$" // 正規表示式：以 f 開頭，後面跟 2 個數字，結尾
-                        //    ))
-                        //    .ToArray();
-                        //foreach (var FilePath in AniPath)
-                        //    using (BinaryReader ff = new BinaryReader(new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.Read)))
-                        //        mergeAni.Child.Add(AA47Select(ff, Path.GetFileNameWithoutExtension(FilePath), new PartObj()));
-                        //mergeAni = MergeAnimationChildren(mergeAni.Child);
+                        string[] AniPath = Enumerable.Range(0, 54)
+                            .Select(i =>
+                            {
+                                var fileName = $"f{i:D2}.1s";
+                                var path1 = Path.Combine(Path.GetDirectoryName(filepath), fileName);
+                                if (File.Exists(path1))
+                                    return path1;
+
+                                var path2 = Path.Combine(Path.GetFullPath(Path.Combine(Path.GetDirectoryName(filepath), "..", "common")), fileName);
+                                if (File.Exists(path2))
+                                    return path2;
+
+                                return null; // 两边都不存在
+                            })
+                            .Where(p => p != null)
+                            .ToArray();
+                        foreach (var Path in AniPath)
+                            using (BinaryReader ff = new BinaryReader(new FileStream(Path, FileMode.Open, FileAccess.Read, FileShare.Read)))
+                                mergeAni.Child.Add(AA47Select(ff, System.IO.Path.GetFileNameWithoutExtension(Path), new PartObj()));
+                        mergeAni = MergeAnimationChildren(mergeAni.Child);
 
                         //讀取模型並添加動畫
-                        var filePath = Path.Combine(Path.GetDirectoryName(((FileStream)f.BaseStream).Name), "model.1s");
-                        using (BinaryReader f2 = new BinaryReader(new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read)))
+                        filepath = Path.Combine(Path.GetDirectoryName(((FileStream)f.BaseStream).Name), "model.1s");
+                        using (BinaryReader f2 = new BinaryReader(new FileStream(filepath, FileMode.Open, FileAccess.Read, FileShare.Read)))
                         {
                             var CopyObj = AA47Select(f2, "", new PartObj());
 

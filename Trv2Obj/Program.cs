@@ -96,16 +96,16 @@ namespace _1S2Obj
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_R022\track.1s";
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_R04\track.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\mine_R03\track.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\beach_R04\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_R05\track.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\beach_R04\track - 副本.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test2.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\enchant.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cottonXUN\model.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\whiteKnight1\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cottonX\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\boss\titanLoader\02\body\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\dizni - 副本\model.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\dao\model.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\dao\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\pinkCandy\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\flyingDevil\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\pet\pig1\model.1s";
@@ -303,7 +303,6 @@ namespace _1S2Obj
             using (BinaryReader f = new BinaryReader(fs))
             {
                 List<PartObj> objs = new List<PartObj>();
-
                 switch (Path.GetFileNameWithoutExtension(filepath))
                 {
                     case "track":
@@ -320,13 +319,17 @@ namespace _1S2Obj
                             </track>
                          * */
 
+                        var maxscript = "";
                         var TrackBml = $"{Path.GetDirectoryName(filepath)}\\track.bml";
                         if (File.Exists(TrackBml))
-                            Container.Properties.Add("maxscript", PrintPropertyTree(ParseProperty(new BinaryReader(new FileStream(TrackBml, FileMode.Open, FileAccess.Read, FileShare.Read)))));
+                            maxscript += $"{PrintPropertyTree(ParseProperty(new BinaryReader(new FileStream(TrackBml, FileMode.Open, FileAccess.Read, FileShare.Read))))}\r\n";
 
                         var TrackXml = $"{Path.GetDirectoryName(filepath)}\\track.xml";
                         if (File.Exists(TrackXml))
-                            Container.Properties.Add("maxscript", File.ReadAllText(TrackXml, Encoding.Unicode));
+                            maxscript += $"{File.ReadAllText(TrackXml, Encoding.Unicode)}\r\n";
+
+                        if (maxscript != "")
+                            Container.Properties.Add("maxscript", maxscript);
 
                         objs.Add(Container);
                         if (f.BaseStream.Position < f.BaseStream.Length)
@@ -348,25 +351,25 @@ namespace _1S2Obj
                     case "model":
                         //嵌入所有動畫
                         var mergeAni = new PartObj { Name = "mergeAni" };
-                        string[] AniPath = Enumerable.Range(0, 54)
-                            .Select(i =>
-                            {
-                                var fileName = $"f{i:D2}.1s";
-                                var path1 = Path.Combine(Path.GetDirectoryName(filepath), fileName);
-                                if (File.Exists(path1))
-                                    return path1;
+                        //string[] AniPath = Enumerable.Range(0, 54)
+                        //    .Select(i =>
+                        //    {
+                        //        var fileName = $"f{i:D2}.1s";
+                        //        var path1 = Path.Combine(Path.GetDirectoryName(filepath), fileName);
+                        //        if (File.Exists(path1))
+                        //            return path1;
 
-                                var path2 = Path.Combine(Path.GetFullPath(Path.Combine(Path.GetDirectoryName(filepath), "..", "common")), fileName);
-                                if (File.Exists(path2))
-                                    return path2;
+                        //        var path2 = Path.Combine(Path.GetFullPath(Path.Combine(Path.GetDirectoryName(filepath), "..", "common")), fileName);
+                        //        if (File.Exists(path2))
+                        //            return path2;
 
-                                return null; // 两边都不存在
-                            })
-                            .Where(p => p != null)
-                            .ToArray();
-                        foreach (var Path in AniPath)
-                            using (BinaryReader ff = new BinaryReader(new FileStream(Path, FileMode.Open, FileAccess.Read, FileShare.Read)))
-                                mergeAni.Child.Add(AA47Select(ff, System.IO.Path.GetFileNameWithoutExtension(Path), new PartObj()));
+                        //        return null; // 两边都不存在
+                        //    })
+                        //    .Where(p => p != null)
+                        //    .ToArray();
+                        //foreach (var Path in AniPath)
+                        //    using (BinaryReader ff = new BinaryReader(new FileStream(Path, FileMode.Open, FileAccess.Read, FileShare.Read)))
+                        //        mergeAni.Child.Add(AA47Select(ff, System.IO.Path.GetFileNameWithoutExtension(Path), new PartObj()));
                         mergeAni = MergeAnimationChildren(mergeAni.Child);
 
                         //讀取模型並添加動畫
@@ -409,13 +412,18 @@ namespace _1S2Obj
                             }
 
                             //配置文件
+                            maxscript = "";
                             var CharBml = $"{Path.GetDirectoryName(filepath)}\\parameter.bml";
                             if (File.Exists(CharBml))
-                                CopyObj.Properties.Add("maxscript", PrintPropertyTree(ParseProperty(new BinaryReader(new FileStream(CharBml, FileMode.Open, FileAccess.Read, FileShare.Read)))));
+                                maxscript += $"{PrintPropertyTree(ParseProperty(new BinaryReader(new FileStream(CharBml, FileMode.Open, FileAccess.Read, FileShare.Read))))}\r\n";
 
                             var CharXml = $"{Path.GetDirectoryName(filepath)}\\param.xml";
                             if (File.Exists(CharXml))
-                                CopyObj.Properties.Add("maxscript", File.ReadAllText(CharXml, Encoding.Unicode));
+                                maxscript += $"{File.ReadAllText(CharXml, Encoding.Unicode)}\r\n";
+
+                            if (maxscript != "")
+                                CopyObj.Properties.Add("maxscript", maxscript);
+
                             partObj.Child.Add(CopyObj);
                         }
 

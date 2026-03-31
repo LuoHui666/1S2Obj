@@ -29,7 +29,7 @@ namespace _1S2Fbx
 
             FbxSaveOptions options = new FbxSaveOptions(FileFormat.FBX7700Binary);
             //FbxSaveOptions options = new FbxSaveOptions(FileFormat.FBX7700ASCII);
-            options.EmbedTextures = true;               // 嵌入貼圖
+            //options.EmbedTextures = true;               // 嵌入貼圖
             options.ExportLegacyMaterialProperties = false; // 兼容舊版材質屬性
             scene.Save(outputFile, options);
 
@@ -151,6 +151,7 @@ namespace _1S2Fbx
 
                     node.Transform.SetScale(1, 1, 1);
                     node.Transform.SetRotation(1, 0, 0, 0);
+                    node.Transform.SetTranslation(0, 0, 0);
                 }
                 //權重表
                 if (partObj.Weights != null)
@@ -252,7 +253,50 @@ namespace _1S2Fbx
             else
             {
                 //dummy對象處理
-                //Console.WriteLine(partObj.Name);
+                //非正交修复
+                if (!IsOrthogonal(partObj.ScaleBase))
+                {
+                    Console.WriteLine($"NotOrthogonal_Dummy: {partObj.Name}");
+                    //localMatrix.Decompose(out _, out  scaling, out  rotation);
+                    //Matrix4 m = partObj.GetLocalMatrix();
+
+                    //// ===== 1️⃣ 提取旋轉部分（行向量）=====
+                    //Vector3 x = new Vector3(m.m00, m.m01, m.m02).Normalize();
+                    //Vector3 y = new Vector3(m.m10, m.m11, m.m12);
+
+                    //// ===== 2️⃣ 正交化 =====
+                    //y = (y - x * x.Dot(y)).Normalize();
+                    //Vector3 z = x.Cross(y);
+
+                    //// ===== 3️⃣ 修正手性（避免翻轉）=====
+                    //double det =
+                    //    x.X * (y.Y * z.Z - y.Z * z.Y) -
+                    //    x.Y * (y.X * z.Z - y.Z * z.X) +
+                    //    x.Z * (y.X * z.Y - y.Y * z.X);
+
+                    //if (det < 0)
+                    //    z = z * -1;
+
+                    //// ===== 4️⃣ 重建純旋轉矩陣 =====
+                    //Matrix4 rotMat = new Matrix4(
+                    //    x.X, x.Y, x.Z, 0,
+                    //    y.X, y.Y, y.Z, 0,
+                    //    z.X, z.Y, z.Z, 0,
+                    //    0, 0, 0, 1
+                    //);
+
+                    //// ===== 5️⃣ 用 Aspose Decompose（現在是安全的）=====
+                    //rotMat.Decompose(out Vector3 t, out Vector3 s, out Quaternion q);
+                    //Vector3 eulerRad = q.EulerAngles(); // 單位：弧度
+
+                    //// 👉 SetEulerAngles 需要“度”
+                    //double rx = eulerRad.X * 180.0 / Math.PI;
+                    //double ry = eulerRad.Y * 180.0 / Math.PI;
+                    //double rz = eulerRad.Z * 180.0 / Math.PI;
+
+                    //// ===== 7️⃣ 設回 =====
+                    //node.Transform.SetEulerAngles(rx, ry, rz);
+                }
             }
 
             // ---- 材质 ----
@@ -622,23 +666,21 @@ namespace _1S2Fbx
         private static void testfbx()
         {
             Scene scene = new Scene();
-            var node = scene.RootNode.CreateChildNode("Test_box");
-            node.Entity = new Box().ToMesh();
+            Node root = scene.RootNode.CreateChildNode("Root");
 
-            var mat = new PhongMaterial { Name = "test" }; var diffuse = new Texture { FileName = @"C:\Users\Administrator\Desktop\1\1.png" };
-            mat.SetTexture("DiffuseColor", diffuse);
-            node.Material = mat;
+            // ===== Bone 1 =====
+            Node bone1 = new Node("Bone_1");
+            bone1.Entity = new Skeleton(); // 標記為骨骼
+            bone1.Transform.SetTranslation(0, 0, 0);
+            root.AddChildNode(bone1);
 
-            var clip = new AnimationClip("Empty");
-            clip.Start = 0;
-            clip.Stop = 500;
-            scene.AnimationClips.Add(clip);
+            // ===== Bone 2（子骨）=====
+            Node bone2 = new Node("Bone_2");
+            bone2.Entity = new Skeleton(); // 標記為骨骼
+            bone2.Transform.SetTranslation(0, 10, 0);
 
-            FbxSaveOptions options = new FbxSaveOptions(FileFormat.FBX7700ASCII);
-            options.EmbedTextures = false;               // 嵌入貼圖
-            options.ExportLegacyMaterialProperties = false; // 兼容舊版材質屬性
-            options.VideoForTexture = true;
-            scene.Save(@"C:\Users\Administrator\Desktop\1\testfbx.fbx", options);
+            bone1.AddChildNode(bone2);
+            scene.Save(@"C:\Users\Administrator\Desktop\1\testfbx.fbx");
             Console.ReadLine();
         }
         public Dictionary<string, string> ToExtraMap(_1S2Obj.PropertyNode bml)

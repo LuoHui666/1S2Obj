@@ -76,6 +76,8 @@ namespace _1S2Fbx
                 node.Transform.SetScale(scaling.X, scaling.Y, scaling.Z);
                 node.Transform.SetTranslation(partObj.Coord[0], partObj.Coord[1], partObj.Coord[2]);
                 //node.Transform.TransformMatrix = localMatrix; //矩陣負縮放還沒修
+                //Console.WriteLine(partObj.Name);
+                //Console.WriteLine(localMatrix.ToString());
 
                 //指定對象特殊處理
                 if (partObj.Name == "ObjByLuoHui")
@@ -257,45 +259,8 @@ namespace _1S2Fbx
                 if (!IsOrthogonal(partObj.ScaleBase))
                 {
                     Console.WriteLine($"NotOrthogonal_Dummy: {partObj.Name}");
-                    //localMatrix.Decompose(out _, out  scaling, out  rotation);
-                    //Matrix4 m = partObj.GetLocalMatrix();
-
-                    //// ===== 1️⃣ 提取旋轉部分（行向量）=====
-                    //Vector3 x = new Vector3(m.m00, m.m01, m.m02).Normalize();
-                    //Vector3 y = new Vector3(m.m10, m.m11, m.m12);
-
-                    //// ===== 2️⃣ 正交化 =====
-                    //y = (y - x * x.Dot(y)).Normalize();
-                    //Vector3 z = x.Cross(y);
-
-                    //// ===== 3️⃣ 修正手性（避免翻轉）=====
-                    //double det =
-                    //    x.X * (y.Y * z.Z - y.Z * z.Y) -
-                    //    x.Y * (y.X * z.Z - y.Z * z.X) +
-                    //    x.Z * (y.X * z.Y - y.Y * z.X);
-
-                    //if (det < 0)
-                    //    z = z * -1;
-
-                    //// ===== 4️⃣ 重建純旋轉矩陣 =====
-                    //Matrix4 rotMat = new Matrix4(
-                    //    x.X, x.Y, x.Z, 0,
-                    //    y.X, y.Y, y.Z, 0,
-                    //    z.X, z.Y, z.Z, 0,
-                    //    0, 0, 0, 1
-                    //);
-
-                    //// ===== 5️⃣ 用 Aspose Decompose（現在是安全的）=====
-                    //rotMat.Decompose(out Vector3 t, out Vector3 s, out Quaternion q);
-                    //Vector3 eulerRad = q.EulerAngles(); // 單位：弧度
-
-                    //// 👉 SetEulerAngles 需要“度”
-                    //double rx = eulerRad.X * 180.0 / Math.PI;
-                    //double ry = eulerRad.Y * 180.0 / Math.PI;
-                    //double rz = eulerRad.Z * 180.0 / Math.PI;
-
-                    //// ===== 7️⃣ 設回 =====
-                    //node.Transform.SetEulerAngles(rx, ry, rz);
+                    // 无法完美转换的根本原因是：非正交矩阵所代表的变换（可能包含剪切）超出了 PRS 分解所能表达的变换类型的范围。
+                    // Decompose() 是一个“最佳拟合”过程，它会丢失那些 PRS 模型无法表示的信息（如剪切），并尽可能地用旋转和缩放来近似原始变换，但这必然导致误差。
                 }
             }
 
@@ -309,16 +274,17 @@ namespace _1S2Fbx
                 string themeCommonDir = Path.Combine(objDir, "..", "..", "theme", "common", "texture"); //最後去theme\common\texture
                 string themeDir2 = Path.Combine(objDir, "..", "..", "theme_", themeName, "texture"); //去自己主題尋找貼圖
                 string themeCommonDir2 = Path.Combine(objDir, "..", "..", "theme_", "common", "texture"); //最後去theme\common\texture
+                string theme = Path.Combine(objDir, "..", "..", "theme_"); //還有高手兜底
                 string ad = Path.Combine(objDir, "..", "..", "zeta_"); //最終廣告牌貼圖
                 string stuff = Path.Combine(objDir, "..", "..", "stuff");//動畫模型的貼圖
                 string item = Path.Combine(objDir, "..", "common");
                 string foundPath = null;
 
-                foreach (var dir in new[] { objDir, themeDir2, themeCommonDir2, themeDir, themeCommonDir, ad, stuff, item })
+                foreach (var dir in new[] { objDir, themeDir2, themeCommonDir2, theme, themeDir, themeCommonDir, ad, stuff, item })
                 {
                     if (!Directory.Exists(dir)) continue;
 
-                    bool isRecursive = (dir == stuff || dir == ad); // 只有 stuff、ad 遞迴搜尋
+                    bool isRecursive = (dir == theme || dir == stuff || dir == ad); // 只有 theme,stuff、ad 遞迴搜尋
                     foreach (var ext in new[] { ".png", ".dds", ".tga" })
                     {
                         if (isRecursive)
@@ -361,7 +327,7 @@ namespace _1S2Fbx
 
                 //face材質名處理
                 if (foundPath == null)
-                    if (!File.Exists($"{Path.GetDirectoryName(_filepath)}\\{texName}.png"))
+                    if (File.Exists($"{Path.GetDirectoryName(_filepath)}\\f00.png"))
                         foundPath = $"{Path.GetDirectoryName(_filepath)}\\f00.png";
 
                 if (foundPath != null)

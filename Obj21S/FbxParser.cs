@@ -54,13 +54,6 @@ namespace Obj21S
             scenes.Open(fbxPath, opt);
             Write1S(scenes, SavePath);
             Console.WriteLine($"Done: {SavePath}");
-            //var options = new Html5SaveOptions()
-            //{
-            //    ShowRulers = true,
-            //};
-            //// save 3D scene as HTML5
-            //scenes.Save(@"C:\Users\Administrator\Desktop\1\dizz1.html", options);
-
         }
         public static void Write1S(Scene scene, string savePath)
         {

@@ -809,7 +809,7 @@ namespace Obj21S
                     bw.Write((int)XSeq.Count);//xyz數量都一致
                     for (int i = 0; i < XSeq.Count; i++)
                     {
-                        bw.Write((int)XSeq[i].Time);
+                        bw.Write((int)XSeq[i].Time * 1000);
                         bw.Write((float)XSeq[i].Value);
                         bw.Write((float)YSeq[i].Value);
                         bw.Write((float)ZSeq[i].Value);
@@ -840,7 +840,7 @@ namespace Obj21S
                     bw.Write((int)XSeq.Count);
                     foreach (var xx in XSeq)
                     {
-                        bw.Write((int)xx.Time);
+                        bw.Write((int)xx.Time * 1000);
                         bw.Write((float)xx.Value);
                     }
 
@@ -849,7 +849,7 @@ namespace Obj21S
                     bw.Write((int)YSeq.Count);
                     foreach (var xx in YSeq)
                     {
-                        bw.Write((int)xx.Time);
+                        bw.Write((int)xx.Time * 1000);
                         bw.Write((float)xx.Value);
                     }
 
@@ -858,7 +858,7 @@ namespace Obj21S
                     bw.Write((int)ZSeq.Count);
                     foreach (var xx in ZSeq)
                     {
-                        bw.Write((int)xx.Time);
+                        bw.Write((int)xx.Time * 1000);
                         bw.Write((float)xx.Value);
                     }
 
@@ -890,7 +890,7 @@ namespace Obj21S
                     bw.Write((int)XSeq.Count);//xyz數量都一致
                     for (int i = 0; i < XSeq.Count; i++)
                     {
-                        bw.Write((int)XSeq[i].Time);
+                        bw.Write((int)XSeq[i].Time * 1000);
                         bw.Write((float)XSeq[i].Value);
                         bw.Write((float)YSeq[i].Value);
                         bw.Write((float)ZSeq[i].Value);

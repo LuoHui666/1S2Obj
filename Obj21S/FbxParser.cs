@@ -367,6 +367,7 @@ namespace Obj21S
                                 if (uvElement != null && uvElement.Data.Count != mesh.ControlPoints.Count)
                                 {
                                     Console.WriteLine($"wtfuv: {uvElement.Data.Count} / {mesh.ControlPoints.Count}");
+                                    Console.ReadLine();
                                 }
                                 if (uvElement != null)
                                 {
@@ -379,10 +380,13 @@ namespace Obj21S
                                     }
                                 }
                                 else
+                                {
                                     bw.Write(false);
+                                    bw.Write(false); //?
+                                }
 
                                 //AA 47 3B 06 E9 30 MorphTontroller
-                                bw.Write(false); // 結尾標記
+                                bw.Write(false);
 
                                 //面
                                 if (mesh.Polygons != null)
@@ -1067,6 +1071,8 @@ namespace Obj21S
             if (dict.TryGetValue("ZBufProperty", out value))
             {
                 bw.Write(true);
+                bw.Write(Str2Hex("AA 47 " + Adler32Hex("ZBufProperty")));
+                bw.Write((short)id++);
                 bw.Write((int)int.Parse(value.Split('/')[0]));
                 bw.Write((byte)int.Parse(value.Split('/')[1]));
             }

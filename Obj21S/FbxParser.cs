@@ -1,4 +1,5 @@
 ﻿using Aspose.ThreeD;
+using Aspose.ThreeD.Animation;
 using Aspose.ThreeD.Deformers;
 using Aspose.ThreeD.Entities;
 using Aspose.ThreeD.Formats;
@@ -8,6 +9,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net;
+using System.Security.Policy;
 using System.Text;
 
 namespace Obj21S
@@ -684,7 +687,6 @@ namespace Obj21S
                         continue;
 
                     bool isNewKey = !rawLine.StartsWith(" ") && rawLine.Contains("=");
-
                     if (isNewKey)
                     {
                         // 保存上一组
@@ -722,35 +724,219 @@ namespace Obj21S
                 : null;
 
             //AA 47 2A 05 4B 22 PRSTontroller
-            //foreach (var p in node.Scene.AnimationClips[0].Animations[0].BindPoints)
-            //{
-            //    var prop = p.Property;
-            //    var field = prop.GetType()
-            //        .GetFields(BindingFlags.NonPublic | BindingFlags.Instance)
-            //        .FirstOrDefault(f => f.FieldType == typeof(A3DObject));
-            //    var owner = field?.GetValue(prop) as A3DObject;
-            //    var nodeField = typeof(Transform)
-            //            .GetFields(BindingFlags.NonPublic | BindingFlags.Instance)
-            //            .FirstOrDefault(f => typeof(Node).IsAssignableFrom(f.FieldType));
+            IEnumerable<BindPoint> GetBindPointsFor(A3DObject objj)
+            {
+                foreach (var prop in objj.Properties)
+                    foreach (var bp in prop.BindPoints)
+                        yield return bp;
+            }
+            var AniNode = node.Scene.RootNode.SelectSingleObject(node.Name) as Node;
+            bool IsValidTRSAnimation(Node node2)
+            {
+                var entity = node.Entity;
+                bool isDummy = entity == null || entity.GetType().Name == "NullNode";
+                if (!isDummy)
+                    return false;
+                foreach (var bp in GetBindPointsFor(node2.Transform))
+                {
+                    foreach (var ch in bp.Channels)
+                    {
+                        var seq = ch.KeyframeSequence;
+                        if (seq == null || seq.Count() < 2)
+                            return false;
+                    }
+                }
 
-            //    var nodeOwner = nodeField?.GetValue(owner) as Node;
-            //    Console.WriteLine($"Node: {nodeOwner.Name} | Property: {p.Name}");
-            //    string[] channels = { "X", "Y", "Z" };
-            //    foreach (var chName in channels)
-            //    {
-            //        var seq = p.GetKeyframeSequence(chName);
-            //        if (seq == null)
-            //            continue;
+                return true;
+            }
+            if (IsValidTRSAnimation(node))
+            {
+                double minTime = 0;
+                double maxTime = 0;
+                foreach (var bindPoint in GetBindPointsFor(AniNode.Transform))
+                {
+                    foreach (var ch in bindPoint.Channels)
+                    {
+                        var seq = ch.KeyframeSequence;
+                        if (seq == null || seq.Count() == 0)
+                            continue;
 
-            //        Console.WriteLine($"  Channel: {chName}");
-            //        Console.WriteLine($"    Keyframe Count: {seq.KeyFrames.Count}");
+                        foreach (var kf in seq)
+                        {
+                            if (kf.Time < minTime) minTime = kf.Time * 1000.0;
+                            if (kf.Time > maxTime) maxTime = kf.Time * 1000.0;
+                        }
+                    }
+                }
 
-            //        foreach (var key in seq.KeyFrames)
-            //            Console.WriteLine($"      Time: {key.Time} | Value: {key.Value}");
-            //    }
+                bw.Write(true);
+                bw.Write(Str2Hex("AA 47 " + Adler32Hex("PRSTontroller")));
+                bw.Write((short)id++);
 
-            //}
-            bw.Write(false);
+                //動畫序列header
+                bw.Write((int)0);
+                bw.Write((int)0);
+                bw.Write((int)0); //StartAngle?
+                bw.Write((int)0); //EndAngle?
+                bw.Write((float)1);
+                bw.Write((int)0);
+                bw.Write((int)Math.Round(minTime)); //startTime
+                bw.Write((int)Math.Round(maxTime)); //endTime
+
+                var BindPointsDict = GetBindPointsFor(AniNode.Transform).ToDictionary(bp => bp.Name.Trim(), bp => bp);
+
+                //移動動畫序列
+                if (BindPointsDict.TryGetValue("T", out var BindT))
+                {
+                    var XSeq = BindT.GetKeyframeSequence("X")?.ToList();
+                    var YSeq = BindT.GetKeyframeSequence("Y")?.ToList();
+                    var ZSeq = BindT.GetKeyframeSequence("Z")?.ToList();
+                    if (XSeq.Count != YSeq.Count || XSeq.Count != ZSeq.Count || YSeq.Count != ZSeq.Count)
+                    {
+                        Console.WriteLine("動畫序列數量不一致");
+                        Console.ReadLine();
+                    }
+
+                    bw.Write(true);
+                    bw.Write(Str2Hex("AA 27"));
+                    bw.Write((short)MeshId++);
+                    //暫時用Linear
+                    bw.Write((int)1);
+                    bw.Write((int)XSeq.Count);//xyz數量都一致
+                    for (int i = 0; i < XSeq.Count; i++)
+                    {
+                        bw.Write((int)XSeq[i].Time);
+                        bw.Write((float)XSeq[i].Value);
+                        bw.Write((float)YSeq[i].Value);
+                        bw.Write((float)ZSeq[i].Value);
+                    }
+                }
+                else
+                {
+                    bw.Write(false);
+                }
+
+                //旋轉動畫序列
+                if (BindPointsDict.TryGetValue("R", out var BindR))
+                {
+                    var XSeq = BindR.GetKeyframeSequence("X")?.ToList();
+                    var YSeq = BindR.GetKeyframeSequence("Y")?.ToList();
+                    var ZSeq = BindR.GetKeyframeSequence("Z")?.ToList();
+                    bw.Write(true);
+                    bw.Write(Str2Hex("AA 27"));
+                    bw.Write((short)MeshId++);
+                    //暫時用歐拉角
+                    bw.Write((int)4);
+                    bw.Write(Str2Hex("02 00 00 00 00 00 00 00"));
+                    bw.Write(Str2Hex("00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00"));//關鍵字
+
+                    //XYZ順序寫入
+                    //暫時用Linear
+                    bw.Write((int)1);
+                    bw.Write((int)XSeq.Count);
+                    foreach (var xx in XSeq)
+                    {
+                        bw.Write((int)xx.Time);
+                        bw.Write((float)xx.Value);
+                    }
+
+                    //暫時用Linear
+                    bw.Write((int)1);
+                    bw.Write((int)YSeq.Count);
+                    foreach (var xx in YSeq)
+                    {
+                        bw.Write((int)xx.Time);
+                        bw.Write((float)xx.Value);
+                    }
+
+                    //暫時用Linear
+                    bw.Write((int)1);
+                    bw.Write((int)ZSeq.Count);
+                    foreach (var xx in ZSeq)
+                    {
+                        bw.Write((int)xx.Time);
+                        bw.Write((float)xx.Value);
+                    }
+
+                }
+                else
+                {
+                    bw.Write(false);
+                }
+                
+
+                //縮放動畫序列
+                if (BindPointsDict.TryGetValue("S", out var BindS))
+                {
+                    var XSeq = BindS.GetKeyframeSequence("X")?.ToList();
+                    var YSeq = BindS.GetKeyframeSequence("Y")?.ToList();
+                    var ZSeq = BindS.GetKeyframeSequence("Z")?.ToList();
+
+                    if (XSeq.Count != YSeq.Count || XSeq.Count != ZSeq.Count || YSeq.Count != ZSeq.Count)
+                    {
+                        Console.WriteLine("動畫序列數量不一致");
+                        Console.ReadLine();
+                    }
+
+                    bw.Write(true);
+                    bw.Write(Str2Hex("AA 27"));
+                    bw.Write((short)MeshId++);
+                    //暫時用Linear
+                    bw.Write((int)1);
+                    bw.Write((int)XSeq.Count);//xyz數量都一致
+                    for (int i = 0; i < XSeq.Count; i++)
+                    {
+                        bw.Write((int)XSeq[i].Time);
+                        bw.Write((float)XSeq[i].Value);
+                        bw.Write((float)YSeq[i].Value);
+                        bw.Write((float)ZSeq[i].Value);
+                    }
+                }
+                else
+                {
+                    bw.Write(false);
+                }
+
+                //動畫序列foot
+                bw.Write((int)Math.Round(minTime)); //StartPosition
+                bw.Write((int)Math.Round(maxTime)); //EndPosition
+                bw.Write((int)Math.Round(minTime)); //StartAngleFoot
+                bw.Write((int)Math.Round(maxTime)); //EndAngleFoot
+                bw.Write((int)Math.Round(minTime)); //StartScale
+                bw.Write((int)Math.Round(maxTime)); //EndScale
+                //foreach (var bindPoint in GetBindPointsFor(AniNode.Transform))
+                //{
+                //    string type = bindPoint.Name;
+                //    void Scan(IEnumerable<KeyframeSequence> seqs)
+                //    {
+                //        if (seqs == null) return;
+
+                //        foreach (var seq in seqs)
+                //        {
+                //            foreach (var kf in seq)
+                //            {
+                //                minTime = Math.Min(minTime, kf.Time);
+                //                maxTime = Math.Max(maxTime, kf.Time);
+                //            }
+                //        }
+                //    }
+
+                //    Scan(new[]
+                //    {
+                //        bindPoint.GetKeyframeSequence("X"),
+                //        bindPoint.GetKeyframeSequence("Y"),
+                //        bindPoint.GetKeyframeSequence("Z")
+                //    });
+
+                //    if (minTime != double.MaxValue)
+                //        Console.WriteLine($"{type}: {minTime} ~ {maxTime}");
+                //}
+                Console.WriteLine($"{AniNode.Name} Added Animation");
+            }
+            else
+            {
+                bw.Write(false);
+            }
             bw.Write(false);
             bw.Write(false);
             //AA 47 4B 05 59 23 AlphaProperty

@@ -96,7 +96,7 @@ namespace _1S2Obj
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_R022\track.1s";
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_R04\track.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_I11\track.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\abyss_R03\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\beach_R04\track - 副本.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test2.1s";
@@ -1617,6 +1617,7 @@ namespace _1S2Obj
                 id = f.ReadInt16();
                 //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 D0 07 00 00
                 //00 00 00 00 00 00 00 00 00 00 00 00 2D 30 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00
+                //
                 var u1 = f.ReadInt32();
                 var _loopCount = f.ReadInt32();
                 var StartAngle = f.ReadInt32();
@@ -1670,7 +1671,7 @@ namespace _1S2Obj
                                     var x = f.ReadSingle();
                                     var y = f.ReadSingle();
                                     var z = f.ReadSingle();
-                                    //Console.WriteLine($"PRSTontrollerPosition: {Mainobj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} Pos: {f.BaseStream.Position}");
+                                    Console.WriteLine($"PRSTontrollerPosition: {Mainobj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} Pos: {f.BaseStream.Position}");
                                     Mainobj.keyframeDataList.Add(new KeyframeDataItem($"PRSTontrollerPosition_{type}", frame, x, y, z, 0, 0, 0));
                                 }
                             }
@@ -1748,7 +1749,7 @@ namespace _1S2Obj
                                             {
                                                 var frame = f.ReadInt32();
                                                 var value = f.ReadSingle();
-                                                //Console.WriteLine($"{name}: {Mainobj.Name,-10} Id: {id,-3} Frame: {frame,-6} value:{value,10:F6} Pos: {f.BaseStream.Position}");
+                                                Console.WriteLine($"{name}: {Mainobj.Name,-10} Id: {id,-3} Frame: {frame,-6} value:{value,10:F6} Pos: {f.BaseStream.Position}");
                                                 Mainobj.keyframeDataList.Add(new KeyframeDataItem($"{name}_{type}", frame, value, 0, 0, 0, 0, 0));
                                             }
                                             break;
@@ -1802,7 +1803,7 @@ namespace _1S2Obj
                                         var y = f.ReadSingle();
                                         var z = f.ReadSingle();
                                         var w = f.ReadSingle();
-                                        //Console.WriteLine($"PRSTontrollerAngleQuaternion: {Mainobj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} W:{w,10:F6} Pos: {f.BaseStream.Position}");
+                                        Console.WriteLine($"PRSTontrollerAngleQuaternion: {Mainobj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} W:{w,10:F6} Pos: {f.BaseStream.Position}");
                                         Mainobj.keyframeDataList.Add(new KeyframeDataItem($"PRSTontrollerAngleQuaternion_{type}", frame, x, y, z, w, 0, 0));
                                     }
                                 }
@@ -2403,7 +2404,7 @@ namespace _1S2Obj
 
                 //AlphaTontroller
                 if (f.ReadBoolean())
-                    AA47Select(f, $"{Mainobj.Name}/opacity/{TextureID}", Mainobj);
+                    AA47Select(f, $"opacity", Mainobj);
 
                 //Property
                 if (f.ReadBoolean()) //9

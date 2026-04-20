@@ -72,10 +72,7 @@ namespace _1S2Fbx
             else
             {
                 node = parentNode.CreateChildNode(partObj.Name);
-                node.Transform.SetRotation(rotation.W, rotation.X, rotation.Y, rotation.Z);
-                node.Transform.SetScale(scaling.X, scaling.Y, scaling.Z);
-                node.Transform.SetTranslation(partObj.Coord[0], partObj.Coord[1], partObj.Coord[2]);
-                //node.Transform.TransformMatrix = localMatrix; //矩陣負縮放還沒修
+                node.Transform.TransformMatrix = localMatrix;
                 //Console.WriteLine(partObj.Name);
                 //Console.WriteLine(localMatrix.ToString());
 
@@ -684,17 +681,16 @@ namespace _1S2Fbx
         static void AddBoneHierarchy(_1S2Obj.PartObj partObj, Node parentNode, Scene scene, Dictionary<int, Bone> boneDict, SkinDeformer skin)
         {
             Node bodyNode = new Node(partObj.Name);
-
-            Matrix4 localMatrix = partObj.GetLocalMatrix();
-            localMatrix.Decompose(out _, out Vector3 scaling, out Quaternion rotation);
-            Vector3 eulerAnglesInRadians = rotation.EulerAngles();
-            double rx_deg = eulerAnglesInRadians.X * 180.0 / Math.PI;
-            double ry_deg = eulerAnglesInRadians.Y * 180.0 / Math.PI;
-            double rz_deg = eulerAnglesInRadians.Z * 180.0 / Math.PI;
-            bodyNode.Transform.SetEulerAngles(rx_deg, ry_deg, rz_deg);
-            bodyNode.Transform.SetScale(scaling.X, scaling.Y, scaling.Z);
-            bodyNode.Transform.SetTranslation(partObj.Coord[0], partObj.Coord[1], partObj.Coord[2]);
-            //bodyNode.Transform.TransformMatrix = partObj.GetLocalMatrix(); //矩陣負縮放還沒修
+            //Matrix4 localMatrix = partObj.GetLocalMatrix();
+            //localMatrix.Decompose(out _, out Vector3 scaling, out Quaternion rotation);
+            //Vector3 eulerAnglesInRadians = rotation.EulerAngles();
+            //double rx_deg = eulerAnglesInRadians.X * 180.0 / Math.PI;
+            //double ry_deg = eulerAnglesInRadians.Y * 180.0 / Math.PI;
+            //double rz_deg = eulerAnglesInRadians.Z * 180.0 / Math.PI;
+            //bodyNode.Transform.SetEulerAngles(rx_deg, ry_deg, rz_deg);
+            //bodyNode.Transform.SetScale(scaling.X, scaling.Y, scaling.Z);
+            //bodyNode.Transform.SetTranslation(partObj.Coord[0], partObj.Coord[1], partObj.Coord[2]);
+            bodyNode.Transform.TransformMatrix = partObj.GetLocalMatrix(); //矩陣負縮放還沒修
 
             // 添加到父节点
             parentNode.AddChildNode(bodyNode);

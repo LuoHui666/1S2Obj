@@ -727,6 +727,8 @@ namespace Obj21S
                 ? node.Materials[0]?.GetTexture(Material.MapDiffuse) as Texture
                 : null;
 
+            
+            bw.Write(false);
             //AA 47 2A 05 4B 22 PRSTontroller
             IEnumerable<BindPoint> GetBindPointsFor(A3DObject objj)
             {
@@ -750,13 +752,12 @@ namespace Obj21S
                             return false;
                     }
                 }
-
                 return true;
             }
             if (IsValidTRSAnimation(node))
             {
-                double minTime = 0;
-                double maxTime = 0;
+                var minTime = 0;
+                var maxTime = 0;
                 foreach (var bindPoint in GetBindPointsFor(AniNode.Transform))
                 {
                     foreach (var ch in bindPoint.Channels)
@@ -767,8 +768,8 @@ namespace Obj21S
 
                         foreach (var kf in seq)
                         {
-                            if (kf.Time < minTime) minTime = kf.Time * 1000.0;
-                            if (kf.Time > maxTime) maxTime = kf.Time * 1000.0;
+                            if (kf.Time < minTime) minTime = (int)Math.Round(kf.Time * 1000);
+                            if (kf.Time > maxTime) maxTime = (int)Math.Round(kf.Time * 1000);
                         }
                     }
                 }
@@ -784,8 +785,8 @@ namespace Obj21S
                 bw.Write((int)0); //EndAngle?
                 bw.Write((float)1);
                 bw.Write((int)0);
-                bw.Write((int)Math.Round(minTime)); //startTime
-                bw.Write((int)Math.Round(maxTime)); //endTime
+                bw.Write((int)minTime); //startTime
+                bw.Write((int)maxTime); //endTime
 
                 var BindPointsDict = GetBindPointsFor(AniNode.Transform).ToDictionary(bp => bp.Name.Trim(), bp => bp);
 
@@ -809,7 +810,7 @@ namespace Obj21S
                     bw.Write((int)XSeq.Count);//xyz數量都一致
                     for (int i = 0; i < XSeq.Count; i++)
                     {
-                        bw.Write((int)XSeq[i].Time * 1000);
+                        bw.Write((int)Math.Round(XSeq[i].Time * 1000));
                         bw.Write((float)XSeq[i].Value);
                         bw.Write((float)YSeq[i].Value);
                         bw.Write((float)ZSeq[i].Value);
@@ -840,8 +841,9 @@ namespace Obj21S
                     bw.Write((int)XSeq.Count);
                     foreach (var xx in XSeq)
                     {
-                        bw.Write((int)xx.Time * 1000);
-                        bw.Write((float)xx.Value);
+                        bw.Write((int)Math.Round(xx.Time * 1000));
+                        bw.Write((float)(xx.Value * (Math.PI / 180.0)));
+                        //Console.WriteLine($"PRSTontrollerX: {node.Name} Frame: {(int)Math.Round(xx.Time * 1000),-6} {(float)xx.Value * (Math.PI / 180.0)}");
                     }
 
                     //暫時用Linear
@@ -849,8 +851,9 @@ namespace Obj21S
                     bw.Write((int)YSeq.Count);
                     foreach (var xx in YSeq)
                     {
-                        bw.Write((int)xx.Time * 1000);
-                        bw.Write((float)xx.Value);
+                        bw.Write((int)Math.Round(xx.Time * 1000));
+                        bw.Write((float)(xx.Value * (Math.PI / 180.0)));
+                        //Console.WriteLine($"PRSTontrollerY: {node.Name} Frame: {(int)Math.Round(xx.Time * 1000),-6} {(float)xx.Value * (Math.PI / 180.0)}");
                     }
 
                     //暫時用Linear
@@ -858,8 +861,9 @@ namespace Obj21S
                     bw.Write((int)ZSeq.Count);
                     foreach (var xx in ZSeq)
                     {
-                        bw.Write((int)xx.Time * 1000);
-                        bw.Write((float)xx.Value);
+                        bw.Write((int)Math.Round(xx.Time * 1000));
+                        bw.Write((float)(xx.Value * (Math.PI / 180.0)));
+                        //Console.WriteLine($"PRSTontrollerZ: {node.Name} Frame: {(int)Math.Round(xx.Time * 1000),-6} {(float)xx.Value * (Math.PI / 180.0)}");
                     }
 
                 }
@@ -867,7 +871,7 @@ namespace Obj21S
                 {
                     bw.Write(false);
                 }
-                
+
 
                 //縮放動畫序列
                 if (BindPointsDict.TryGetValue("S", out var BindS))
@@ -890,7 +894,7 @@ namespace Obj21S
                     bw.Write((int)XSeq.Count);//xyz數量都一致
                     for (int i = 0; i < XSeq.Count; i++)
                     {
-                        bw.Write((int)XSeq[i].Time * 1000);
+                        bw.Write((int)Math.Round(XSeq[i].Time * 1000));
                         bw.Write((float)XSeq[i].Value);
                         bw.Write((float)YSeq[i].Value);
                         bw.Write((float)ZSeq[i].Value);
@@ -902,12 +906,12 @@ namespace Obj21S
                 }
 
                 //動畫序列foot
-                bw.Write((int)Math.Round(minTime)); //StartPosition
-                bw.Write((int)Math.Round(maxTime)); //EndPosition
-                bw.Write((int)Math.Round(minTime)); //StartAngleFoot
-                bw.Write((int)Math.Round(maxTime)); //EndAngleFoot
-                bw.Write((int)Math.Round(minTime)); //StartScale
-                bw.Write((int)Math.Round(maxTime)); //EndScale
+                bw.Write((int)minTime); //StartPosition
+                bw.Write((int)maxTime); //EndPosition
+                bw.Write((int)minTime); //StartAngleFoot
+                bw.Write((int)maxTime); //EndAngleFoot
+                bw.Write((int)minTime); //StartScale
+                bw.Write((int)maxTime); //EndScale
                 //foreach (var bindPoint in GetBindPointsFor(AniNode.Transform))
                 //{
                 //    string type = bindPoint.Name;
@@ -941,7 +945,7 @@ namespace Obj21S
             {
                 bw.Write(false);
             }
-            bw.Write(false);
+
             bw.Write(false);
             //AA 47 4B 05 59 23 AlphaProperty
             if (dict.TryGetValue("AlphaProperty", out var value))

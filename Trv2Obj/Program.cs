@@ -97,7 +97,7 @@ namespace _1S2Obj
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_R04\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\abyss_R03\track.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\beach_R04\track - 副本.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\beach_R04\track - 副本.1s";
                 filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test2.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\enchant.1s";
@@ -305,137 +305,137 @@ namespace _1S2Obj
             using (BinaryReader f = new BinaryReader(fs))
             {
                 List<PartObj> objs = new List<PartObj>();
-                switch (Path.GetFileNameWithoutExtension(filepath))
+                if (Path.GetFileNameWithoutExtension(filepath).Contains("track"))
                 {
-                    case "track":
-                        var Container = AA47Select(f, "", new PartObj());
-                        //track.xml 存在TrackContainer處理
-                        /*
-                         * <track filename='track'>
-                                <warp
-                                    inType='fairy'
-                                    outType='fairy' outTime='1500' outFovAdjust='true' outFovBase='1500.0'/>
-                                <rainEffect
-                                    enable='true'
-                                    onStart='false'/>
-                            </track>
-                         * */
+                    var Container = AA47Select(f, "", new PartObj());
+                    //track.xml 存在TrackContainer處理
+                    /*
+                     * <track filename='track'>
+                            <warp
+                                inType='fairy'
+                                outType='fairy' outTime='1500' outFovAdjust='true' outFovBase='1500.0'/>
+                            <rainEffect
+                                enable='true'
+                                onStart='false'/>
+                        </track>
+                     * */
 
+                    var maxscript = "";
+                    var TrackBml = $"{Path.GetDirectoryName(filepath)}\\track.bml";
+                    if (File.Exists(TrackBml))
+                        maxscript += $"{PrintPropertyTree(ParseProperty(new BinaryReader(new FileStream(TrackBml, FileMode.Open, FileAccess.Read, FileShare.Read))))}\r\n";
+
+                    var TrackXml = $"{Path.GetDirectoryName(filepath)}\\track.xml";
+                    if (File.Exists(TrackXml))
+                        maxscript += $"{File.ReadAllText(TrackXml, Encoding.Unicode)}\r\n";
+
+                    if (maxscript != "")
+                        Container.Properties.Add("maxscript", maxscript);
+
+                    objs.Add(Container);
+                    if (f.BaseStream.Position < f.BaseStream.Length)
+                    {
+                        var 功能區數量 = f.ReadInt32();
+                        for (int i = 0; i < 功能區數量; i++)
+                        {
+                            Console.WriteLine($"功能區 {i + 1}/{功能區數量}");
+                            var 功能對象 = AA47Select(f, "", new PartObj());
+                            objs.Add(功能對象);
+
+                            //功能區包含 Relement的數量不能算在內?
+                            if (功能對象.Properties.TryGetValue("RelementID", out string type))
+                                功能區數量++;
+                        }
+                    }
+                    partObj.Child = objs;
+                }
+                else if (Path.GetFileNameWithoutExtension(filepath).Contains("model"))
+                {
+                    //嵌入所有動畫
+                    var mergeAni = new PartObj { Name = "mergeAni" };
+                    //string[] AniPath = Enumerable.Range(0, 54)
+                    //    .Select(i =>
+                    //    {
+                    //        var fileName = $"f{i:D2}.1s";
+                    //        var path1 = Path.Combine(Path.GetDirectoryName(filepath), fileName);
+                    //        if (File.Exists(path1))
+                    //            return path1;
+
+                    //        var path2 = Path.Combine(Path.GetFullPath(Path.Combine(Path.GetDirectoryName(filepath), "..", "common")), fileName);
+                    //        if (File.Exists(path2))
+                    //            return path2;
+
+                    //        return null; // 两边都不存在
+                    //    })
+                    //    .Where(p => p != null)
+                    //    .ToArray();
+                    //foreach (var Path in AniPath)
+                    //    using (BinaryReader ff = new BinaryReader(new FileStream(Path, FileMode.Open, FileAccess.Read, FileShare.Read)))
+                    //        mergeAni.Child.Add(AA47Select(ff, System.IO.Path.GetFileNameWithoutExtension(Path), new PartObj()));
+                    mergeAni = MergeAnimationChildren(mergeAni.Child);
+
+                    //讀取模型並添加動畫
+                    filepath = Path.Combine(Path.GetDirectoryName(((FileStream)f.BaseStream).Name), "model.1s");
+                    using (BinaryReader f2 = new BinaryReader(new FileStream(filepath, FileMode.Open, FileAccess.Read, FileShare.Read)))
+                    {
+                        var CopyObj = AA47Select(f2, "", new PartObj());
+
+                        // 1. 建立動畫 lookup（同名可能有PRS+VIS）
+                        Dictionary<string, List<PartObj>> aniLookup = new Dictionary<string, List<PartObj>>();
+                        foreach (var aniNode in mergeAni.Child)
+                        {
+                            if (!aniLookup.TryGetValue(aniNode.Name, out var list))
+                            {
+                                list = new List<PartObj>();
+                                aniLookup.Add(aniNode.Name, list);
+                            }
+                            list.Add(aniNode);
+                        }
+
+                        // 2. 遍歷 KartObj，把動畫複製過去
+                        Stack<PartObj> stack = new Stack<PartObj>();
+                        stack.Push(CopyObj);
+
+                        while (stack.Count > 0)
+                        {
+                            var node = stack.Pop();
+
+                            if (aniLookup.TryGetValue(node.Name, out var aniList))
+                            {
+                                node.keyframeDataList = new List<KeyframeDataItem>();
+                                foreach (var ani in aniList)
+                                    if (ani.keyframeDataList != null)
+                                        foreach (var k in ani.keyframeDataList)
+                                            node.keyframeDataList.Add(k);
+                            }
+
+                            foreach (var child in node.Child)
+                                stack.Push(child);
+                        }
+
+                        //配置文件
                         var maxscript = "";
-                        var TrackBml = $"{Path.GetDirectoryName(filepath)}\\track.bml";
-                        if (File.Exists(TrackBml))
-                            maxscript += $"{PrintPropertyTree(ParseProperty(new BinaryReader(new FileStream(TrackBml, FileMode.Open, FileAccess.Read, FileShare.Read))))}\r\n";
+                        var CharBml = $"{Path.GetDirectoryName(filepath)}\\parameter.bml";
+                        if (File.Exists(CharBml))
+                            maxscript += $"{PrintPropertyTree(ParseProperty(new BinaryReader(new FileStream(CharBml, FileMode.Open, FileAccess.Read, FileShare.Read))))}\r\n";
 
-                        var TrackXml = $"{Path.GetDirectoryName(filepath)}\\track.xml";
-                        if (File.Exists(TrackXml))
-                            maxscript += $"{File.ReadAllText(TrackXml, Encoding.Unicode)}\r\n";
+                        var CharXml = $"{Path.GetDirectoryName(filepath)}\\param.xml";
+                        if (File.Exists(CharXml))
+                            maxscript += $"{File.ReadAllText(CharXml, Encoding.Unicode)}\r\n";
 
                         if (maxscript != "")
-                            Container.Properties.Add("maxscript", maxscript);
+                            CopyObj.Properties.Add("maxscript", maxscript);
 
-                        objs.Add(Container);
-                        if (f.BaseStream.Position < f.BaseStream.Length)
-                        {
-                            var 功能區數量 = f.ReadInt32();
-                            for (int i = 0; i < 功能區數量; i++)
-                            {
-                                Console.WriteLine($"功能區 {i + 1}/{功能區數量}");
-                                var 功能對象 = AA47Select(f, "", new PartObj());
-                                objs.Add(功能對象);
+                        partObj.Child.Add(CopyObj);
+                    }
+                }
+                else
+                {
+                    partObj.Child.Add(AA47Select(f, "", new PartObj()));
+                    var Bml = Directory.GetFiles(Path.GetDirectoryName(filepath), "*.bml");
+                    if (Bml.Length > 0)
+                        partObj.Properties.Add("maxscript", PrintPropertyTree(ParseProperty(new BinaryReader(new FileStream(Bml[0], FileMode.Open, FileAccess.Read, FileShare.Read)))));
 
-                                //功能區包含 Relement的數量不能算在內?
-                                if (功能對象.Properties.TryGetValue("RelementID", out string type))
-                                    功能區數量++;
-                            }
-                        }
-                        partObj.Child = objs;
-                        break;
-                    case "model":
-                        //嵌入所有動畫
-                        var mergeAni = new PartObj { Name = "mergeAni" };
-                        //string[] AniPath = Enumerable.Range(0, 54)
-                        //    .Select(i =>
-                        //    {
-                        //        var fileName = $"f{i:D2}.1s";
-                        //        var path1 = Path.Combine(Path.GetDirectoryName(filepath), fileName);
-                        //        if (File.Exists(path1))
-                        //            return path1;
-
-                        //        var path2 = Path.Combine(Path.GetFullPath(Path.Combine(Path.GetDirectoryName(filepath), "..", "common")), fileName);
-                        //        if (File.Exists(path2))
-                        //            return path2;
-
-                        //        return null; // 两边都不存在
-                        //    })
-                        //    .Where(p => p != null)
-                        //    .ToArray();
-                        //foreach (var Path in AniPath)
-                        //    using (BinaryReader ff = new BinaryReader(new FileStream(Path, FileMode.Open, FileAccess.Read, FileShare.Read)))
-                        //        mergeAni.Child.Add(AA47Select(ff, System.IO.Path.GetFileNameWithoutExtension(Path), new PartObj()));
-                        mergeAni = MergeAnimationChildren(mergeAni.Child);
-
-                        //讀取模型並添加動畫
-                        filepath = Path.Combine(Path.GetDirectoryName(((FileStream)f.BaseStream).Name), "model.1s");
-                        using (BinaryReader f2 = new BinaryReader(new FileStream(filepath, FileMode.Open, FileAccess.Read, FileShare.Read)))
-                        {
-                            var CopyObj = AA47Select(f2, "", new PartObj());
-
-                            // 1. 建立動畫 lookup（同名可能有PRS+VIS）
-                            Dictionary<string, List<PartObj>> aniLookup = new Dictionary<string, List<PartObj>>();
-                            foreach (var aniNode in mergeAni.Child)
-                            {
-                                if (!aniLookup.TryGetValue(aniNode.Name, out var list))
-                                {
-                                    list = new List<PartObj>();
-                                    aniLookup.Add(aniNode.Name, list);
-                                }
-                                list.Add(aniNode);
-                            }
-
-                            // 2. 遍歷 KartObj，把動畫複製過去
-                            Stack<PartObj> stack = new Stack<PartObj>();
-                            stack.Push(CopyObj);
-
-                            while (stack.Count > 0)
-                            {
-                                var node = stack.Pop();
-
-                                if (aniLookup.TryGetValue(node.Name, out var aniList))
-                                {
-                                    node.keyframeDataList = new List<KeyframeDataItem>();
-                                    foreach (var ani in aniList)
-                                        if (ani.keyframeDataList != null)
-                                            foreach (var k in ani.keyframeDataList)
-                                                node.keyframeDataList.Add(k);
-                                }
-
-                                foreach (var child in node.Child)
-                                    stack.Push(child);
-                            }
-
-                            //配置文件
-                            maxscript = "";
-                            var CharBml = $"{Path.GetDirectoryName(filepath)}\\parameter.bml";
-                            if (File.Exists(CharBml))
-                                maxscript += $"{PrintPropertyTree(ParseProperty(new BinaryReader(new FileStream(CharBml, FileMode.Open, FileAccess.Read, FileShare.Read))))}\r\n";
-
-                            var CharXml = $"{Path.GetDirectoryName(filepath)}\\param.xml";
-                            if (File.Exists(CharXml))
-                                maxscript += $"{File.ReadAllText(CharXml, Encoding.Unicode)}\r\n";
-
-                            if (maxscript != "")
-                                CopyObj.Properties.Add("maxscript", maxscript);
-
-                            partObj.Child.Add(CopyObj);
-                        }
-
-                        break;
-                    default:
-                        partObj.Child.Add(AA47Select(f, "", new PartObj()));
-                        var Bml = Directory.GetFiles(Path.GetDirectoryName(filepath), "*.bml");
-                        if (Bml.Length > 0)
-                            partObj.Properties.Add("maxscript", PrintPropertyTree(ParseProperty(new BinaryReader(new FileStream(Bml[0], FileMode.Open, FileAccess.Read, FileShare.Read)))));
-                        break;
                 }
             }
 
@@ -1882,8 +1882,6 @@ namespace _1S2Obj
                 var EndAngleFoot = f.ReadInt32();
                 var StartScale = f.ReadInt32();
                 var EndScale = f.ReadInt32();
-                Console.WriteLine($"PRSTontrollerFoot: {Mainobj.Name} Id: {id} Value: {StartPosition}/{EndPosition}/{StartAngleFoot}/{EndAngleFoot}/{StartScale}/{EndScale} Pos: {f.BaseStream.Position}");
-
             }
             //AA 47 2B 06 FF 2F FloatTontroller uv動畫
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x2B && flag[3] == 0x06 && flag[4] == 0xFF && flag[5] == 0x2F)

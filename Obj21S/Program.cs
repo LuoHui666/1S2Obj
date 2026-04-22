@@ -545,14 +545,14 @@ namespace Obj21S
                             var Property = new PropertyNode
                             {
                                 Name = "property",
-                                Desc = "",
+                                Value = "",
                                 Attributes = new Dictionary<string, string>(),
                                 Children = new List<PropertyNode>
                                 {
                                     new PropertyNode
                                     {
                                         Name = "road", //碰撞體
-                                        Desc = "",
+                                        Value = "",
                                         Attributes = roadAttributes,
                                         Children = new List<PropertyNode>()
                                     },
@@ -874,14 +874,14 @@ namespace Obj21S
                                 var Property = new PropertyNode
                                 {
                                     Name = "property",
-                                    Desc = "",
+                                    Value = "",
                                     Attributes = new Dictionary<string, string>(),
                                     Children = new List<PropertyNode>
                                     {
                                         new PropertyNode
                                         {
                                             Name = "camera",
-                                            Desc = "",
+                                            Value = "",
                                             Attributes = new Dictionary<string, string>
                                             {
                                                 { "far", "600" }
@@ -891,7 +891,7 @@ namespace Obj21S
                                         new PropertyNode
                                         {
                                             Name = "fog",
-                                            Desc = "",
+                                            Value = "",
                                             Attributes = new Dictionary<string, string>
                                             {
                                                 { "mode", "3" },
@@ -918,14 +918,14 @@ namespace Obj21S
                                         new PropertyNode
                                         {
                                             Name = "course", // 軌道設置
-                                            Desc = "",
+                                            Value = "",
                                             Attributes = new Dictionary<string, string>(),
                                             Children = new List<PropertyNode>
                                             {
                                                 new PropertyNode
                                                 {
                                                     Name = "road",
-                                                    Desc = "",
+                                                    Value = "",
                                                     Attributes = new Dictionary<string, string>
                                                     {
                                                         // 自動獲取 RoadObj01名字
@@ -1026,7 +1026,7 @@ namespace Obj21S
                                 var Property = new PropertyNode
                                 {
                                     Name = "property",
-                                    Desc = "NiOptimizeKeep",
+                                    Value = "NiOptimizeKeep",
                                     Attributes = new Dictionary<string, string>(),
                                     Children = new List<PropertyNode>()
                                 };
@@ -1074,7 +1074,7 @@ namespace Obj21S
             writer.Write(nameBytes);
 
             // 写 Desc：注意你 Parse 时是原始字符串，所以这里也写原始值（不要加引号）
-            byte[] descBytes = Encoding.Unicode.GetBytes(node.Desc ?? "");
+            byte[] descBytes = Encoding.Unicode.GetBytes(node.Value ?? "");
             writer.Write(descBytes.Length / 2);
             writer.Write(descBytes);
 
@@ -1443,9 +1443,9 @@ namespace Obj21S
     public class PropertyNode
     {
         public string Name { get; set; }
-        public string Desc { get; set; }
-        public List<PropertyNode> Children { get; set; } = new List<PropertyNode>();
+        public string Value { get; set; }
         public Dictionary<string, string> Attributes { get; set; }
+        public List<PropertyNode> Children { get; set; } = new List<PropertyNode>();
     }
     public class KeyframeDataItem
     {

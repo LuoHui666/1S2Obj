@@ -170,11 +170,79 @@ namespace Obj21S
                                 nameBytes = Encoding.Unicode.GetBytes("track");
                                 bw.Write(nameBytes.Length / 2); // Unicode 每个字符 2 字节
                                 bw.Write(nameBytes);
-                                bw.Write(Str2Hex("01 AA 27"));
-                                bw.Write((short)MeshId++);
 
-                                string TrackProperty = 功能.GetProperty("UDP3DSMAX").ToString().Remove(0, 20);
-                                Program.WriteProperty(ParsePropertyText(TrackProperty), bw);
+                                string Property = 功能.GetProperty("UDP3DSMAX")?.ToString();
+                                var ToDummyProperty = ParsePropertyText(Property, "TrackObjectProperty");
+                                if (ToDummyProperty != null)
+                                {
+                                    bw.Write(true);
+                                    bw.Write(Str2Hex("AA 27"));
+                                    bw.Write((short)MeshId++);
+
+                                    Program.WriteProperty(ToDummyProperty, bw);
+                                }
+                                else
+                                {
+                                    bw.Write(false);
+                                }
+
+                            }
+                            else if (功能.Name.StartsWith("ToDummy_"))
+                            {
+                                bw.Write(Str2Hex("AA 47 " + Adler32Hex("ToDummy")));
+                                bw.Write((short)id++);
+
+                                var NameList = 功能.Name.Split('_');
+                                if (NameList.Length > 1)
+                                {
+                                    var ToDummyName = NameList[1];
+                                    if (NameList.Length > 2)
+                                        for (int i = 0; i < NameList.Length - 2; i++)
+                                            ToDummyName += $"_{NameList[i + 2]}";
+                                    nameBytes = Encoding.Unicode.GetBytes(ToDummyName);
+                                    bw.Write(nameBytes.Length / 2);
+                                    bw.Write(nameBytes);
+
+                                    string Property = 功能.GetProperty("UDP3DSMAX")?.ToString();
+                                    var ToDummyProperty = ParsePropertyText(Property, "ToDummyProperty");
+                                    if (ToDummyProperty != null)
+                                    {
+                                        bw.Write(true);
+                                        bw.Write(Str2Hex("AA 27"));
+                                        bw.Write((short)MeshId++);
+
+                                        Program.WriteProperty(ToDummyProperty, bw);
+                                    }
+                                    else
+                                    {
+                                        bw.Write(false);
+                                    }
+
+                                    bw.Write((float)node.Transform.TransformMatrix.m00);
+                                    bw.Write((float)node.Transform.TransformMatrix.m10);
+                                    bw.Write((float)node.Transform.TransformMatrix.m20);
+                                    bw.Write((float)node.Transform.TransformMatrix.m01);
+                                    bw.Write((float)node.Transform.TransformMatrix.m11);
+                                    bw.Write((float)node.Transform.TransformMatrix.m21);
+                                    bw.Write((float)node.Transform.TransformMatrix.m02);
+                                    bw.Write((float)node.Transform.TransformMatrix.m12);
+                                    bw.Write((float)node.Transform.TransformMatrix.m22);
+
+                                    bw.Write((float)node.Transform.Translation.X);
+                                    bw.Write((float)node.Transform.Translation.Y);
+                                    bw.Write((float)node.Transform.Translation.Z);
+                                    //縮放融合到矩陣了 這個外部縮放默認
+                                    bw.Write((float)1);
+                                    bw.Write((float)1);
+                                    bw.Write((float)1);
+
+                                }
+                                else
+                                {
+                                    Console.WriteLine($"不合法ToDummy");
+                                    Console.ReadLine();
+                                }
+
                             }
                             else
                             {
@@ -727,8 +795,9 @@ namespace Obj21S
                 ? node.Materials[0]?.GetTexture(Material.MapDiffuse) as Texture
                 : null;
 
-            
+            //AA 47 67 05 0D 25 VisTontroller 控制物件顯示/隱藏、遮擋、事件觸發可視化
             bw.Write(false);
+
             //AA 47 2A 05 4B 22 PRSTontroller
             IEnumerable<BindPoint> GetBindPointsFor(A3DObject objj)
             {
@@ -946,6 +1015,7 @@ namespace Obj21S
                 bw.Write(false);
             }
 
+            //預留?
             bw.Write(false);
             //AA 47 4B 05 59 23 AlphaProperty
             if (dict.TryGetValue("AlphaProperty", out var value))
@@ -1436,7 +1506,7 @@ namespace Obj21S
                 }
             }
         }
-        public static PropertyNode ParsePropertyText(string text)
+        public static PropertyNode ParsePropertyText(string text, string GetProperty = "")
         {
             string ParseQuotedValue(string raw)
             {
@@ -1464,6 +1534,72 @@ namespace Obj21S
                 .Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries)
                 .ToList();
 
+            // 如果指定了要获取的属性名
+            if (!string.IsNullOrEmpty(GetProperty))
+            {
+                // 查找形如 "PropertyName=value" 或 "PropertyName=..." 的行
+                int startLineIndex = -1;
+                string propertyPrefix = GetProperty + "=";
+
+                for (int i = 0; i < lines.Count; i++)
+                {
+                    var trimmedLine = lines[i].Trim();
+                    if (trimmedLine.StartsWith(propertyPrefix))
+                    {
+                        startLineIndex = i;
+                        break;
+                    }
+                }
+
+                if (startLineIndex != -1)
+                {
+                    // 找到匹配行后，收集所有属于这个属性的行
+                    var propertyLines = new List<string>();
+
+                    // 处理起始行：提取等号后的内容
+                    string startLineContent = lines[startLineIndex].Trim();
+                    int equalsIndex = startLineContent.IndexOf('=');
+                    if (equalsIndex != -1)
+                    {
+                        string valuePart = startLineContent.Substring(equalsIndex + 1).Trim();
+                        if (!string.IsNullOrEmpty(valuePart))
+                        {
+                            propertyLines.Add(valuePart);
+                        }
+                    }
+
+                    // 检查后续行是否有相同或更大的缩进（表示属于这个属性的子内容）
+                    for (int i = startLineIndex + 1; i < lines.Count; i++)
+                    {
+                        string currentLine = lines[i];
+
+                        // 计算当前行的缩进
+                        int currentIndent = currentLine.TakeWhile(c => c == ' ').Count() / 2;
+
+                        // 判断是否是新的顶级属性定义（以字母或-开头且缩进为0）
+                        bool isNewProperty = currentLine.Trim().Length > 0 &&
+                                           (char.IsLetter(currentLine.Trim()[0]) || currentLine.Trim().StartsWith("-")) &&
+                                           currentIndent == 0;
+
+                        if (isNewProperty)
+                        {
+                            break; // 遇到新的顶级属性定义，结束收集
+                        }
+
+                        // 如果不是新的顶级属性定义，那么这行属于当前属性
+                        propertyLines.Add(lines[i]);
+                    }
+
+                    // 使用收集到的属性行进行解析
+                    lines = propertyLines;
+                }
+                else
+                {
+                    // 如果没找到指定的属性，返回null
+                    return null;
+                }
+            }
+
             Stack<(PropertyNode node, int indent)> stack = new Stack<(PropertyNode node, int indent)>();
             PropertyNode root = null;
 
@@ -1487,7 +1623,7 @@ namespace Obj21S
                     var node = new PropertyNode
                     {
                         Name = name,
-                        Desc = value,
+                        Value = value,
                         Attributes = new Dictionary<string, string>(),
                         Children = new List<PropertyNode>()
                     };

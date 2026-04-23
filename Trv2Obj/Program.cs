@@ -94,9 +94,9 @@ namespace _1S2Obj
             {
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_R022\track.1s";
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_R04\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_R02\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\abyss_R03\track.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\beach_R04\track - 副本.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\beach_R04\track - 副本.1s";
                 filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test2.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\enchant.1s";
@@ -891,7 +891,7 @@ namespace _1S2Obj
                 Console.WriteLine();
 
             }
-            //AA 47 90 04 F8 1C ToBlackPlane
+            //AA 47 90 04 F8 1C ToBlackPlane 遮挡剔除 讓背後的東西不渲染
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x90 && flag[3] == 0x04 && flag[4] == 0xF8 && flag[5] == 0x1C)
             {
                 id = f.ReadInt16();
@@ -924,22 +924,30 @@ namespace _1S2Obj
                     }
                 }
 
-                Vector3 scaleX = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
-                Vector3 scaleY = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
-                Vector3 scaleZ = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
-                Mainobj.ScaleBase = new Vector3[] { scaleX, scaleY, scaleZ };
-                Mainobj.Coord = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
-                Mainobj.Scale = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+                Mainobj.Vertices = new List<float[]>
+                {
+                    new float[] { f.ReadSingle(),f.ReadSingle(),f.ReadSingle() },
+                    new float[] { f.ReadSingle(),f.ReadSingle(),f.ReadSingle() },
+                    new float[] { f.ReadSingle(),f.ReadSingle(),f.ReadSingle() },
+                    new float[] { f.ReadSingle(),f.ReadSingle(),f.ReadSingle() }
+                };
+                Mainobj.Normal = new List<float[]>
+                {
+                    new float[] { f.ReadSingle(),f.ReadSingle(),f.ReadSingle() }
+                };
+                Mainobj.Indices = new List<int[]>
+                {
+                    new int[] { 1, 2, 3 },
+                    new int[] { 1, 3, 4 }
+                };
 
-                f.ReadBoolean();
-                f.ReadBoolean();
-                f.ReadBoolean();
-                f.ReadBoolean();
-
-                //objs.Add(obj);
-                Console.WriteLine($"Coordinates: X={Mainobj.Coord[0]}, Y={Mainobj.Coord[1]}, Z={Mainobj.Coord[2]}");
-                Console.WriteLine($"Scales: X={Mainobj.Scale[0]}, Y={Mainobj.Scale[1]}, Z={Mainobj.Scale[2]}");
-                Console.WriteLine();
+                //剔除方式參數
+                var uuu1 = f.ReadByte();
+                var uuu2 = f.ReadByte();
+                var uuu3 = f.ReadByte();
+                var uuu4 = f.ReadByte();
+                Mainobj.Properties["ToBlackPlaneProperty2"] = $"{uuu1}/{uuu2}/{uuu3}/{uuu4}";
+                Console.WriteLine($"ToBlackPlane: {uuu1}/{uuu2}/{uuu3}/{uuu4} ");
 
             }
             //AA 47 B3 02 8E 0A ToLucci
@@ -947,7 +955,7 @@ namespace _1S2Obj
             {
                 id = f.ReadInt16();
                 Mainobj.Properties[$"ToLucciID"] = id.ToString();
-                Mainobj.Name = "ToLucci_" + Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //lc1110
+                Mainobj.Name = "ToLucci_" + Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
                 Console.WriteLine($"ToLucci: \"{Mainobj.Name}\" id: {id} Pos: {f.BaseStream.Position}");
 
                 if (f.ReadBoolean())
@@ -1670,7 +1678,7 @@ namespace _1S2Obj
                                     var x = f.ReadSingle();
                                     var y = f.ReadSingle();
                                     var z = f.ReadSingle();
-                                    Console.WriteLine($"PRSTontrollerPosition: {Mainobj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} Pos: {f.BaseStream.Position}");
+                                    //Console.WriteLine($"PRSTontrollerPosition: {Mainobj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} Pos: {f.BaseStream.Position}");
                                     Mainobj.keyframeDataList.Add(new KeyframeDataItem($"PRSTontrollerPosition_{type}", frame, x, y, z, 0, 0, 0));
                                 }
                             }
@@ -1748,7 +1756,7 @@ namespace _1S2Obj
                                             {
                                                 var frame = f.ReadInt32();
                                                 var value = f.ReadSingle();
-                                                Console.WriteLine($"{name}: {Mainobj.Name,-10} Id: {id,-3} Frame: {frame,-6} value:{value,10:F6} Pos: {f.BaseStream.Position}");
+                                                //Console.WriteLine($"{name}: {Mainobj.Name,-10} Id: {id,-3} Frame: {frame,-6} value:{value,10:F6} Pos: {f.BaseStream.Position}");
                                                 Mainobj.keyframeDataList.Add(new KeyframeDataItem($"{name}_{type}", frame, value, 0, 0, 0, 0, 0));
                                             }
                                             break;
@@ -1802,7 +1810,7 @@ namespace _1S2Obj
                                         var y = f.ReadSingle();
                                         var z = f.ReadSingle();
                                         var w = f.ReadSingle();
-                                        Console.WriteLine($"PRSTontrollerAngleQuaternion: {Mainobj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} W:{w,10:F6} Pos: {f.BaseStream.Position}");
+                                        //Console.WriteLine($"PRSTontrollerAngleQuaternion: {Mainobj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} W:{w,10:F6} Pos: {f.BaseStream.Position}");
                                         Mainobj.keyframeDataList.Add(new KeyframeDataItem($"PRSTontrollerAngleQuaternion_{type}", frame, x, y, z, w, 0, 0));
                                     }
                                 }
@@ -1836,7 +1844,7 @@ namespace _1S2Obj
                                 var x = f.ReadSingle();
                                 var y = f.ReadSingle();
                                 var z = f.ReadSingle();
-                                Console.WriteLine($"PRSTontrollerScale_{type}: {Mainobj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} Pos: {f.BaseStream.Position}");
+                                //Console.WriteLine($"PRSTontrollerScale_{type}: {Mainobj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} Pos: {f.BaseStream.Position}");
                                 Mainobj.keyframeDataList.Add(new KeyframeDataItem($"PRSTontrollerScale_{type}", frame, x, y, z, 0, 0, 0));
                             }
                             break;
@@ -1858,7 +1866,7 @@ namespace _1S2Obj
                                 var u42 = f.ReadInt32();
                                 var u52 = f.ReadInt32();
                                 var u62 = f.ReadInt32();
-                                Console.WriteLine($"PRSTontrollerScale_{type}: {Mainobj.Name} Id: {id} Frame: {frame,-6 } x: {x} y:{y} z:{z} value:{u12}/{u22}/{u32}/{u42}/{u52}/{u62} Pos: {f.BaseStream.Position}");
+                                //Console.WriteLine($"PRSTontrollerScale_{type}: {Mainobj.Name} Id: {id} Frame: {frame,-6 } x: {x} y:{y} z:{z} value:{u12}/{u22}/{u32}/{u42}/{u52}/{u62} Pos: {f.BaseStream.Position}");
                                 Mainobj.keyframeDataList.Add(new KeyframeDataItem($"PRSTontrollerScale_{type}", frame, x, y, z, u12, u22, u32));
                             }
                             break;
@@ -2599,7 +2607,7 @@ namespace _1S2Obj
                     $"Unknown({mode})";
                 Console.WriteLine($"ZBufProperty: Id: {id} Value: {GetDepthFunctionMode(DepthFunction)}/{EnableDepthWrite} Pos: {f.BaseStream.Position}");
                 Mainobj.Properties[$"ZBufProperty"] = $"{DepthFunction}/{(EnableDepthWrite ? '1' : '0')}";
-                CopyList[id] = ("ZBufProperty", $"{GetDepthFunctionMode(DepthFunction)}/{EnableDepthWrite}");//給BB 47 材質複用
+                CopyList[id] = ("ZBufProperty", $"{DepthFunction}/{(EnableDepthWrite ? '1' : '0')}");//給BB 47 材質複用
             }
             //BB 47
             else if (flag[0] == 0xBB && flag[1] == 0x47)
@@ -2860,7 +2868,7 @@ namespace _1S2Obj
                 obj.Uvs = uvs;
                 obj.Indices = indices;
                 obj.Uvindices = uvindices;
-                obj.Tangent = normals;
+                //obj.Normal = normals;
             }
             else
             {
@@ -2889,7 +2897,7 @@ namespace _1S2Obj
             {
                 Console.WriteLine($"---MeshName: MeshId:{MeshId} Copy Mesh!");
                 obj.Vertices = ModelList[MeshId].Vertices;
-                obj.Tangent = ModelList[MeshId].Normals;
+                obj.Normal = ModelList[MeshId].Normals;
                 obj.Uvs = ModelList[MeshId].Uvs;
                 obj.Indices = ModelList[MeshId].Indices;
                 return obj;
@@ -3033,7 +3041,7 @@ namespace _1S2Obj
                 }
             }
             obj.Vertices = vertices;
-            obj.Tangent = tangent;
+            //obj.Normal = tangent;
             obj.Uvs = uvs;
             obj.Indices = faces;
             Console.WriteLine($"---MeshName: Id: {id} MeshId: {MeshId} VertLen: {VertLen} FacesLen: {FacesLen} Pos: {f.BaseStream.Position}");
@@ -3515,7 +3523,7 @@ namespace _1S2Obj
         public List<float[]> Uvs { get; set; }
         public List<int[]> Uvindices { get; set; }
         public List<int[]> Indices { get; set; }
-        public List<float[]> Tangent { get; set; }
+        public List<float[]> Normal { get; set; }
         public List<int[]> NormalIndices { get; set; }
         public List<PartObj> Child { get; set; }
         public float[] Coord { get; set; }
@@ -3628,7 +3636,7 @@ namespace _1S2Obj
             Uvs = new List<float[]>(); //vt
             Uvindices = new List<int[]>(); //f vt
             Indices = new List<int[]>(); //f
-            Tangent = new List<float[]>(); //vn
+            Normal = new List<float[]>(); //vn
             NormalIndices = new List<int[]>();
             Child = new List<PartObj>();
             Coord = new float[3];
@@ -3651,7 +3659,7 @@ namespace _1S2Obj
             sb.AppendLine($"  UVs: {Uvs?.Count ?? 0}");
             sb.AppendLine($"  Indices: {Indices?.Count ?? 0}");
             sb.AppendLine($"  UV Indices: {Uvindices?.Count ?? 0}");
-            sb.AppendLine($"  Normals: {Tangent?.Count ?? 0}");
+            sb.AppendLine($"  Normals: {Normal?.Count ?? 0}");
             sb.AppendLine($"  NormalIndices: {NormalIndices?.Count ?? 0}");
             sb.AppendLine($"  Child Count: {Child?.Count ?? 0}");
 

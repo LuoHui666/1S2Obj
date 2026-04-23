@@ -141,16 +141,25 @@ namespace _1S2Fbx
                 foreach (var v in partObj.Vertices)
                     mesh.ControlPoints.Add(new Vector4(v[0], v[1], v[2], 1));
 
+                //法線
+                if (partObj.Normal.Count != 0)
+                {
+                    VertexElementNormal normalElement = (VertexElementNormal)mesh.CreateElement(VertexElementType.Normal, MappingMode.AllSame, ReferenceMode.Direct);
+                    for (int i = 0; i < partObj.Vertices.Count; i++)
+                    {
+                        normalElement.Data.Add(new FVector4(partObj.Normal[0][0], partObj.Normal[0][1], partObj.Normal[0][2]));
+                    }
+                    mesh.VertexElements.Add(normalElement);
+                }
+
                 //非正交修复
                 if (!IsOrthogonal(partObj.ScaleBase))
                 {
-                    Console.WriteLine($"NotOrthogonal: {partObj.Name}");
+                    Console.WriteLine($"FixNotOrthogonal: {partObj.Name}");
                     for (int i = 0; i < mesh.ControlPoints.Count; i++)
                         mesh.ControlPoints[i] = localMatrix * mesh.ControlPoints[i];
 
-                    node.Transform.SetScale(1, 1, 1);
-                    node.Transform.SetRotation(1, 0, 0, 0);
-                    node.Transform.SetTranslation(0, 0, 0);
+                    node.Transform.TransformMatrix = Matrix4.Identity; // 重置节点变换，因为顶点已经被预变换了
                 }
                 //權重表
                 if (partObj.Weights != null)
@@ -246,7 +255,6 @@ namespace _1S2Fbx
                         }
                     }
                 }
-
                 node.Entity = mesh;
             }
             else

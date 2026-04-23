@@ -128,6 +128,11 @@ namespace Obj21S
                         bw.Write((int)otherNodes.Count);
                         foreach (var 功能 in otherNodes)
                         {
+                            var udp = 功能.GetProperty("UDP3DSMAX");
+                            var dict = udp != null
+                            ? ParseKeyValueBlock(udp.ToString())
+                            : new Dictionary<string, string>();
+
                             if (功能.Name.IndexOf("xt_minimap", StringComparison.OrdinalIgnoreCase) >= 0)
                             {
                                 bw.Write(Str2Hex("AA 47 " + Adler32Hex("ToMinimap")));
@@ -171,15 +176,13 @@ namespace Obj21S
                                 bw.Write(nameBytes.Length / 2); // Unicode 每个字符 2 字节
                                 bw.Write(nameBytes);
 
-                                string Property = 功能.GetProperty("UDP3DSMAX")?.ToString();
-                                var ToDummyProperty = ParsePropertyText(Property, "TrackObjectProperty");
-                                if (ToDummyProperty != null)
+                                if (dict.TryGetValue("TrackObjectProperty", out var value))
                                 {
                                     bw.Write(true);
                                     bw.Write(Str2Hex("AA 27"));
                                     bw.Write((short)MeshId++);
 
-                                    Program.WriteProperty(ToDummyProperty, bw);
+                                    Program.WriteProperty(ParsePropertyText(value), bw);
                                 }
                                 else
                                 {
@@ -203,15 +206,13 @@ namespace Obj21S
                                     bw.Write(nameBytes.Length / 2);
                                     bw.Write(nameBytes);
 
-                                    string Property = 功能.GetProperty("UDP3DSMAX")?.ToString();
-                                    var ToDummyProperty = ParsePropertyText(Property, "ToDummyProperty");
-                                    if (ToDummyProperty != null)
+                                    if (dict.TryGetValue("ToDummyProperty", out var value))
                                     {
                                         bw.Write(true);
                                         bw.Write(Str2Hex("AA 27"));
                                         bw.Write((short)MeshId++);
 
-                                        Program.WriteProperty(ToDummyProperty, bw);
+                                        Program.WriteProperty(ParsePropertyText(value), bw);
                                     }
                                     else
                                     {
@@ -240,6 +241,72 @@ namespace Obj21S
                                 else
                                 {
                                     Console.WriteLine($"不合法ToDummy");
+                                    Console.ReadLine();
+                                }
+
+                            }
+                            else if (功能.Name.StartsWith("ToBlackPlane_"))
+                            {
+                                bw.Write(Str2Hex("AA 47 " + Adler32Hex("ToBlackPlane")));
+                                bw.Write((short)id++);
+
+                                var Name = 功能.Name.Split('_')[1];
+                                nameBytes = Encoding.Unicode.GetBytes(Name);
+                                bw.Write(nameBytes.Length / 2);
+                                bw.Write(nameBytes);
+
+                                if (dict.TryGetValue("ToBlackPlaneProperty", out var value))
+                                {
+                                    bw.Write(true);
+                                    bw.Write(Str2Hex("AA 27"));
+                                    bw.Write((short)MeshId++);
+
+                                    Program.WriteProperty(ParsePropertyText(value), bw);
+                                }
+                                else
+                                {
+                                    bw.Write(false);
+                                }
+
+                                var Mesh = 功能.Entities.OfType<Mesh>().FirstOrDefault();
+                                //必須是平面4個頂點
+                                if (Mesh.ControlPoints.Count != 4)
+                                {
+                                    Console.WriteLine($"ToBlackPlane 不是平面?? Ver:{Mesh.ControlPoints.Count}");
+                                    Console.ReadLine();
+                                }
+                                for (int i = 0; i < Mesh.ControlPoints.Count; i++)
+                                {
+                                    bw.Write((float)Mesh.ControlPoints[i].X);
+                                    bw.Write((float)Mesh.ControlPoints[i].Y);
+                                    bw.Write((float)Mesh.ControlPoints[i].Z);
+                                }
+                                //法線
+                                var NormalData = 功能.Entities.OfType<Mesh>().FirstOrDefault()?.VertexElements.OfType<VertexElementNormal>().FirstOrDefault()?.Data;
+                                if (NormalData != null)
+                                {
+                                    bw.Write((float)NormalData[0].X);
+                                    bw.Write((float)NormalData[0].Y);
+                                    bw.Write((float)NormalData[0].Z);
+                                }
+                                else
+                                {
+                                    bw.Write((float)0);
+                                    bw.Write((float)1);
+                                    bw.Write((float)0);
+                                }
+
+                                if (dict.TryGetValue("ToBlackPlaneProperty2", out value))
+                                {
+                                    var PropertyList = value.ToString().Split('/');
+                                    bw.Write((byte)byte.Parse(PropertyList[0]));
+                                    bw.Write((byte)byte.Parse(PropertyList[1]));
+                                    bw.Write((byte)byte.Parse(PropertyList[2]));
+                                    bw.Write((byte)byte.Parse(PropertyList[3]));
+                                }
+                                else
+                                {
+                                    Console.WriteLine($"ToBlackPlane 沒有ToBlackPlaneProperty2? {node.Name}");
                                     Console.ReadLine();
                                 }
 
@@ -742,48 +809,6 @@ namespace Obj21S
 
         private static void Modelattr(Node node, BinaryWriter bw)
         {
-            Dictionary<string, string> ParseKeyValueBlock(string text)
-            {
-                var result = new Dictionary<string, string>();
-                if (string.IsNullOrWhiteSpace(text))
-                    return result;
-
-                string currentKey = null;
-                StringBuilder currentValue = new StringBuilder();
-
-                var lines = text.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
-
-                foreach (var rawLine in lines)
-                {
-                    if (string.IsNullOrWhiteSpace(rawLine))
-                        continue;
-
-                    bool isNewKey = !rawLine.StartsWith(" ") && rawLine.Contains("=");
-                    if (isNewKey)
-                    {
-                        // 保存上一组
-                        if (currentKey != null)
-                            result[currentKey] = currentValue.ToString().TrimEnd();
-
-                        int index = rawLine.IndexOf('=');
-                        currentKey = rawLine.Substring(0, index).Trim();
-                        string valuePart = rawLine.Substring(index + 1);
-
-                        currentValue.Clear();
-                        currentValue.AppendLine(valuePart);
-                    }
-                    else
-                    {
-                        currentValue.AppendLine(rawLine);
-                    }
-                }
-
-                // 最后一组
-                if (currentKey != null)
-                    result[currentKey] = currentValue.ToString().TrimEnd();
-
-                return result;
-            }
             //property轉鍵值
             var udp = node.GetProperty("UDP3DSMAX");
             var dict = udp != null
@@ -1659,9 +1684,61 @@ namespace Obj21S
 
                     current.Attributes[key] = value;
                 }
+                else
+                {
+                    root = new PropertyNode
+                    {
+                        Name = GetProperty,
+                        Value = rawLine,
+                        Attributes = new Dictionary<string, string>(),
+                        Children = new List<PropertyNode>()
+                    };
+                }
             }
 
             return root;
+        }
+        static Dictionary<string, string> ParseKeyValueBlock(string text)
+        {
+            var result = new Dictionary<string, string>();
+            if (string.IsNullOrWhiteSpace(text))
+                return result;
+
+            string currentKey = null;
+            StringBuilder currentValue = new StringBuilder();
+
+            var lines = text.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
+
+            foreach (var rawLine in lines)
+            {
+                if (string.IsNullOrWhiteSpace(rawLine))
+                    continue;
+
+                bool isNewKey = !rawLine.StartsWith(" ") && rawLine.Contains("=");
+                if (isNewKey)
+                {
+                    // 保存上一组
+                    if (currentKey != null)
+                        result[currentKey] = currentValue.ToString().TrimEnd();
+
+                    int index = rawLine.IndexOf('=');
+                    currentKey = rawLine.Substring(0, index).Trim();
+                    string valuePart = rawLine.Substring(index + 1);
+
+                    currentValue.Clear();
+                    currentValue.AppendLine(valuePart);
+                }
+                else
+                {
+                    currentValue.AppendLine(rawLine);
+                }
+            }
+
+            // 最后一组
+            if (currentKey != null)
+                result[currentKey] = currentValue.ToString().TrimEnd();
+
+            return result;
         }
         static int[,] BuildTriangleAdjacency(Aspose.ThreeD.Entities.Mesh mesh)
         {

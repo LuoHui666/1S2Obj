@@ -538,7 +538,11 @@ namespace Obj21S
                         }
                         break;
                     case Camera cam:
-                        Console.WriteLine($"{node.Name} -> Camera");
+                        Console.WriteLine($"{node.Name} -> Camera need delete");
+                        Console.ReadLine();
+                        break;
+                    case Line line:
+                        Console.WriteLine($"{node.Name} -> Line need delete");
                         Console.ReadLine();
                         break;
                     default:
@@ -1158,8 +1162,23 @@ namespace Obj21S
                     Program.WriteProperty(Property, bw);
                 }
                 else
-                    bw.Write(false);
+                {
+                    if (true)
+                    {
+                        bw.Write(false);
+                    }
+                    else
+                    {
+                        //測試碰撞體
+                        bw.Write(true);
+                        bw.Write(Str2Hex("AA 27"));
+                        bw.Write((short)MeshId++);
+                        textureTree = "- property : \"\"\r\n  - road : \"\"\r\n";
+                        var Property = ParsePropertyText(textureTree);
+                        Program.WriteProperty(Property, bw);
+                    }
                 }
+            }
             else
                 bw.Write(false);
             //ToonProperty

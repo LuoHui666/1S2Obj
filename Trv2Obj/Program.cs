@@ -109,8 +109,8 @@ namespace _1S2Obj
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_R02\track.1s";
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\northeu_R01\track.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\sky\sv_tutorial01\track.1s";
                 filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\sky\고속터널\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\airMobile\ellaE2_ip\0\default.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test2.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\enchant.1s";
@@ -853,6 +853,58 @@ namespace _1S2Obj
 
                 //objs.Add(obj);
                 Console.WriteLine($"ToItemCube: {Mainobj.Name} ItemIndex: {ItemIndex}");
+                Console.WriteLine($"Coordinates: X={Mainobj.Coord[0]}, Y={Mainobj.Coord[1]}, Z={Mainobj.Coord[2]}");
+                Console.WriteLine($"Scales: X={Mainobj.Scale[0]}, Y={Mainobj.Scale[1]}, Z={Mainobj.Scale[2]}");
+                Console.WriteLine();
+            }
+            //AA 47 8E 04 5A 1D ToItemCubeEx
+            else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x8E && flag[3] == 0x04 && flag[4] == 0x5A && flag[5] == 0x1D)
+            {
+                id = f.ReadInt16();
+                Mainobj.Properties[$"ToItemCubeExID"] = id.ToString();
+                Mainobj.Name = "ToItemCubeEx_" + Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //ic57
+                Console.WriteLine($"ToItemCubeEx: \"{Mainobj.Name}\" id: {id} Pos: {f.BaseStream.Position}");
+
+                if (f.ReadBoolean())
+                {
+                    //AA 27 / BB 27
+                    var check = f.ReadBytes(0x2);
+                    if (check[0] == 0xBB && check[1] == 0x27)
+                    {
+                        id = f.ReadInt16();
+                        if (CopyChildList.TryGetValue(id, out var Copy))
+                        {
+                            Mainobj.Properties["ToItemCubeExPropertyID"] = id.ToString();
+                            Mainobj.Properties.Add(Copy.Item1, Copy.Item2);
+                            CopyChildList[id] = (Copy.Item1, Copy.Item2);//複用也要成為模板
+                            Console.WriteLine($"Copied ToItemCubeExPropertyID: {id}");
+                        }
+                    }
+                    else if (check[0] == 0xAA && check[1] == 0x27)
+                    {
+                        id = f.ReadInt16();
+                        var node = ParseProperty(f);
+                        Console.WriteLine("ToItemCubeEx: \r\n" + PrintPropertyTree(node));
+                        Mainobj.Properties["ToItemCubeExPropertyID"] = id.ToString();
+                        Mainobj.Properties["ToItemCubeExProperty"] = PrintPropertyTree(node);
+                        CopyChildList[id] = ("ToItemCubeExProperty", PrintPropertyTree(node));//給BB 27 材質複用
+                    }
+                }
+
+                Vector3 scaleX = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
+                Vector3 scaleY = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
+                Vector3 scaleZ = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
+                Mainobj.ScaleBase = new Vector3[] { scaleX, scaleY, scaleZ };
+                Mainobj.Coord = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+                Mainobj.Scale = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+                int ItemIndex = f.ReadInt32();
+                Mainobj.Properties[$"ItemIndex"] = ItemIndex.ToString();
+
+                //00 00 00 00 07 00 00 00 00 00 00 00
+                f.ReadBytes(0xC);
+
+                //objs.Add(obj);
+                Console.WriteLine($"ToItemCubeEx: {Mainobj.Name} ItemIndex: {ItemIndex}");
                 Console.WriteLine($"Coordinates: X={Mainobj.Coord[0]}, Y={Mainobj.Coord[1]}, Z={Mainobj.Coord[2]}");
                 Console.WriteLine($"Scales: X={Mainobj.Scale[0]}, Y={Mainobj.Scale[1]}, Z={Mainobj.Scale[2]}");
                 Console.WriteLine();
@@ -3177,7 +3229,9 @@ namespace _1S2Obj
                 {
                     float u = f.ReadSingle();
                     float v = f.ReadSingle();
-                    uvs.Add(new float[] { u, flipV ? 1 - v : v });
+                    //只存儲第一個uv
+                    if (i == 0)
+                        uvs.Add(new float[] { u, flipV ? 1 - v : v });
                 }
             }
             //AA 47 3B 06 E9 30 MorphTontroller

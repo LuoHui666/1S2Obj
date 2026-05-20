@@ -378,6 +378,16 @@ namespace _1S2Fbx
                         mat.SetTexture("DiffuseColor", new Texture { FileName = $"{Path.GetDirectoryName(_filepath)}\\1.png" });
                     node.Material = mat;
                 }
+                else if (_filepath.Contains("airMobile") && partObj.Vertices.Count != 0)
+                {
+                    var mat = new PhongMaterial { Name = $"{partObj.Name}_mat" };
+                    mat.SetTexture("DiffuseColor", new Texture { FileName = $"{_filepath.Replace(".1s", "_1.png")}" });
+                    node.Material = mat;
+                }
+                else
+                {
+                    //Console.WriteLine();
+                }
             }
 
             // 递归子节点

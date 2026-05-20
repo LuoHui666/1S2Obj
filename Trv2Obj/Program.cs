@@ -1,4 +1,5 @@
-﻿using Aspose.ThreeD.Render;
+﻿using Aspose.ThreeD.Entities;
+using Aspose.ThreeD.Render;
 using Aspose.ThreeD.Utilities;
 using System;
 using System.Collections.Generic;
@@ -64,7 +65,7 @@ namespace _1S2Obj
             //PrintAdler32Results(TrackObject);
             //string[] test = { "GaugeContainer", "Container", "ReBoss", "ReLampFlare", "ReBalloon", "RePet2", "ReKart", "ReCharacter", "ToLucci", "ToMovableObject", "TrackContainer" };
             //PrintAdler32Results(test);
-            //string[] test2 = { "ReAirMobile", "ToItemCubeEx", "ToActionCamera", "ToRailZone", "ToSoundDummy", "ReSimpleShadow" , "KartSequence", "CharSequence", "SmoothSequence", "BossSequence" , "PetSequence" , "PetSmoothSequence" };
+            //string[] test2 = { "ReCameraman", "ToActionCamera", "ToEventMesh", "ToRailZone" };
             //PrintAdler32Results(test2);
             /*
             ReAirMobile = 2B 04 20 18
@@ -73,6 +74,18 @@ namespace _1S2Obj
             ToRailZone = E7 03 EE 14
             ToSoundDummy = D8 04 9E 1E
             ReSimpleShadow = 87 05 58 28
+            ChromeProperty = C3 05 91 29
+            GlossyProperty = E6 05 F5 2A
+            NtTexProperty = 58 05 DF 23
+            PropertyCache = 39 05 DD 24
+            RenderProperty = C5 05 B8 29
+            ShaderProperty = BC 05 51 29
+            ShadowProperty = CB 05 E2 29
+            ToonFloatProperty = FB 06 FD 3C
+            ReCameraman = 3C 04 69 18
+            ToActionCamera = 6A 05 DA 27
+            ToEventMesh = 52 04 5B 19
+            ToRailZone = E7 03 EE 14
             */
             //3dmax腳本命令
             //newPoint = point pos:[-0.7400464,-0.06691573,-1.399701E-07]
@@ -96,8 +109,9 @@ namespace _1S2Obj
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_R02\track.1s";
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\northeu_R01\track.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\beach_R04\track - 副本.1s";
-                filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\sky\sv_tutorial01\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\sky\고속터널\track.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test2.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\enchant.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\whiteKnight1\model.1s";
@@ -2609,6 +2623,171 @@ namespace _1S2Obj
                 Mainobj.Properties[$"ZBufProperty"] = $"{DepthFunction}/{(EnableDepthWrite ? '1' : '0')}";
                 CopyList[id] = ("ZBufProperty", $"{DepthFunction}/{(EnableDepthWrite ? '1' : '0')}");//給BB 47 材質複用
             }
+            //AA 47 66 06 9D 35 DirectionalLight
+            else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x66 && flag[3] == 0x06 && flag[4] == 0x9D && flag[5] == 0x35)
+            {
+                id = f.ReadInt16();
+                Mainobj = StructurePRS(f);
+                Mainobj.Name = "DirectionalLight_" + Mainobj.Name;
+                Modelattr(f, Mainobj);
+                var LightType = f.ReadInt32();
+                //C4 80 80 3B 00 00 00 FF EE F9 E3 FF EE F9 E3 FF 01
+                f.ReadBytes(0x11);
+                Console.WriteLine($"DirectionalLight: 0x11 pass");
+            }
+            //AA 47 02 04 A2 15 PointLight
+            else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x02 && flag[3] == 0x04 && flag[4] == 0xA2 && flag[5] == 0x15)
+            {
+                id = f.ReadInt16();
+                Mainobj = StructurePRS(f);
+                Mainobj.Name = "PointLight_" + Mainobj.Name;
+                Modelattr(f,Mainobj);
+                var LightType = f.ReadInt32();
+                //C4 80 80 3B 00 00 00 FF EE F9 E3 FF EE F9 E3 FF 01
+                //C4 80 80 3B 00 00 00 FF FF FF FF FF FF FF FF FF 01 00 00 80 3F 00 00 00 00 00 00 00 00
+                f.ReadBytes(0x1D);
+                Console.WriteLine($"PointLight: 0x1D pass");
+            }
+            //AA 47 58 05 DF 23 NtTexProperty
+            else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x58 && flag[3] == 0x05 && flag[4] == 0xDF && flag[5] == 0x23)
+            {
+                id = f.ReadInt16();
+                var TextureChannelCount = f.ReadInt16();
+                Console.WriteLine($"NtTexProperty: {TextureChannelCount}/{f.ReadInt16()}");
+
+                for (int i = 0; i < TextureChannelCount; i++)
+                {
+                    //AA 47 AA 05 73 2A TextureChannel
+                    AA47Select(f, "",Mainobj);
+                }
+                Console.WriteLine($"NtTexProperty pos: {f.BaseStream.Position}");
+                //Property
+                if (f.ReadBoolean()) //9
+                {
+                    //AA 27 / BB 27
+                    var check = f.ReadBytes(0x2);
+                    if (check[0] == 0xBB && check[1] == 0x27)
+                    {
+                        id = f.ReadInt16();
+                        if (CopyChildList.TryGetValue(id, out var Copy))
+                        {
+                            Mainobj.Properties["TexturePropertyID"] = id.ToString();
+                            Mainobj.Properties.Add(Copy.Item1, Copy.Item2);
+                            CopyChildList[id] = (Copy.Item1, Copy.Item2);//複用也要成為模板
+                            Console.WriteLine($"Copied TexturePropertyID: {id}");
+                        }
+                    }
+                    else if (check[0] == 0xAA && check[1] == 0x27)
+                    {
+                        id = f.ReadInt16();
+                        var PropertyList = ParseProperty(f);
+                        Console.WriteLine($"Tree: {f.BaseStream.Position}\r\n{PrintPropertyTree(PropertyList)}");
+                        Mainobj.Properties["TexturePropertyID"] = id.ToString();
+                        Mainobj.Properties["TextureProperty"] = PrintPropertyTree(PropertyList);
+                        CopyChildList[id] = ("TextureProperty", PrintPropertyTree(PropertyList));//給BB 27 材質複用
+                    }
+                }
+                else
+                {
+                    Console.WriteLine();
+                    //var u3 = f.ReadBoolean();
+                    //Console.WriteLine($"NtTexProperty3: {u3}");
+                    //if (u3 == true)
+                    //{
+
+                    //    Console.WriteLine("wtf u3");
+                    //    Console.ReadLine();
+                    //}
+                }
+
+                var u1 = f.ReadBoolean();
+                var u2 = f.ReadBoolean();
+                Console.WriteLine($"NtTexProperty2: {u1}/{u2}");
+
+            }
+            //AA 47 AA 05 73 2A TextureChannel
+            else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xAA && flag[3] == 0x05 && flag[4] == 0x73 && flag[5] == 0x2A)
+            {
+                id = f.ReadInt16();
+                //00 00 00 00 00 00 80 3F 01 00 00 00
+                //00 00 00 00 00 00 80 3F 04 00 00 00
+                f.ReadBytes(0x8);
+                var Channel = f.ReadInt32();
+                Console.WriteLine($"TextureChannel: {Channel}");
+
+                if (f.ReadBoolean())
+                {
+                    //AA 27 / BB 27
+                    var check = f.ReadBytes(0x2);
+                    if (check[0] == 0xBB && check[1] == 0x27)
+                    {
+                        var MeshId = f.ReadInt16();
+                        if (CopyChildList.TryGetValue(MeshId, out var Copy))
+                        {
+                            //多通道貼圖 默認使用第一張
+                            if (!Mainobj.Properties.ContainsKey(Copy.Item1))
+                            {
+                                Mainobj.Properties.Add(Copy.Item1, Copy.Item2);
+                                Mainobj.Properties["TextureID"] = id.ToString();
+                            }
+                            CopyList[id] = (Copy.Item1, Copy.Item2);//複用也要成為模板
+                            Console.WriteLine($"Copy Texture({MeshId}) Id: {id} value: {Copy.Item1}/{Copy.Item2}");
+                        }
+                    }
+                    else if (check[0] == 0xAA && check[1] == 0x27)
+                    {
+                        var MeshId = f.ReadInt16();
+                        var TextureName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
+                        Mainobj.Properties["TextureName"] = TextureName;
+                        Mainobj.Properties["TextureID"] = id.ToString();
+                        if (CopyList.TryGetValue(id, out var tuple2))
+                        {
+                            tuple2.Item2 += $",TextureName,{TextureName},TextureID,{id.ToString()}";   // 副本追加內容
+                            CopyList[id] = tuple2;
+                        }
+                        else
+                        {
+                            CopyList[id] = ("TextureName", $"{TextureName},TextureID,{id.ToString()}");//給BB 47 材質複用
+                        }
+                        CopyChildList[MeshId] = ("TextureName", TextureName);//給BB 47 材質複用
+
+                        Console.WriteLine($"TextureName: {TextureName} Id: {id} Pos: {f.BaseStream.Position}");
+                    }
+                    //01 00 00 00 01 00 00 00 02 00 00 00 02 00 00 00 02 00 00 00 01 00 00 00
+                    //03 00 00 00 03 00 00 00 02 00 00 00 02 00 00 00 02 00 00 00 01 00 00 00
+                    var uMode = f.ReadInt32(); // 1=Wrap, 2=Mirror, 3=Clamp, 4=Border, 5=MirrorOnce
+                    var vMode = f.ReadInt32(); // 1=Wrap, 2=Mirror, 3=Clamp, 4=Border, 5=MirrorOnce
+                    var MinFilter = f.ReadInt32(); // MINFILTER if == 3, MAXANISOTROPY = u9
+                    var MagFilter = f.ReadInt32();
+                    var MipFilter = f.ReadInt32();
+                    var MaxAnisotropy = f.ReadInt32();
+
+                    //00 00 00 00 00 00 00 80 3F 00
+                    if (f.ReadBoolean())
+                        AA47Select(f, $"diffuseMap.coords.U_Offset", Mainobj);
+                    if (f.ReadBoolean())
+                        AA47Select(f, $"diffuseMap.coords.V_Offset", Mainobj);
+                    if (f.ReadBoolean())
+                        AA47Select(f, $"diffuseMap.coords.U_Tiling", Mainobj);
+                    if (f.ReadBoolean())
+                        AA47Select(f, $"diffuseMap.coords.V_Tiling", Mainobj);
+                    if (f.ReadBoolean())
+                        AA47Select(f, $"diffuseMap.coords.W_Angle", Mainobj);
+
+                    //透明度
+                    var TextureAlpha = f.ReadSingle();
+                    Console.WriteLine($"TextureAlpha: {TextureAlpha}");
+
+                    //AlphaTontroller
+                    if (f.ReadBoolean())
+                        AA47Select(f, $"opacity", Mainobj);
+                }
+                else
+                {
+                    Console.WriteLine();
+                }
+
+            }
             //BB 47
             else if (flag[0] == 0xBB && flag[1] == 0x47)
             {
@@ -2710,41 +2889,41 @@ namespace _1S2Obj
                 Console.WriteLine($"{obj.Name} 第一個屬性true");
             }
             //AA 47 67 05 0D 25 預留? 給下面 提前進位
-            if (f.ReadBoolean())//0
+            if (f.ReadBoolean())//1
                 AA47Select(f, "", obj);
             //AA 47 67 05 0D 25 VisTontroller 控制物件顯示/隱藏、遮擋、事件觸發可視化
-            if (f.ReadBoolean())//0
+            if (f.ReadBoolean())//2
                 AA47Select(f, "", obj);
             //AA 47 2A 05 4B 22 PRSTontroller 控制物件位置、旋轉、縮放（動畫）
-            if (f.ReadBoolean()) //1
+            if (f.ReadBoolean()) //3
                 AA47Select(f, "", obj);
             //AA 47 4B 05 59 23 AlphaProperty
-            if (f.ReadBoolean()) // 3
+            if (f.ReadBoolean()) // 4
                 AA47Select(f, "", obj);
             //AA 47 45 06 39 32 BackFaceProperty
-            if (f.ReadBoolean()) // 4 
-                AA47Select(f, "", obj);
-            //AA 47 81 04 AA 19 FogProperty
             if (f.ReadBoolean()) // 5
                 AA47Select(f, "", obj);
-            //AA 47 92 04 56 1A MtlProperty
+            //AA 47 81 04 AA 19 FogProperty
             if (f.ReadBoolean()) // 6
                 AA47Select(f, "", obj);
+            //AA 47 92 04 56 1A MtlProperty
+            if (f.ReadBoolean()) // 7
+                AA47Select(f, "", obj);
             //材質相關 TexProperty / ColorTontroller 
-            if (f.ReadBoolean()) // 7 
+            if (f.ReadBoolean()) // 8
                 AA47Select(f, "", obj);
             //ToonProperty
-            if (f.ReadBoolean())
+            if (f.ReadBoolean()) //9
                 AA47Select(f, "", obj);
             //WireProperty
-            if (f.ReadBoolean())
+            if (f.ReadBoolean()) //10
                 AA47Select(f, "", obj);
             //ZBufProperty
-            if (f.ReadBoolean())
+            if (f.ReadBoolean()) //11
                 AA47Select(f, "", obj);
 
             //_additionalProp
-            if (f.ReadBoolean())
+            if (f.ReadBoolean()) //12
             {
                 //AA 27 / BB 27
                 var check = f.ReadBytes(0x2);
@@ -2769,6 +2948,41 @@ namespace _1S2Obj
                     CopyChildList[id] = ("_additionalProp", PrintPropertyTree(PropertyList));//給BB 27 材質複用
                 }
             }
+
+            //AA 47 58 05 DF 23 NtTexProperty
+            if (f.ReadBoolean()) //13
+                AA47Select(f, "", obj);
+
+            if (f.ReadBoolean()) //14
+                AA47Select(f, "", obj);
+
+            //Console.WriteLine();
+            //if (f.ReadBoolean()) //15
+            //    AA47Select(f, "", obj);
+
+            //if (f.ReadBoolean()) //16??
+            //    AA47Select(f, "", obj);
+
+
+            //var aa = f.ReadInt32();
+            //if (aa == 1)
+            //{
+            //    //D3 9A 4D 3B 00 00 00 FF FF FF EA FF FF FF EA FF 01 00 00 80 3F 00 00 00 00 00 00 00 00
+            //    f.ReadBytes(0x1D);
+            //    //00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 4C 19 5D 45 C6 14 8E 45 FD 99 27 44 00 00 80 3F 00 00 80 3F 00 00 80 3F 99 76 96 7E 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 EE E3 6C 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+
+            //    f.ReadBytes(0x85);
+            //}
+            //else if (aa == 0)
+            //{
+            //    //00 00
+            //    //f.ReadBytes(0x2);
+            //    Console.WriteLine();
+            //}
+            //else
+            //{
+            //    Console.WriteLine();
+            //}
             return obj;
         }
         public static PartObj ReadMesh(BinaryReader f, bool isToonSkinned = false)
@@ -2955,26 +3169,20 @@ namespace _1S2Obj
                 }
             }
 
-            var HasUV = f.ReadBoolean();
-            if (HasUV)
+            bool flipV = !obj.keyframeDataList.Any(x => x.Type.Contains("diffuseMap.coords"));
+            var UVCount = f.ReadInt16();
+            for (int i = 0; i < UVCount; i++)
             {
-                f.ReadBytes(0x1); // 00
-                bool flipV = !obj.keyframeDataList.Any(x => x.Type.Contains("diffuseMap.coords"));
-                for (int i = 0; i < VertLen; i++)
+                for (int j = 0; j < VertLen; j++)
                 {
                     float u = f.ReadSingle();
                     float v = f.ReadSingle();
                     uvs.Add(new float[] { u, flipV ? 1 - v : v });
                 }
-
-                //AA 47 3B 06 E9 30 MorphTontroller
-                if (f.ReadBoolean())
-                    AA47Select(f, "", obj);
             }
-            else
-            {
-                f.ReadBytes(0x2); // 00
-            }
+            //AA 47 3B 06 E9 30 MorphTontroller
+            if (f.ReadBoolean())
+                AA47Select(f, "", obj);
 
             long facesSeek = f.BaseStream.Position;
             var FacesLen = f.ReadUInt16();

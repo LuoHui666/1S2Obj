@@ -97,7 +97,7 @@ namespace _1S2Obj
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_R02\track.1s";
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\northeu_R01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\beach_R04\track - 副本.1s";
-                filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test2.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\enchant.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\whiteKnight1\model.1s";
@@ -2955,26 +2955,20 @@ namespace _1S2Obj
                 }
             }
 
-            var HasUV = f.ReadBoolean();
-            if (HasUV)
+            bool flipV = !obj.keyframeDataList.Any(x => x.Type.Contains("diffuseMap.coords"));
+            var UVCount = f.ReadInt16();
+            for (int i = 0; i < UVCount; i++)
             {
-                f.ReadBytes(0x1); // 00
-                bool flipV = !obj.keyframeDataList.Any(x => x.Type.Contains("diffuseMap.coords"));
-                for (int i = 0; i < VertLen; i++)
+                for (int j = 0; j < VertLen; j++)
                 {
                     float u = f.ReadSingle();
                     float v = f.ReadSingle();
                     uvs.Add(new float[] { u, flipV ? 1 - v : v });
                 }
-
-                //AA 47 3B 06 E9 30 MorphTontroller
-                if (f.ReadBoolean())
-                    AA47Select(f, "", obj);
             }
-            else
-            {
-                f.ReadBytes(0x2); // 00
-            }
+            //AA 47 3B 06 E9 30 MorphTontroller
+            if (f.ReadBoolean())
+                AA47Select(f, "", obj);
 
             long facesSeek = f.BaseStream.Position;
             var FacesLen = f.ReadUInt16();

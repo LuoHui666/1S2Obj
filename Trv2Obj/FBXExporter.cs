@@ -283,13 +283,14 @@ namespace _1S2Fbx
                 string ad = Path.Combine(objDir, "..", "..", "zeta_"); //最終廣告牌貼圖
                 string stuff = Path.Combine(objDir, "..", "..", "stuff");//動畫模型的貼圖
                 string item = Path.Combine(objDir, "..", "common");
+                var oldDir = Path.Combine(objDir, "..", "..","..");//舊版貼圖目錄
                 string foundPath = null;
 
-                foreach (var dir in new[] { objDir, themeDir2, themeCommonDir2, theme, themeDir, themeCommonDir, ad, stuff, item })
+                foreach (var dir in new[] { objDir, themeDir2, themeCommonDir2, theme, themeDir, themeCommonDir, ad, stuff, item, oldDir })
                 {
                     if (!Directory.Exists(dir)) continue;
 
-                    bool isRecursive = (dir == theme || dir == stuff || dir == ad); // 只有 theme,stuff、ad 遞迴搜尋
+                    bool isRecursive = (dir == theme || dir == stuff || dir == ad || dir == oldDir); // 只有 theme,stuff、ad 遞迴搜尋
                     foreach (var ext in new[] { ".png", ".dds", ".tga" })
                     {
                         if (isRecursive)
@@ -376,6 +377,16 @@ namespace _1S2Fbx
                     else
                         mat.SetTexture("DiffuseColor", new Texture { FileName = $"{Path.GetDirectoryName(_filepath)}\\1.png" });
                     node.Material = mat;
+                }
+                else if (_filepath.Contains("airMobile") && partObj.Vertices.Count != 0)
+                {
+                    var mat = new PhongMaterial { Name = $"{partObj.Name}_mat" };
+                    mat.SetTexture("DiffuseColor", new Texture { FileName = $"{_filepath.Replace(".1s", "_1.png")}" });
+                    node.Material = mat;
+                }
+                else
+                {
+                    //Console.WriteLine();
                 }
             }
 

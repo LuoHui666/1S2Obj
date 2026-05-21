@@ -16,6 +16,7 @@ namespace _1S2Obj
         public static Dictionary<int, (List<float[]> Vertices, List<float[]> Normals, List<float[]> Uvs, List<int[]> Indices)> ModelList = new Dictionary<int, (List<float[]>, List<float[]>, List<float[]>, List<int[]>)>();
         public static int id = 0;
         public static StringBuilder _sb = new StringBuilder();
+        public static short Ver = 999; //99 00 當前最新基本是153 ,用999來做默認好比較
         static string[] CharAniTable = new string[]
         {
             "0_CharAni",
@@ -64,7 +65,7 @@ namespace _1S2Obj
             //PrintAdler32Results(TrackObject);
             //string[] test = { "GaugeContainer", "Container", "ReBoss", "ReLampFlare", "ReBalloon", "RePet2", "ReKart", "ReCharacter", "ToLucci", "ToMovableObject", "TrackContainer" };
             //PrintAdler32Results(test);
-            //string[] test2 = { "ReAirMobile", "ToItemCubeEx", "ToActionCamera", "ToRailZone", "ToSoundDummy", "ReSimpleShadow" , "KartSequence", "CharSequence", "SmoothSequence", "BossSequence" , "PetSequence" , "PetSmoothSequence" };
+            //string[] test2 = { "ReCameraman", "ToActionCamera", "ToEventMesh", "ToRailZone" };
             //PrintAdler32Results(test2);
             /*
             ReAirMobile = 2B 04 20 18
@@ -73,6 +74,18 @@ namespace _1S2Obj
             ToRailZone = E7 03 EE 14
             ToSoundDummy = D8 04 9E 1E
             ReSimpleShadow = 87 05 58 28
+            ChromeProperty = C3 05 91 29
+            GlossyProperty = E6 05 F5 2A
+            NtTexProperty = 58 05 DF 23
+            PropertyCache = 39 05 DD 24
+            RenderProperty = C5 05 B8 29
+            ShaderProperty = BC 05 51 29
+            ShadowProperty = CB 05 E2 29
+            ToonFloatProperty = FB 06 FD 3C
+            ReCameraman = 3C 04 69 18
+            ToActionCamera = 6A 05 DA 27
+            ToEventMesh = 52 04 5B 19
+            ToRailZone = E7 03 EE 14
             */
             //3dmax腳本命令
             //newPoint = point pos:[-0.7400464,-0.06691573,-1.399701E-07]
@@ -95,8 +108,10 @@ namespace _1S2Obj
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_R022\track.1s";
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_R02\track.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\northeu_R01\track.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\beach_R04\track - 副本.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\northeu_R01\track.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\airMobile\ellaC1\1\c1_ch.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\airMobile\ellaC1\1\c1_sh.1s";
+                filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\airMobile\common\lod.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test2.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\enchant.1s";
@@ -122,7 +137,6 @@ namespace _1S2Obj
                 Console.ReadLine();
             }
 
-            //var partObj2 = ReadJfp(filepath);
             var partObj = Read1S(filepath);
             //繼承部分屬性
             InheritedAttributes(partObj);
@@ -251,42 +265,6 @@ namespace _1S2Obj
         {
             Console.OutputEncoding = Encoding.UTF8;
             var partObj = Read1S(filepath);
-            return partObj;
-        }
-        private static PartObj ReadJfp(string filepath)
-        {
-            Console.WriteLine($"------------ {filepath} ------------");
-            var partObj = new PartObj();
-            partObj.Name = "ObjByLuoHui";
-            using (FileStream fs = new FileStream(filepath, FileMode.Open, FileAccess.Read, FileShare.Read))
-            using (BinaryReader f = new BinaryReader(fs))
-            {
-                //4A 46 50 30 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-                f.ReadBytes(0x40);
-                var count = f.ReadInt32();
-                for (int i = 0; i < count; i++)
-                {
-                    var obj = new PartObj { Name = $"obj_{i}"};
-                    var aa = f.ReadBytes(0x4);
-                    Console.WriteLine(BitConverter.ToString(aa));
-
-                    Vector3 scaleX = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
-                    Vector3 scaleY = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
-                    Vector3 scaleZ = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
-                    obj.ScaleBase = new Vector3[] { scaleX, scaleY, scaleZ };
-                    obj.Coord = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
-                    var scale = f.ReadSingle();
-                    var u1 = f.ReadSingle();
-                    var u2 = f.ReadSingle();
-                    var u3 = f.ReadSingle();
-                    var u4 = f.ReadSingle();
-
-                    //直接頂點
-                    List<float[]> vertices = new List<float[]>();
-                    for (int j = 0; j < 102; j++)
-                        vertices.Add(new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() });
-                }
-            }
             return partObj;
         }
         public static PartObj Read1S(string filepath, bool IncludeSkydome = false)
@@ -839,6 +817,58 @@ namespace _1S2Obj
 
                 //objs.Add(obj);
                 Console.WriteLine($"ToItemCube: {Mainobj.Name} ItemIndex: {ItemIndex}");
+                Console.WriteLine($"Coordinates: X={Mainobj.Coord[0]}, Y={Mainobj.Coord[1]}, Z={Mainobj.Coord[2]}");
+                Console.WriteLine($"Scales: X={Mainobj.Scale[0]}, Y={Mainobj.Scale[1]}, Z={Mainobj.Scale[2]}");
+                Console.WriteLine();
+            }
+            //AA 47 8E 04 5A 1D ToItemCubeEx
+            else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x8E && flag[3] == 0x04 && flag[4] == 0x5A && flag[5] == 0x1D)
+            {
+                id = f.ReadInt16();
+                Mainobj.Properties[$"ToItemCubeExID"] = id.ToString();
+                Mainobj.Name = "ToItemCubeEx_" + Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //ic57
+                Console.WriteLine($"ToItemCubeEx: \"{Mainobj.Name}\" id: {id} Pos: {f.BaseStream.Position}");
+
+                if (f.ReadBoolean())
+                {
+                    //AA 27 / BB 27
+                    var check = f.ReadBytes(0x2);
+                    if (check[0] == 0xBB && check[1] == 0x27)
+                    {
+                        id = f.ReadInt16();
+                        if (CopyChildList.TryGetValue(id, out var Copy))
+                        {
+                            Mainobj.Properties["ToItemCubeExPropertyID"] = id.ToString();
+                            Mainobj.Properties.Add(Copy.Item1, Copy.Item2);
+                            CopyChildList[id] = (Copy.Item1, Copy.Item2);//複用也要成為模板
+                            Console.WriteLine($"Copied ToItemCubeExPropertyID: {id}");
+                        }
+                    }
+                    else if (check[0] == 0xAA && check[1] == 0x27)
+                    {
+                        id = f.ReadInt16();
+                        var node = ParseProperty(f);
+                        Console.WriteLine("ToItemCubeEx: \r\n" + PrintPropertyTree(node));
+                        Mainobj.Properties["ToItemCubeExPropertyID"] = id.ToString();
+                        Mainobj.Properties["ToItemCubeExProperty"] = PrintPropertyTree(node);
+                        CopyChildList[id] = ("ToItemCubeExProperty", PrintPropertyTree(node));//給BB 27 材質複用
+                    }
+                }
+
+                Vector3 scaleX = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
+                Vector3 scaleY = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
+                Vector3 scaleZ = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
+                Mainobj.ScaleBase = new Vector3[] { scaleX, scaleY, scaleZ };
+                Mainobj.Coord = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+                Mainobj.Scale = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+                int ItemIndex = f.ReadInt32();
+                Mainobj.Properties[$"ItemIndex"] = ItemIndex.ToString();
+
+                //00 00 00 00 07 00 00 00 00 00 00 00
+                f.ReadBytes(0xC);
+
+                //objs.Add(obj);
+                Console.WriteLine($"ToItemCubeEx: {Mainobj.Name} ItemIndex: {ItemIndex}");
                 Console.WriteLine($"Coordinates: X={Mainobj.Coord[0]}, Y={Mainobj.Coord[1]}, Z={Mainobj.Coord[2]}");
                 Console.WriteLine($"Scales: X={Mainobj.Scale[0]}, Y={Mainobj.Scale[1]}, Z={Mainobj.Scale[2]}");
                 Console.WriteLine();
@@ -2609,6 +2639,171 @@ namespace _1S2Obj
                 Mainobj.Properties[$"ZBufProperty"] = $"{DepthFunction}/{(EnableDepthWrite ? '1' : '0')}";
                 CopyList[id] = ("ZBufProperty", $"{DepthFunction}/{(EnableDepthWrite ? '1' : '0')}");//給BB 47 材質複用
             }
+            //AA 47 66 06 9D 35 DirectionalLight
+            else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x66 && flag[3] == 0x06 && flag[4] == 0x9D && flag[5] == 0x35)
+            {
+                id = f.ReadInt16();
+                Mainobj = StructurePRS(f);
+                Mainobj.Name = "DirectionalLight_" + Mainobj.Name;
+                Modelattr(f, Mainobj);
+                var LightType = f.ReadInt32();
+                //C4 80 80 3B 00 00 00 FF EE F9 E3 FF EE F9 E3 FF 01
+                f.ReadBytes(0x11);
+                Console.WriteLine($"DirectionalLight: 0x11 pass");
+            }
+            //AA 47 02 04 A2 15 PointLight
+            else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x02 && flag[3] == 0x04 && flag[4] == 0xA2 && flag[5] == 0x15)
+            {
+                id = f.ReadInt16();
+                Mainobj = StructurePRS(f);
+                Mainobj.Name = "PointLight_" + Mainobj.Name;
+                Modelattr(f,Mainobj);
+                var LightType = f.ReadInt32();
+                //C4 80 80 3B 00 00 00 FF EE F9 E3 FF EE F9 E3 FF 01
+                //C4 80 80 3B 00 00 00 FF FF FF FF FF FF FF FF FF 01 00 00 80 3F 00 00 00 00 00 00 00 00
+                f.ReadBytes(0x1D);
+                Console.WriteLine($"PointLight: 0x1D pass");
+            }
+            //AA 47 58 05 DF 23 NtTexProperty
+            else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x58 && flag[3] == 0x05 && flag[4] == 0xDF && flag[5] == 0x23)
+            {
+                id = f.ReadInt16();
+                var TextureChannelCount = f.ReadInt16();
+                Console.WriteLine($"NtTexProperty: {TextureChannelCount}/{f.ReadInt16()}");
+
+                for (int i = 0; i < TextureChannelCount; i++)
+                {
+                    //AA 47 AA 05 73 2A TextureChannel
+                    AA47Select(f, "",Mainobj);
+                }
+                Console.WriteLine($"NtTexProperty pos: {f.BaseStream.Position}");
+                //Property
+                if (f.ReadBoolean()) //9
+                {
+                    //AA 27 / BB 27
+                    var check = f.ReadBytes(0x2);
+                    if (check[0] == 0xBB && check[1] == 0x27)
+                    {
+                        id = f.ReadInt16();
+                        if (CopyChildList.TryGetValue(id, out var Copy))
+                        {
+                            Mainobj.Properties["TexturePropertyID"] = id.ToString();
+                            Mainobj.Properties.Add(Copy.Item1, Copy.Item2);
+                            CopyChildList[id] = (Copy.Item1, Copy.Item2);//複用也要成為模板
+                            Console.WriteLine($"Copied TexturePropertyID: {id}");
+                        }
+                    }
+                    else if (check[0] == 0xAA && check[1] == 0x27)
+                    {
+                        id = f.ReadInt16();
+                        var PropertyList = ParseProperty(f);
+                        Console.WriteLine($"Tree: {f.BaseStream.Position}\r\n{PrintPropertyTree(PropertyList)}");
+                        Mainobj.Properties["TexturePropertyID"] = id.ToString();
+                        Mainobj.Properties["TextureProperty"] = PrintPropertyTree(PropertyList);
+                        CopyChildList[id] = ("TextureProperty", PrintPropertyTree(PropertyList));//給BB 27 材質複用
+                    }
+                }
+                else
+                {
+                    Console.WriteLine();
+                    //var u3 = f.ReadBoolean();
+                    //Console.WriteLine($"NtTexProperty3: {u3}");
+                    //if (u3 == true)
+                    //{
+
+                    //    Console.WriteLine("wtf u3");
+                    //    Console.ReadLine();
+                    //}
+                }
+
+                var u1 = f.ReadBoolean();
+                var u2 = f.ReadBoolean();
+                Console.WriteLine($"NtTexProperty2: {u1}/{u2}");
+
+            }
+            //AA 47 AA 05 73 2A TextureChannel
+            else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xAA && flag[3] == 0x05 && flag[4] == 0x73 && flag[5] == 0x2A)
+            {
+                id = f.ReadInt16();
+                //00 00 00 00 00 00 80 3F 01 00 00 00
+                //00 00 00 00 00 00 80 3F 04 00 00 00
+                f.ReadBytes(0x8);
+                var Channel = f.ReadInt32();
+                Console.WriteLine($"TextureChannel: {Channel}");
+
+                if (f.ReadBoolean())
+                {
+                    //AA 27 / BB 27
+                    var check = f.ReadBytes(0x2);
+                    if (check[0] == 0xBB && check[1] == 0x27)
+                    {
+                        var MeshId = f.ReadInt16();
+                        if (CopyChildList.TryGetValue(MeshId, out var Copy))
+                        {
+                            //多通道貼圖 默認使用第一張
+                            if (!Mainobj.Properties.ContainsKey(Copy.Item1))
+                            {
+                                Mainobj.Properties.Add(Copy.Item1, Copy.Item2);
+                                Mainobj.Properties["TextureID"] = id.ToString();
+                            }
+                            CopyList[id] = (Copy.Item1, Copy.Item2);//複用也要成為模板
+                            Console.WriteLine($"Copy Texture({MeshId}) Id: {id} value: {Copy.Item1}/{Copy.Item2}");
+                        }
+                    }
+                    else if (check[0] == 0xAA && check[1] == 0x27)
+                    {
+                        var MeshId = f.ReadInt16();
+                        var TextureName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
+                        Mainobj.Properties["TextureName"] = TextureName;
+                        Mainobj.Properties["TextureID"] = id.ToString();
+                        if (CopyList.TryGetValue(id, out var tuple2))
+                        {
+                            tuple2.Item2 += $",TextureName,{TextureName},TextureID,{id.ToString()}";   // 副本追加內容
+                            CopyList[id] = tuple2;
+                        }
+                        else
+                        {
+                            CopyList[id] = ("TextureName", $"{TextureName},TextureID,{id.ToString()}");//給BB 47 材質複用
+                        }
+                        CopyChildList[MeshId] = ("TextureName", TextureName);//給BB 47 材質複用
+
+                        Console.WriteLine($"TextureName: {TextureName} Id: {id} Pos: {f.BaseStream.Position}");
+                    }
+                    //01 00 00 00 01 00 00 00 02 00 00 00 02 00 00 00 02 00 00 00 01 00 00 00
+                    //03 00 00 00 03 00 00 00 02 00 00 00 02 00 00 00 02 00 00 00 01 00 00 00
+                    var uMode = f.ReadInt32(); // 1=Wrap, 2=Mirror, 3=Clamp, 4=Border, 5=MirrorOnce
+                    var vMode = f.ReadInt32(); // 1=Wrap, 2=Mirror, 3=Clamp, 4=Border, 5=MirrorOnce
+                    var MinFilter = f.ReadInt32(); // MINFILTER if == 3, MAXANISOTROPY = u9
+                    var MagFilter = f.ReadInt32();
+                    var MipFilter = f.ReadInt32();
+                    var MaxAnisotropy = f.ReadInt32();
+
+                    //00 00 00 00 00 00 00 80 3F 00
+                    if (f.ReadBoolean())
+                        AA47Select(f, $"diffuseMap.coords.U_Offset", Mainobj);
+                    if (f.ReadBoolean())
+                        AA47Select(f, $"diffuseMap.coords.V_Offset", Mainobj);
+                    if (f.ReadBoolean())
+                        AA47Select(f, $"diffuseMap.coords.U_Tiling", Mainobj);
+                    if (f.ReadBoolean())
+                        AA47Select(f, $"diffuseMap.coords.V_Tiling", Mainobj);
+                    if (f.ReadBoolean())
+                        AA47Select(f, $"diffuseMap.coords.W_Angle", Mainobj);
+
+                    //透明度
+                    var TextureAlpha = f.ReadSingle();
+                    Console.WriteLine($"TextureAlpha: {TextureAlpha}");
+
+                    //AlphaTontroller
+                    if (f.ReadBoolean())
+                        AA47Select(f, $"opacity", Mainobj);
+                }
+                else
+                {
+                    Console.WriteLine();
+                }
+
+            }
             //BB 47
             else if (flag[0] == 0xBB && flag[1] == 0x47)
             {
@@ -2710,41 +2905,41 @@ namespace _1S2Obj
                 Console.WriteLine($"{obj.Name} 第一個屬性true");
             }
             //AA 47 67 05 0D 25 預留? 給下面 提前進位
-            if (f.ReadBoolean())//0
+            if (f.ReadBoolean())//1
                 AA47Select(f, "", obj);
             //AA 47 67 05 0D 25 VisTontroller 控制物件顯示/隱藏、遮擋、事件觸發可視化
-            if (f.ReadBoolean())//0
+            if (f.ReadBoolean())//2
                 AA47Select(f, "", obj);
             //AA 47 2A 05 4B 22 PRSTontroller 控制物件位置、旋轉、縮放（動畫）
-            if (f.ReadBoolean()) //1
+            if (f.ReadBoolean()) //3
                 AA47Select(f, "", obj);
             //AA 47 4B 05 59 23 AlphaProperty
-            if (f.ReadBoolean()) // 3
+            if (f.ReadBoolean()) // 4
                 AA47Select(f, "", obj);
             //AA 47 45 06 39 32 BackFaceProperty
-            if (f.ReadBoolean()) // 4 
-                AA47Select(f, "", obj);
-            //AA 47 81 04 AA 19 FogProperty
             if (f.ReadBoolean()) // 5
                 AA47Select(f, "", obj);
-            //AA 47 92 04 56 1A MtlProperty
+            //AA 47 81 04 AA 19 FogProperty
             if (f.ReadBoolean()) // 6
                 AA47Select(f, "", obj);
+            //AA 47 92 04 56 1A MtlProperty
+            if (f.ReadBoolean()) // 7
+                AA47Select(f, "", obj);
             //材質相關 TexProperty / ColorTontroller 
-            if (f.ReadBoolean()) // 7 
+            if (f.ReadBoolean()) // 8
                 AA47Select(f, "", obj);
             //ToonProperty
-            if (f.ReadBoolean())
+            if (f.ReadBoolean()) //9
                 AA47Select(f, "", obj);
             //WireProperty
-            if (f.ReadBoolean())
+            if (f.ReadBoolean()) //10
                 AA47Select(f, "", obj);
             //ZBufProperty
-            if (f.ReadBoolean())
+            if (f.ReadBoolean()) //11
                 AA47Select(f, "", obj);
 
             //_additionalProp
-            if (f.ReadBoolean())
+            if (f.ReadBoolean()) //12
             {
                 //AA 27 / BB 27
                 var check = f.ReadBytes(0x2);
@@ -2769,6 +2964,28 @@ namespace _1S2Obj
                     CopyChildList[id] = ("_additionalProp", PrintPropertyTree(PropertyList));//給BB 27 材質複用
                 }
             }
+
+            // 100需要跳過
+            if (Ver < 999 && Ver > 100)
+            {
+                //AA 47 58 05 DF 23 NtTexProperty
+                if (f.ReadBoolean()) //13
+                    AA47Select(f, "", obj);
+
+                if (f.ReadBoolean()) //14
+                    AA47Select(f, "", obj);
+
+                //152 會多一個??
+                if (Ver == 152)
+                    if (f.ReadBoolean()) //15
+                        AA47Select(f, "", obj);
+            }
+            else
+            {
+                //100 偷懶處理 子級的Ver修改了父級的Ver這是錯的 所以要對應回去
+                Ver = 152;
+            }
+
             return obj;
         }
         public static PartObj ReadMesh(BinaryReader f, bool isToonSkinned = false)
@@ -2963,7 +3180,9 @@ namespace _1S2Obj
                 {
                     float u = f.ReadSingle();
                     float v = f.ReadSingle();
-                    uvs.Add(new float[] { u, flipV ? 1 - v : v });
+                    //只存儲第一個uv
+                    if (i == 0)
+                        uvs.Add(new float[] { u, flipV ? 1 - v : v });
                 }
             }
             //AA 47 3B 06 E9 30 MorphTontroller
@@ -3098,7 +3317,9 @@ namespace _1S2Obj
             obj.Name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
 
             var numberOfChild = f.ReadInt16(); //01 00
-            var unknow = f.ReadInt16(); //98 00
+            var NowVer = f.ReadInt16();
+            if (NowVer != 0) Ver = NowVer;
+            //Console.WriteLine($"Ver: {NowVer}:{Ver}");
             for (int z = 0; z < numberOfChild; z++)
                 obj.Child.Add(AA47Select(f, "", obj));
             Vector3 scaleX = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
@@ -3112,172 +3333,6 @@ namespace _1S2Obj
 
             return obj;
         }
-        // 通用的模式匹配方法
-        private static bool SeekToPattern(BinaryReader f, byte[][] patterns)
-        {
-            const int bufferSize = 1024;
-            byte[] buffer = new byte[bufferSize];
-            long startPosition = f.BaseStream.Position;
-            long maxPatternLength = patterns.Max(p => p.Length);
-
-            while (f.BaseStream.Position < f.BaseStream.Length)
-            {
-                // 读取缓冲区
-                long currentPos = f.BaseStream.Position;
-                long remainingBytes = f.BaseStream.Length - currentPos;
-                int bytesToRead = (int)Math.Min(bufferSize, remainingBytes);
-                int bytesRead = f.Read(buffer, 0, bytesToRead);
-
-                if (bytesRead == 0) break;
-
-                // 在缓冲区中查找模式
-                for (int i = 0; i <= bytesRead - maxPatternLength; i++)
-                {
-                    foreach (var pattern in patterns)
-                    {
-                        if (i + pattern.Length <= bytesRead && MatchPattern(buffer, i, pattern))
-                        {
-                            // 找到匹配，定位到模式开始位置
-                            f.BaseStream.Seek(currentPos + i, SeekOrigin.Begin);
-                            return true;
-                        }
-                    }
-                }
-
-                // 检查是否已经到达文件末尾
-                if (f.BaseStream.Position >= f.BaseStream.Length)
-                {
-                    break;
-                }
-
-                // 回退一些字节以避免跨缓冲区边界的模式被遗漏
-                // 确保不会回退到起始位置之前，避免无限循环
-                long backtrackAmount = Math.Min(maxPatternLength - 1, f.BaseStream.Position - startPosition);
-                if (backtrackAmount > 0)
-                {
-                    f.BaseStream.Seek(-backtrackAmount, SeekOrigin.Current);
-                }
-                else
-                {
-                    // 如果无法回退，说明已经到达搜索区域的末尾
-                    break;
-                }
-            }
-
-            return false; // 未找到任何模式
-        }
-
-        // 检查缓冲区中指定位置是否匹配模式
-        private static bool MatchPattern(byte[] buffer, int startIndex, byte[] pattern)
-        {
-            if (startIndex + pattern.Length > buffer.Length)
-                return false;
-
-            for (int i = 0; i < pattern.Length; i++)
-            {
-                if (buffer[startIndex + i] != pattern[i])
-                    return false;
-            }
-            return true;
-        }
-        // 为空的dummy对象创建小立方体几何体
-        private static void CreateEmptyDummyGeometry(StreamWriter writer, PartObj obj)
-        {
-            writer.WriteLine($"# ===== 空对象: {obj.Name} =====");
-            writer.WriteLine($"# 类型: 空对象 - 显示为小立方体");
-            writer.WriteLine($"# 位置: ({obj.Coord[0]:F6}, {obj.Coord[1]:F6}, {obj.Coord[2]:F6})");
-            writer.WriteLine($"# 缩放: ({obj.Scale[0]:F6}, {obj.Scale[1]:F6}, {obj.Scale[2]:F6})");
-            writer.WriteLine();
-
-            // 创建对象的组和对象
-            writer.WriteLine($"g {obj.Name}");
-            writer.WriteLine($"o {obj.Name}");
-
-            // 创建一个小立方体来代表空对象的位置
-            float size = 0.05f; // 立方体大小
-            float x = obj.Coord[0];
-            float y = obj.Coord[1];
-            float z = obj.Coord[2];
-
-            // 创建8个顶点的立方体
-            float[][] cubeVertices = new float[][]
-            {
-                new float[] { x - size, y - size, z - size }, // 0
-                new float[] { x + size, y - size, z - size }, // 1
-                new float[] { x + size, y + size, z - size }, // 2
-                new float[] { x - size, y + size, z - size }, // 3
-                new float[] { x - size, y - size, z + size }, // 4
-                new float[] { x + size, y - size, z + size }, // 5
-                new float[] { x + size, y + size, z + size }, // 6
-                new float[] { x - size, y + size, z + size }  // 7
-            };
-
-            // 写入顶点
-            foreach (float[] vertex in cubeVertices)
-            {
-                writer.WriteLine($"v {vertex[0]:F6} {vertex[1]:F6} {vertex[2]:F6}");
-            }
-
-            // 创建简单的UV坐标
-            float[][] cubeUVs = new float[][]
-            {
-                new float[] { 0.0f, 0.0f },
-                new float[] { 1.0f, 0.0f },
-                new float[] { 1.0f, 1.0f },
-                new float[] { 0.0f, 1.0f }
-            };
-
-            foreach (float[] uv in cubeUVs)
-            {
-                writer.WriteLine($"vt {uv[0]:F6} {uv[1]:F6}");
-            }
-
-            // 创建法线
-            float[][] cubeNormals = new float[][]
-            {
-                new float[] { 0.0f, 0.0f, -1.0f }, // 前面
-                new float[] { 0.0f, 0.0f, 1.0f },  // 后面
-                new float[] { 0.0f, -1.0f, 0.0f }, // 底面
-                new float[] { 0.0f, 1.0f, 0.0f },  // 顶面
-                new float[] { -1.0f, 0.0f, 0.0f }, // 左面
-                new float[] { 1.0f, 0.0f, 0.0f }   // 右面
-            };
-
-            foreach (float[] normal in cubeNormals)
-            {
-                writer.WriteLine($"vn {normal[0]:F6} {normal[1]:F6} {normal[2]:F6}");
-            }
-
-            // 创建12个三角形面（立方体的6个面，每个面2个三角形）
-            // 使用正确的顶点顺序和法线方向
-            string[] cubeFaces = new string[]
-            {
-                // 前面 (z-) - 逆时针顺序
-                "f 1/1/1 2/2/1 3/3/1",
-                "f 1/1/1 3/3/1 4/4/1",
-                // 后面 (z+) - 顺时针顺序
-                "f 5/1/2 7/3/2 6/2/2",
-                "f 5/1/2 8/4/2 7/3/2",
-                // 底面 (y-) - 逆时针顺序
-                "f 1/1/3 5/2/3 2/3/3",
-                "f 2/3/3 5/2/3 6/4/3",
-                // 顶面 (y+) - 顺时针顺序
-                "f 3/1/4 7/3/4 4/2/4",
-                "f 4/2/4 7/3/4 8/4/4",
-                // 左面 (x-) - 逆时针顺序
-                "f 1/1/5 4/2/5 5/3/5",
-                "f 5/3/5 4/2/5 8/4/5",
-                // 右面 (x+) - 顺时针顺序
-                "f 2/1/6 6/2/6 3/3/6",
-                "f 3/3/6 6/2/6 7/4/6"
-            };
-
-            foreach (string face in cubeFaces)
-            {
-                writer.WriteLine(face);
-            }
-            writer.WriteLine();
-        }
 
         /// <summary>
         /// 它是一種用於檢查數據完整性的快速哈希演算法，比 CRC32 簡單，常見於像是 zlib、PNG 等壓縮格式中。
@@ -3285,23 +3340,23 @@ namespace _1S2Obj
         /// </summary>
         /// <param name="src"></param>
         /// <returns></returns>
-        public static uint Adler32(string input)
-        {
-            const uint MOD = 65521;
-            uint a = 0; // ⚠️ 关键：从 0 开始
-            uint b = 0;
-            byte[] bytes = System.Text.Encoding.ASCII.GetBytes(input);
-
-            foreach (byte c in bytes)
-            {
-                a = (a + c) % MOD;
-                b = (b + a) % MOD;
-            }
-
-            return (b << 16) | a;
-        }
         public static void PrintAdler32Results(params string[] inputs)
         {
+            uint Adler32(string input)
+            {
+                const uint MOD = 65521;
+                uint a = 0; // ⚠️ 关键：从 0 开始
+                uint b = 0;
+                byte[] bytes = System.Text.Encoding.ASCII.GetBytes(input);
+
+                foreach (byte c in bytes)
+                {
+                    a = (a + c) % MOD;
+                    b = (b + a) % MOD;
+                }
+
+                return (b << 16) | a;
+            }
             foreach (string s in inputs)
             {
                 uint adler = Adler32(s);
@@ -3645,7 +3700,7 @@ namespace _1S2Obj
         }
         public override string ToString()
         {
-            var sb = new System.Text.StringBuilder();
+            var sb = new StringBuilder();
 
             sb.AppendLine("PartObj:");
             sb.AppendLine($"  Name: {Name}");

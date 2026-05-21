@@ -108,10 +108,10 @@ namespace _1S2Obj
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_R022\track.1s";
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_R02\track.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\northeu_R01\track.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\airMobile\ellaC1\1\c1_ch.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\airMobile\ellaC1\1\c1_sh.1s";
-                filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\airMobile\common\lod.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\sky\sv_tutorial05\track.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\sky\공중폭포\track.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\airMobile\common\lod.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test2.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\enchant.1s";
@@ -119,7 +119,7 @@ namespace _1S2Obj
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cottonX\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\boss\titanLoader\02\body\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\dizni - 副本\model.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\dao\model.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\dao\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\pinkCandy\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\flyingDevil\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\pet\pig1\model.1s";
@@ -330,25 +330,25 @@ namespace _1S2Obj
                 {
                     //嵌入所有動畫
                     var mergeAni = new PartObj { Name = "mergeAni" };
-                    //string[] AniPath = Enumerable.Range(0, 54)
-                    //    .Select(i =>
-                    //    {
-                    //        var fileName = $"f{i:D2}.1s";
-                    //        var path1 = Path.Combine(Path.GetDirectoryName(filepath), fileName);
-                    //        if (File.Exists(path1))
-                    //            return path1;
+                    string[] AniPath = Enumerable.Range(0, 54)
+                        .Select(i =>
+                        {
+                            var fileName = $"f{i:D2}.1s";
+                            var path1 = Path.Combine(Path.GetDirectoryName(filepath), fileName);
+                            if (File.Exists(path1))
+                                return path1;
 
-                    //        var path2 = Path.Combine(Path.GetFullPath(Path.Combine(Path.GetDirectoryName(filepath), "..", "common")), fileName);
-                    //        if (File.Exists(path2))
-                    //            return path2;
+                            var path2 = Path.Combine(Path.GetFullPath(Path.Combine(Path.GetDirectoryName(filepath), "..", "common")), fileName);
+                            if (File.Exists(path2))
+                                return path2;
 
-                    //        return null; // 两边都不存在
-                    //    })
-                    //    .Where(p => p != null)
-                    //    .ToArray();
-                    //foreach (var Path in AniPath)
-                    //    using (BinaryReader ff = new BinaryReader(new FileStream(Path, FileMode.Open, FileAccess.Read, FileShare.Read)))
-                    //        mergeAni.Child.Add(AA47Select(ff, System.IO.Path.GetFileNameWithoutExtension(Path), new PartObj()));
+                            return null; // 两边都不存在
+                        })
+                        .Where(p => p != null)
+                        .ToArray();
+                    foreach (var Path in AniPath)
+                        using (BinaryReader ff = new BinaryReader(new FileStream(Path, FileMode.Open, FileAccess.Read, FileShare.Read)))
+                            mergeAni.Child.Add(AA47Select(ff, System.IO.Path.GetFileNameWithoutExtension(Path), new PartObj()));
                     mergeAni = MergeAnimationChildren(mergeAni.Child);
 
                     //讀取模型並添加動畫
@@ -716,27 +716,19 @@ namespace _1S2Obj
                 Console.WriteLine($"ReCamera: id: {id} Pos: {f.BaseStream.Position} ");
                 Mainobj = StructurePRS(f);
                 //Mainobj.Name = "ReCamera_" + Mainobj.Name;
-                //00 00 00 00 00 EE E3 6C 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-                f.ReadBytes(0x21);
-                var count = f.ReadInt32();
-                for (int i = 0; i < count; i++)
-                {
-                    //00 00 00 00 00 00 00 00 00 00 03 00 34 42 00 00 00 80 3F 00 00 00 7A 44 00
-                    //00 00 00 00 00 00 00 00 00 00 54 6A 8B 42 00 00 00 80 3F 00 00 00 7A 44 00
-                    //f.ReadBytes(0x19);
-                    var unknowf1 = f.ReadSingle();
-                    var b1 = f.ReadBoolean();
-                    var unknowf2 = f.ReadSingle();
-                    var b2 = f.ReadBoolean();
-                    var 視野X角度 = f.ReadSingle();
-                    var b3 = f.ReadBoolean();
-                    var 近距剪切 = f.ReadSingle();
-                    var b4 = f.ReadBoolean();
-                    var 遠距剪切 = f.ReadSingle();
-                    var b5 = f.ReadBoolean();
-                    Console.WriteLine($"{unknowf1}/{b1}/{unknowf2}/{b2}/{視野X角度}/{b3}/{近距剪切}/{b4}/{遠距剪切}/{b5}");
-                    Mainobj.Properties.Add("ReCamera", $"{unknowf1}/{b1}/{unknowf2}/{b2}/{視野X角度}/{b3}/{近距剪切}/{b4}/{遠距剪切}/{b5}");
-                }
+                Modelattr(f, Mainobj);
+                //00 00 00 00 00 00 00 00 00 00 03 00 34 42 00 00 00 80 3F 00 00 00 7A 44 00
+                //00 00 00 00 00 00 00 00 00 00 54 6A 8B 42 00 00 00 80 3F 00 00 00 7A 44 00
+                //00 00 00 00 00 00 00 00 00 00 DC FF 33 42 00 00 00 80 3F 00 00 00 7A 44 00
+                var b2 = f.ReadBoolean();
+                var 視野X角度 = f.ReadSingle();
+                var b3 = f.ReadBoolean();
+                var 近距剪切 = f.ReadSingle();
+                var b4 = f.ReadBoolean();
+                var 遠距剪切 = f.ReadSingle();
+                var b5 = f.ReadBoolean();
+                Console.WriteLine($"{b2}/{視野X角度}/{b3}/{近距剪切}/{b4}/{遠距剪切}/{b5}");
+                Mainobj.Properties.Add("ReCamera", $"{b2}/{視野X角度}/{b3}/{近距剪切}/{b4}/{遠距剪切}/{b5}");
             }
             //AA 47 4C 04 53 19 TrackObject
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x4C && flag[3] == 0x04 && flag[4] == 0x53 && flag[5] == 0x19)
@@ -2053,12 +2045,6 @@ namespace _1S2Obj
                             Console.ReadLine();
                             break;
                     }
-                    count = f.ReadInt32();
-                    for (int i = 0; i < count; i++)
-                    {
-                        var u11 = f.ReadInt32();
-                        Console.WriteLine($"IntTontroller unknow: {u11}");
-                    }
                     //CopyChildList[id] = ("keyframeDataList", KeyframeListSerializer.Serialize(tempObj.keyframeDataList));//給BB 47 材質複用
                 }
             }
@@ -2077,7 +2063,7 @@ namespace _1S2Obj
                 var endTime = f.ReadInt32();
                 Console.WriteLine($"MorphTontrollerHeader: Id: {id} value: {u1}/{_loopCount}/{u3}/{u4}/{u5}/{u6}/{startTime}/{endTime} Pos: {f.BaseStream.Position}");
 
-                var Check = f.ReadBytes(0x2); // 1
+                var Check = f.ReadBytes(0x2); // aa 27
                 if (Check[0] == 0xBB && Check[1] == 0x27)
                 {
                     id = f.ReadInt16();
@@ -2087,26 +2073,19 @@ namespace _1S2Obj
                 else if (Check[0] == 0xAA && Check[1] == 0x27)
                 {
                     id = f.ReadInt16();
-                    var type = f.ReadInt32();
-                    var count = f.ReadInt16();
-                    if (f.ReadBoolean())
+                    var MorphTypeCount = f.ReadInt32();
+                    for (int k = 0; k < MorphTypeCount; k++)
                     {
-                        //變形狀態A
-                        switch (type)
+                        var MorphCount = f.ReadInt16();
+                        if (f.ReadBoolean())
                         {
-                            case 2:
-                                for (int i = 0; i < count; i++)
-                                {
-                                    float u11 = f.ReadSingle();
-                                    float u12 = f.ReadSingle();
-                                    float u13 = f.ReadSingle();
-                                    Console.WriteLine($"MorphTontroller1: {u11} / {u12} / {u13}");
-                                }
-                                break;
-                            default:
-                                Console.WriteLine("wtf2");
-                                Console.ReadLine();
-                                break;
+                            for (int i = 0; i < MorphCount; i++)
+                            {
+                                float u11 = f.ReadSingle();
+                                float u12 = f.ReadSingle();
+                                float u13 = f.ReadSingle();
+                                Console.WriteLine($"MorphTontrollerVer: {u11} / {u12} / {u13}");
+                            }
                         }
                         f.ReadBytes(0x3); //00 00 00
 
@@ -2118,60 +2097,20 @@ namespace _1S2Obj
                         else if (Check[0] == 0xAA && Check[1] == 0x27)
                         {
                             id = f.ReadInt16();
-                            type = f.ReadInt32();
-                            var count2 = f.ReadInt32();
+                            var type = f.ReadInt32();
+                            var TimeCount = f.ReadInt32();
                             switch (type)
                             {
                                 case 1:
-                                    for (int i = 0; i < count2; i++)
+                                    for (int i = 0; i < TimeCount; i++)
                                     {
                                         float time = f.ReadInt32();
                                         float value = f.ReadSingle();
-                                        Console.WriteLine($"MorphTontroller2: time: {time} value: {value}");
+                                        Console.WriteLine($"MorphTontrollerFrame: time: {time} value: {value}");
                                     }
-                                    count2 = f.ReadInt16();
-                                    if (f.ReadBoolean())
-                                    {
-                                        //變形狀態B
-                                        for (int i = 0; i < count2; i++)
-                                        {
-                                            float u11 = f.ReadSingle();
-                                            float u12 = f.ReadSingle();
-                                            float u13 = f.ReadSingle();
-                                            Console.WriteLine($"MorphTontroller3: {u11} / {u12} / {u13}");
-                                        }
-                                    }
-                                    f.ReadBytes(0x3); //00 00 00
                                     break;
                                 default:
                                     Console.WriteLine("wtf3");
-                                    Console.ReadLine();
-                                    break;
-                            }
-                        }
-
-                        Check = f.ReadBytes(0x2); // 3
-                        if (Check[0] == 0xBB && Check[1] == 0x27)
-                        {
-                            id = f.ReadInt16();
-                        }
-                        else if (Check[0] == 0xAA && Check[1] == 0x27)
-                        {
-                            id = f.ReadInt16();
-                            type = f.ReadInt32();
-                            var count2 = f.ReadInt32();
-                            switch (type)
-                            {
-                                case 1:
-                                    for (int i = 0; i < count2; i++)
-                                    {
-                                        float time = f.ReadInt32();
-                                        float value = f.ReadSingle();
-                                        Console.WriteLine($"MorphTontroller4: time: {time} value: {value}");
-                                    }
-                                    break;
-                                default:
-                                    Console.WriteLine("wtf MorphTontroller4");
                                     Console.ReadLine();
                                     break;
                             }
@@ -2703,22 +2642,11 @@ namespace _1S2Obj
                         CopyChildList[id] = ("TextureProperty", PrintPropertyTree(PropertyList));//給BB 27 材質複用
                     }
                 }
-                else
-                {
-                    Console.WriteLine();
-                    //var u3 = f.ReadBoolean();
-                    //Console.WriteLine($"NtTexProperty3: {u3}");
-                    //if (u3 == true)
-                    //{
 
-                    //    Console.WriteLine("wtf u3");
-                    //    Console.ReadLine();
-                    //}
-                }
+                Console.WriteLine($"NtTexProperty2: {f.ReadBoolean()}");
 
-                var u1 = f.ReadBoolean();
-                var u2 = f.ReadBoolean();
-                Console.WriteLine($"NtTexProperty2: {u1}/{u2}");
+                if (f.ReadBoolean())
+                    AA47Select(f, "", Mainobj);
 
             }
             //AA 47 AA 05 73 2A TextureChannel
@@ -2983,7 +2911,7 @@ namespace _1S2Obj
             else
             {
                 //100 偷懶處理 子級的Ver修改了父級的Ver這是錯的 所以要對應回去
-                Ver = 152;
+                //Ver = 152;
             }
 
             return obj;

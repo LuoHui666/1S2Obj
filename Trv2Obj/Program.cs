@@ -17,6 +17,7 @@ namespace _1S2Obj
         public static Dictionary<int, (List<float[]> Vertices, List<float[]> Normals, List<float[]> Uvs, List<int[]> Indices)> ModelList = new Dictionary<int, (List<float[]>, List<float[]>, List<float[]>, List<int[]>)>();
         public static int id = 0;
         public static StringBuilder _sb = new StringBuilder();
+        public static short Ver = 153; //99 00 當前最新基本是153
         static string[] CharAniTable = new string[]
         {
             "0_CharAni",
@@ -109,8 +110,9 @@ namespace _1S2Obj
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_R02\track.1s";
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\northeu_R01\track.1s";
-                filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\sky\고속터널\track.1s";
-                filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\airMobile\ellaE2_ip\0\default.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\airMobile\ellaC1\1\c1_ch.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\airMobile\ellaC1\1\c1_sh.1s";
+                filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\airMobile\common\lod.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test2.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\enchant.1s";
@@ -3001,40 +3003,23 @@ namespace _1S2Obj
                 }
             }
 
-            //AA 47 58 05 DF 23 NtTexProperty
-            if (f.ReadBoolean()) //13
-                AA47Select(f, "", obj);
+            // 100需要跳過
+            if (Ver != 100)
+            {
+                //AA 47 58 05 DF 23 NtTexProperty
+                if (f.ReadBoolean()) //13
+                    AA47Select(f, "", obj);
 
-            if (f.ReadBoolean()) //14
-                AA47Select(f, "", obj);
+                if (f.ReadBoolean()) //14
+                    AA47Select(f, "", obj);
+            }
 
-            //Console.WriteLine();
-            //if (f.ReadBoolean()) //15
-            //    AA47Select(f, "", obj);
-
-            //if (f.ReadBoolean()) //16??
-            //    AA47Select(f, "", obj);
+            //152 會多一個??
+            if (Ver != 100 && Ver < 153)
+                if (f.ReadBoolean()) //15
+                    AA47Select(f, "", obj);
 
 
-            //var aa = f.ReadInt32();
-            //if (aa == 1)
-            //{
-            //    //D3 9A 4D 3B 00 00 00 FF FF FF EA FF FF FF EA FF 01 00 00 80 3F 00 00 00 00 00 00 00 00
-            //    f.ReadBytes(0x1D);
-            //    //00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 4C 19 5D 45 C6 14 8E 45 FD 99 27 44 00 00 80 3F 00 00 80 3F 00 00 80 3F 99 76 96 7E 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 EE E3 6C 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-
-            //    f.ReadBytes(0x85);
-            //}
-            //else if (aa == 0)
-            //{
-            //    //00 00
-            //    //f.ReadBytes(0x2);
-            //    Console.WriteLine();
-            //}
-            //else
-            //{
-            //    Console.WriteLine();
-            //}
             return obj;
         }
         public static PartObj ReadMesh(BinaryReader f, bool isToonSkinned = false)
@@ -3366,7 +3351,9 @@ namespace _1S2Obj
             obj.Name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
 
             var numberOfChild = f.ReadInt16(); //01 00
-            var unknow = f.ReadInt16(); //98 00
+            var NowVer = f.ReadInt16();
+            Ver = NowVer == 0 ? (short)153 : NowVer; //98 00
+            Console.WriteLine($"Ver: {Ver}");
             for (int z = 0; z < numberOfChild; z++)
                 obj.Child.Add(AA47Select(f, "", obj));
             Vector3 scaleX = new Vector3(f.ReadSingle(), f.ReadSingle(), f.ReadSingle());

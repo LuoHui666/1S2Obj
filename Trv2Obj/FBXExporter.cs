@@ -30,7 +30,7 @@ namespace _1S2Fbx
             FbxSaveOptions options = new FbxSaveOptions(FileFormat.FBX7700Binary);
             //FbxSaveOptions options = new FbxSaveOptions(FileFormat.FBX7700ASCII);
             options.EmbedTextures = true;               // 嵌入貼圖
-            options.ExportLegacyMaterialProperties = false; // 兼容舊版材質屬性
+            //options.ExportLegacyMaterialProperties = false; // 兼容舊版材質屬性
             scene.Save(outputFile, options);
 
             foreach (var texName in FileNotFoundList)

@@ -48,11 +48,11 @@ namespace _1S2Fbx
             if (partObj.Properties.TryGetValue("ReCamera", out string camera))
             {
                 var parts = camera.Split('/');
-                if (float.TryParse(parts[4], System.Globalization.NumberStyles.Float,
+                if (float.TryParse(parts[1], System.Globalization.NumberStyles.Float,
                         System.Globalization.CultureInfo.InvariantCulture, out float fovX) &&
-                    float.TryParse(parts[6], System.Globalization.NumberStyles.Float,
+                    float.TryParse(parts[3], System.Globalization.NumberStyles.Float,
                         System.Globalization.CultureInfo.InvariantCulture, out float 近距剪切) &&
-                    float.TryParse(parts[8], System.Globalization.NumberStyles.Float,
+                    float.TryParse(parts[5], System.Globalization.NumberStyles.Float,
                         System.Globalization.CultureInfo.InvariantCulture, out float 遠距剪切))
                 {
                     var cam = new Camera(ProjectionType.Perspective);

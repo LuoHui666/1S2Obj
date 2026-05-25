@@ -1071,6 +1071,15 @@ namespace Obj21S
                 bw.Write((int)Alpha.AlphaFunction);
                 bw.Write((byte)Alpha.AlphaRef);
             }
+            else if (node.Name.Contains("_hidden"))
+            {
+                bw.Write(true);
+                bw.Write(Str2Hex("AA 47 " + Adler32Hex("AlphaProperty")));
+                bw.Write((short)id++);
+                bw.Write(Str2Hex("01 05 00 00 00 06 00 00 00 00 05 00 00 00 00"));
+                mat = new Texture();
+                mat.FileName = "transparency";
+            }
             else
                 bw.Write(false);
             //AA 47 45 06 39 32 BackFaceProperty
@@ -1112,8 +1121,8 @@ namespace Obj21S
                 bw.Write(Encoding.Unicode.GetBytes(text));
                 bw.Write((int)mat.WrapModeU + 1);
                 bw.Write((int)mat.WrapModeV + 1);
-                int MinFilter = 2; // MINFILTER if == 3, MAXANISOTROPY = u9
-                                   //Console.WriteLine(mat.MinFilter);
+                int MinFilter = 2;
+                //Console.WriteLine(mat.MinFilter);
                 bw.Write(MinFilter);
                 int MagFilter = 2;
                 //Console.WriteLine(mat.MagFilter);
@@ -1150,16 +1159,15 @@ namespace Obj21S
                     }
                 }
 
-                if (opacityValue != null && foundName != null)
-                    if (opacityValue is double dVal)
-                        bw.Write((float)dVal);
-                    else
-                        bw.Write((float)1);
+                if (opacityValue != null && foundName != null && opacityValue is double dVal)
+                    bw.Write((float)dVal);
+                else
+                    bw.Write((float)1);
 
                 //AlphaTontroller
                 bw.Write(false);
 
-                //Property
+                //交互Property
                 if (dict.TryGetValue("TextureProperty", out string textureTree))
                 {
                     bw.Write(true);
@@ -1168,7 +1176,17 @@ namespace Obj21S
                     var Property = ParsePropertyText(textureTree);
                     Program.WriteProperty(Property, bw);
                 }
-                else if (node.Name.Contains("_hidden") || node.Name.Contains("_col") || node.Name.Contains("_ani_"))//某遊戲關鍵字
+                else if (node.Name.Contains("_col"))//名字關鍵字也可以添加碰撞
+                {
+                    //根據名字來判斷添加碰撞體
+                    bw.Write(true);
+                    bw.Write(Str2Hex("AA 27"));
+                    bw.Write((short)MeshId++);
+                    textureTree = "- property : \"\"\r\n  - road : \"\"\r\n";
+                    var Property = ParsePropertyText(textureTree);
+                    Program.WriteProperty(Property, bw);
+                }
+                else if (true)//某遊戲關鍵字 !node.Name.Contains("_nocol")
                 {
                     //根據名字來判斷添加碰撞體
                     bw.Write(true);

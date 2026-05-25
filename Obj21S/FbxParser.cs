@@ -9,8 +9,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Net;
-using System.Security.Policy;
 using System.Text;
 
 namespace Obj21S
@@ -501,8 +499,17 @@ namespace Obj21S
                                 var uvElement = mesh.VertexElements.OfType<VertexElementUV>().FirstOrDefault();
                                 if (uvElement != null && uvElement.Data.Count != mesh.ControlPoints.Count)
                                 {
-                                    Console.WriteLine($"wtfuv: {uvElement.Data.Count} / {mesh.ControlPoints.Count}");
-                                    Console.ReadLine();
+                                    //處理可能沒有uv的模型
+                                    //Console.WriteLine($"Fix UV Count: {uvElement.Data.Count} / {mesh.ControlPoints.Count}");
+                                    //多除少補
+                                    while (uvElement.Data.Count < mesh.ControlPoints.Count)
+                                    {
+                                        uvElement.Data.Add(new FVector4(0, 0, 0, 0));
+                                    }
+                                    while (uvElement.Data.Count > mesh.ControlPoints.Count)
+                                    {
+                                        uvElement.Data.RemoveAt(uvElement.Data.Count - 1);
+                                    }
                                 }
                                 if (uvElement != null)
                                 {
@@ -1161,22 +1168,19 @@ namespace Obj21S
                     var Property = ParsePropertyText(textureTree);
                     Program.WriteProperty(Property, bw);
                 }
+                else if (node.Name.Contains("_hidden") || node.Name.Contains("_col") || node.Name.Contains("_ani_"))//某遊戲關鍵字
+                {
+                    //根據名字來判斷添加碰撞體
+                    bw.Write(true);
+                    bw.Write(Str2Hex("AA 27"));
+                    bw.Write((short)MeshId++);
+                    textureTree = "- property : \"\"\r\n  - road : \"\"\r\n";
+                    var Property = ParsePropertyText(textureTree);
+                    Program.WriteProperty(Property, bw);
+                }
                 else
                 {
-                    if (true)
-                    {
-                        bw.Write(false);
-                    }
-                    else
-                    {
-                        //測試碰撞體
-                        bw.Write(true);
-                        bw.Write(Str2Hex("AA 27"));
-                        bw.Write((short)MeshId++);
-                        textureTree = "- property : \"\"\r\n  - road : \"\"\r\n";
-                        var Property = ParsePropertyText(textureTree);
-                        Program.WriteProperty(Property, bw);
-                    }
+                    bw.Write(false);
                 }
             }
             else
@@ -1289,12 +1293,31 @@ namespace Obj21S
                 Console.WriteLine($"Obj not found: CheckPoint_TrackLine");
                 Console.ReadLine();
             }
-            //CheckPoint_TrackLine的頂點收集
+
+            //使用了矩陣來適配軸的問題
             var tlPoints = track.Entities.OfType<Line>().FirstOrDefault()?.ControlPoints;
             if (tlPoints == null)
             {
                 bw.Write((int)0);
                 return;
+            }
+            for (int i = 0; i < tlPoints.Count; i++)
+            {
+                var p = tlPoints[i];
+
+                Vector4 local = new Vector4(
+                    (float)p.X,
+                    (float)p.Y,
+                    (float)p.Z,
+                    1);
+
+                Vector4 finalPos = track.Transform.TransformMatrix * local;
+
+                tlPoints[i] = new Vector4(
+                    (float)finalPos.X,
+                    (float)finalPos.Y,
+                    (float)finalPos.Z,
+                    1);
             }
 
             //CheckPoint_檢查點的頂點收集
@@ -1311,6 +1334,25 @@ namespace Obj21S
             {
                 float[] center = new float[3];
                 var cpVertices = cpNode.Entities.OfType<Mesh>().FirstOrDefault().ControlPoints;
+                //適配中心軸
+                for (int i = 0; i < cpVertices.Count; i++)
+                {
+                    var p = cpVertices[i];
+
+                    Vector4 local = new Vector4(
+                        (float)p.X,
+                        (float)p.Y,
+                        (float)p.Z,
+                        1);
+
+                    Vector4 finalPos = cpNode.Transform.TransformMatrix * local;
+
+                    cpVertices[i] = new Vector4(
+                        (float)finalPos.X,
+                        (float)finalPos.Y,
+                        (float)finalPos.Z,
+                        1);
+                }
                 foreach (var v in cpVertices)
                 {
                     center[0] += (float)v.X;
@@ -1404,7 +1446,7 @@ namespace Obj21S
 
                     if (!valid)
                     {
-                        Console.WriteLine($"'{cpNode.Name}' 不在TrackLine點上 ({p[0]:F3},{p[1]:F3},{p[2]:F3})");
+                        Console.WriteLine($"{cpNode.Name}: {minX}  {maxX}  {minY}  {maxY}  {minZ}  {maxZ} 不在TrackLine點上 ({p[0]:F3},{p[1]:F3},{p[2]:F3})");
                         Console.ReadLine();
                     }
                 }

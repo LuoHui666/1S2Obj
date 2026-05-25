@@ -88,7 +88,7 @@ namespace _1S2Obj
             ToRailZone = E7 03 EE 14
             */
             //3dmax腳本命令
-            //newPoint = point pos:[-0.7400464,-0.06691573,-1.399701E-07]
+            //newPoint = point pos:[331.082092,569.548462 ,108.484695]
             /*下雨
              * - attributes:
                 rainVolume: '1.0'
@@ -109,7 +109,7 @@ namespace _1S2Obj
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_R02\track.1s";
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\ice_R08\track.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\sky\하수처리장\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\beach_R04\track - 副本.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\sky\공중폭포\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\airMobile\common\lod.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";

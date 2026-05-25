@@ -115,27 +115,47 @@ namespace _1S2Fbx
             {
                 //是樣條線
                 Line line = new Line();
-
                 HashSet<string> uniquePoints = new HashSet<string>();
+
+                //修改成中心軸
+                var ObjCenter = GetObjCenter(partObj);
                 foreach (var v in partObj.Vertices)
                 {
-                    string pointKey = $"{v[0]},{v[1]},{v[2]}";
+                    float x = v[0] - (float)ObjCenter.X;
+                    float y = v[1] - (float)ObjCenter.Y;
+                    float z = v[2] - (float)ObjCenter.Z;
+
+                    string pointKey = $"{x},{y},{z}";
+
                     if (!uniquePoints.Contains(pointKey))
                     {
-                        line.ControlPoints.Add(new Vector4(v[0], v[1], v[2], 1));
+                        line.ControlPoints.Add(new Vector4(x, y, z, 1));
                         uniquePoints.Add(pointKey);
                     }
-                    else
-                    {
-                        //Console.WriteLine($"Duplicate point found and skipped: [{v[0]}, {v[1]}, {v[2]}]");
-                    }
                 }
+
                 line.MakeDefaultIndices();
                 node.Entity = line;
+                node.Transform.Translation = ObjCenter;
             }
             else if (partObj.Vertices != null && partObj.Vertices.Count > 0)
             {
                 Mesh mesh = new Mesh();
+
+                //檢查點需要把軸移動到中心
+                if (partObj.Name.IndexOf("CheckPoint", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    var objCenter = GetObjCenter(partObj);
+                    for (int i = 0; i < partObj.Vertices.Count; i++)
+                    {
+                        var v = partObj.Vertices[i];
+
+                        v[0] -= (float)objCenter.X;
+                        v[1] -= (float)objCenter.Y;
+                        v[2] -= (float)objCenter.Z;
+                    }
+                    node.Transform.Translation = objCenter;
+                }
 
                 // ---- 顶点 ----
                 foreach (var v in partObj.Vertices)
@@ -393,6 +413,32 @@ namespace _1S2Fbx
             // 递归子节点
             foreach (var child in partObj.Child)
                 ExportPartObjToNode(scene, node, child, localMatrix);
+        }
+        static Vector3 GetObjCenter(_1S2Obj.PartObj partObj)
+        {
+            float minX = float.MaxValue;
+            float minY = float.MaxValue;
+            float minZ = float.MaxValue;
+
+            float maxX = float.MinValue;
+            float maxY = float.MinValue;
+            float maxZ = float.MinValue;
+
+            foreach (var v in partObj.Vertices)
+            {
+                if (v[0] < minX) minX = v[0];
+                if (v[1] < minY) minY = v[1];
+                if (v[2] < minZ) minZ = v[2];
+
+                if (v[0] > maxX) maxX = v[0];
+                if (v[1] > maxY) maxY = v[1];
+                if (v[2] > maxZ) maxZ = v[2];
+            }
+
+            float centerX = (minX + maxX) * 0.5f;
+            float centerY = (minY + maxY) * 0.5f;
+            float centerZ = (minZ + maxZ) * 0.5f;
+            return new Vector3(centerX, centerY, centerZ);
         }
         static bool IsOrthogonal(_1S2Obj.Vector3[] basis, float epsilon = 1e-4f)
         {

@@ -1147,19 +1147,14 @@ namespace Obj21S
                 string[] possibleNames = { "opacity", "transparency", "alpha", "TransparencyFactor", "Alpha", "Opacity" };
 
                 object opacityValue = null;
-                string foundName = null;
-
                 foreach (var name in possibleNames)
                 {
                     opacityValue = mat.GetProperty(name);
                     if (opacityValue != null)
-                    {
-                        foundName = name;
                         break;
-                    }
                 }
 
-                if (opacityValue != null && foundName != null && opacityValue is double dVal)
+                if (opacityValue is double dVal)
                     bw.Write((float)dVal);
                 else
                     bw.Write((float)1);

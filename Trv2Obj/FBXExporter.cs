@@ -303,7 +303,7 @@ namespace _1S2Fbx
                 string ad = Path.Combine(objDir, "..", "..", "zeta_"); //最終廣告牌貼圖
                 string stuff = Path.Combine(objDir, "..", "..", "stuff");//動畫模型的貼圖
                 string item = Path.Combine(objDir, "..", "common");
-                var oldDir = Path.Combine(objDir, "..", "..","..");//舊版貼圖目錄
+                var oldDir = Path.Combine(objDir, "..", "..","..","..", "DataRaw");//舊版貼圖目錄
                 string foundPath = null;
 
                 foreach (var dir in new[] { objDir, themeDir2, themeCommonDir2, theme, themeDir, themeCommonDir, ad, stuff, item, oldDir })
@@ -328,7 +328,7 @@ namespace _1S2Fbx
                             }
                             catch (Exception e)
                             {
-                                Console.WriteLine($"ERROR(Texture): {e.Message}");
+                                Console.WriteLine($"ERROR(Texture) {ext}: {e.Message}");
                             }
                         }
                         else

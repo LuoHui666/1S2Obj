@@ -112,7 +112,8 @@ namespace _1S2Obj
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\beach_R04\track - 副本.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\sky\공중폭포\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\airMobile\common\lod.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\1\1.1s";
+                filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test2.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\enchant.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\whiteKnight1\model.1s";
@@ -282,7 +283,7 @@ namespace _1S2Obj
             using (BinaryReader f = new BinaryReader(fs))
             {
                 List<PartObj> objs = new List<PartObj>();
-                if (Path.GetFileNameWithoutExtension(filepath).Contains("track"))
+                if (true || Path.GetFileNameWithoutExtension(filepath).Contains("track"))
                 {
                     var Container = AA47Select(f, "", new PartObj());
                     //track.xml 存在TrackContainer處理

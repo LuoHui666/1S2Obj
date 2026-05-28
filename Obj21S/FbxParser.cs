@@ -142,16 +142,54 @@ namespace Obj21S
                                 bw.Write(Str2Hex("00 00 00 00 00")); // unknow
 
                                 var MiniMapMesh = 功能.Entities.OfType<Mesh>().FirstOrDefault();
-                                var v0 = MiniMapMesh.ControlPoints[0];
-                                var v1 = MiniMapMesh.ControlPoints[1];
-                                float side = (float)Math.Sqrt(
-                                    Math.Pow(v1.X - v0.X, 2) +
-                                    Math.Pow(v1.Y - v0.Y, 2)
-                                );
-                                float scale = 256.0f / side;
+                                //烘焙頂點
+                                Matrix4 globalMatrix = 功能.ParentNode.Transform.TransformMatrix * 功能.Transform.TransformMatrix;
+                                var cps = MiniMapMesh.ControlPoints;
 
-                                bw.Write((float)功能.Transform.Translation.X);
-                                bw.Write((float)功能.Transform.Translation.Y);
+                                // BoundingBox
+                                float minX = float.MaxValue;
+                                float minY = float.MaxValue;
+
+                                float maxX = float.MinValue;
+                                float maxY = float.MinValue;
+
+                                // 烘焙頂點 + 統計範圍
+                                for (int i = 0; i < cps.Count; i++)
+                                {
+                                    var p = cps[i];
+
+                                    Vector4 local = new Vector4(
+                                        (float)p.X,
+                                        (float)p.Y,
+                                        (float)p.Z,
+                                        1);
+
+                                    Vector4 world = globalMatrix * local;
+
+                                    // 坐標系轉換
+                                    float x = (float)world.X;
+                                    float y = -(float)world.Z;
+                                    float z = (float)world.Y;
+
+                                    // 回寫 baked vertex
+                                    cps[i] = new Vector4(x, y, z, 1);
+
+                                    // 更新 BoundingBox
+                                    if (x < minX) minX = x;
+                                    if (y < minY) minY = y;
+
+                                    if (x > maxX) maxX = x;
+                                    if (y > maxY) maxY = y;
+                                }
+                                float width = maxX - minX;
+                                float height = maxY - minY;
+                                float scale = 256.0f / Math.Max(width, height);
+
+                                float centerX = (minX + maxX) * 0.5f;
+                                float centerY = (minY + maxY) * 0.5f;
+
+                                bw.Write(centerX);
+                                bw.Write(centerY);
                                 bw.Write(scale);
 
                                 bw.Write(Str2Hex("00 01 00 00 00 01 00 00 04 00 00 00")); //minimap 其他參數 每個地圖都一樣
@@ -1318,6 +1356,8 @@ namespace Obj21S
                 bw.Write((int)0);
                 return;
             }
+            // 烘焙頂點
+            Matrix4 globalMatrix = track.ParentNode.Transform.TransformMatrix * track.Transform.TransformMatrix;
             for (int i = 0; i < tlPoints.Count; i++)
             {
                 var p = tlPoints[i];
@@ -1328,14 +1368,15 @@ namespace Obj21S
                     (float)p.Z,
                     1);
 
-                Vector4 finalPos = track.Transform.TransformMatrix * local;
+                Vector4 world = globalMatrix * local;
 
                 tlPoints[i] = new Vector4(
-                    (float)finalPos.X,
-                    (float)finalPos.Y,
-                    (float)finalPos.Z,
+                    world.X,
+                    world.Y,
+                    world.Z,
                     1);
             }
+            track.Transform.TransformMatrix = Matrix4.Identity;
 
             //CheckPoint_檢查點的頂點收集
             var cpNodes = node.ChildNodes.Where(o => o.Name.IndexOf("CheckPoint_", StringComparison.OrdinalIgnoreCase) >= 0 && o.Name.IndexOf("CheckPoint_trackline", StringComparison.OrdinalIgnoreCase) < 0).ToList();
@@ -1351,7 +1392,9 @@ namespace Obj21S
             {
                 float[] center = new float[3];
                 var cpVertices = cpNode.Entities.OfType<Mesh>().FirstOrDefault().ControlPoints;
-                //適配中心軸
+
+                //烘焙頂點
+                globalMatrix = cpNode.ParentNode.Transform.TransformMatrix * cpNode.Transform.TransformMatrix;
                 for (int i = 0; i < cpVertices.Count; i++)
                 {
                     var p = cpVertices[i];
@@ -1362,14 +1405,17 @@ namespace Obj21S
                         (float)p.Z,
                         1);
 
-                    Vector4 finalPos = cpNode.Transform.TransformMatrix * local;
+                    Vector4 world = globalMatrix * local;
 
                     cpVertices[i] = new Vector4(
-                        (float)finalPos.X,
-                        (float)finalPos.Y,
-                        (float)finalPos.Z,
+                        world.X,
+                        world.Y,
+                        world.Z,
                         1);
                 }
+                cpNode.Transform.TransformMatrix = Matrix4.Identity;
+
+                //適配中心軸
                 foreach (var v in cpVertices)
                 {
                     center[0] += (float)v.X;

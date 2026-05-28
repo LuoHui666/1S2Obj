@@ -65,12 +65,16 @@ namespace Obj21S
                 Node nodess = scene.RootNode.GetChild("ObjByLuoHui");
                 if (nodess != null)
                 {
-                    TypeName = nodess.ChildNodes[0].Name;
-                    AA47Select(nodess.ChildNodes[0], bw);
+                    var childNodes = nodess.ChildNodes
+                        .OrderByDescending(n => string.Equals(n.Name, "TrackContainer", StringComparison.OrdinalIgnoreCase))
+                        .ToList();
+
+                    TypeName = childNodes[0].Name;
+                    AA47Select(childNodes[0], bw);
                 }
                 else
                 {
-                    //非標准格式
+                    //非我的標准格式
                     var FileName = Path.GetFileNameWithoutExtension(savePath);
                     Node Container;
                     if (FileName == "track")

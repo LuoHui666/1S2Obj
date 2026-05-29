@@ -538,35 +538,33 @@ namespace Obj21S
                                 bw.Write(false);
 
                                 //UV
-                                var uvElement = mesh.VertexElements.OfType<VertexElementUV>().FirstOrDefault();
-                                if (uvElement != null && uvElement.Data.Count != mesh.ControlPoints.Count)
+                                var uvElements = mesh.VertexElements.OfType<VertexElementUV>().ToList();
+                                bw.Write((short)uvElements.Count); // UV Channel 數量
+                                foreach (var uvElement in uvElements)
                                 {
-                                    //處理可能沒有uv的模型
-                                    //Console.WriteLine($"Fix UV Count: {uvElement.Data.Count} / {mesh.ControlPoints.Count}");
-                                    //多除少補
-                                    while (uvElement.Data.Count < mesh.ControlPoints.Count)
+                                    // 處理 UV 數量不一致
+                                    if (uvElement.Data.Count != mesh.ControlPoints.Count)
                                     {
-                                        uvElement.Data.Add(new FVector4(0, 0, 0, 0));
+                                        // 少補
+                                        while (uvElement.Data.Count < mesh.ControlPoints.Count)
+                                        {
+                                            uvElement.Data.Add(new FVector4(0, 0, 0, 0));
+                                        }
+
+                                        // 多刪
+                                        while (uvElement.Data.Count > mesh.ControlPoints.Count)
+                                        {
+                                            uvElement.Data.RemoveAt(
+                                                uvElement.Data.Count - 1);
+                                        }
                                     }
-                                    while (uvElement.Data.Count > mesh.ControlPoints.Count)
-                                    {
-                                        uvElement.Data.RemoveAt(uvElement.Data.Count - 1);
-                                    }
-                                }
-                                if (uvElement != null)
-                                {
-                                    bw.Write(true);
-                                    bw.Write(false);
+
+                                    // 輸出 UV
                                     foreach (var item in uvElement.Data)
                                     {
                                         bw.Write(item.X);
                                         bw.Write(1 - item.Y);
                                     }
-                                }
-                                else
-                                {
-                                    bw.Write(false);
-                                    bw.Write(false); //?
                                 }
 
                                 //AA 47 3B 06 E9 30 MorphTontroller

@@ -542,28 +542,41 @@ namespace Obj21S
                                 bw.Write((short)uvElements.Count); // UV Channel 數量
                                 foreach (var uvElement in uvElements)
                                 {
-                                    // 處理 UV 數量不一致
-                                    if (uvElement.Data.Count != mesh.ControlPoints.Count)
-                                    {
-                                        // 少補
-                                        while (uvElement.Data.Count < mesh.ControlPoints.Count)
-                                        {
-                                            uvElement.Data.Add(new FVector4(0, 0, 0, 0));
-                                        }
+                                    FVector4[] vertexUVs = new FVector4[mesh.ControlPoints.Count];
 
-                                        // 多刪
-                                        while (uvElement.Data.Count > mesh.ControlPoints.Count)
+                                    bool[] assigned = new bool[mesh.ControlPoints.Count];
+
+                                    int polygonVertexIndex = 0;
+
+                                    foreach (var poly in mesh.Polygons)
+                                    {
+                                        foreach (int cpIndex in poly)
                                         {
-                                            uvElement.Data.RemoveAt(
-                                                uvElement.Data.Count - 1);
+                                            if (polygonVertexIndex >= uvElement.Indices.Count)
+                                                break;
+
+                                            int uvIndex = uvElement.Indices[polygonVertexIndex];
+
+                                            if (uvIndex >= 0 && uvIndex < uvElement.Data.Count)
+                                            {
+                                                if (!assigned[cpIndex])
+                                                {
+                                                    vertexUVs[cpIndex] = uvElement.Data[uvIndex];
+                                                    assigned[cpIndex] = true;
+                                                }
+                                            }
+
+                                            polygonVertexIndex++;
                                         }
                                     }
 
-                                    // 輸出 UV
-                                    foreach (var item in uvElement.Data)
+                                    // 輸出 Vertex UV
+                                    for (int i = 0; i < vertexUVs.Length; i++)
                                     {
-                                        bw.Write(item.X);
-                                        bw.Write(1 - item.Y);
+                                        var uv = vertexUVs[i];
+
+                                        bw.Write(uv.X);
+                                        bw.Write(1 - uv.Y);
                                     }
                                 }
 
@@ -867,9 +880,44 @@ namespace Obj21S
                 : new Dictionary<string, string>();
 
             bw.Write(Str2Hex("00 00 00 00 00 EE E3 6C 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01"));
-            var mat = (node.Materials != null && node.Materials.Count > 0)
-                ? node.Materials[0]?.GetTexture(Material.MapDiffuse) as Texture
-                : null;
+
+            Texture mat = null;
+            if (node.Materials != null && node.Materials.Count > 0)
+            {
+                var material = node.Materials[0];
+
+                // 傳統材質
+                mat = material.GetTexture(Material.MapDiffuse) as Texture;
+
+                // ShaderMaterial / Physical Material
+                if (mat == null)
+                {
+                    foreach (var slot in material)
+                    {
+                        if (slot?.Texture is Texture t &&
+                            slot.SlotName.IndexOf(
+                                "base_color",
+                                StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            mat = t;
+                            break;
+                        }
+                    }
+                }
+
+                // 還找不到就取第一張貼圖
+                if (mat == null)
+                {
+                    foreach (var slot in material)
+                    {
+                        if (slot?.Texture is Texture t)
+                        {
+                            mat = t;
+                            break;
+                        }
+                    }
+                }
+            }
 
             //AA 47 67 05 0D 25 VisTontroller 控制物件顯示/隱藏、遮擋、事件觸發可視化
             bw.Write(false);
@@ -1120,6 +1168,14 @@ namespace Obj21S
                 mat = new Texture();
                 mat.FileName = "transparency";
             }
+            else if (true) //兜底透明處理
+            {
+                bw.Write(true);
+                bw.Write(Str2Hex("AA 47 " + Adler32Hex("AlphaProperty")));
+                bw.Write((short)id++);
+
+                bw.Write(Str2Hex("00 01 00 00 00 03 00 00 00 01 05 00 00 00 7F"));
+            }
             else
                 bw.Write(false);
             //AA 47 45 06 39 32 BackFaceProperty
@@ -1133,6 +1189,14 @@ namespace Obj21S
                     mode == "Front" ? 2 :
                     mode == "Back" ? 3 : 0; // 默認值
                 bw.Write((int)GetCullMode(value));
+            }
+            else if (node.Name.Contains("_backface"))
+            {
+                bw.Write(true);
+                bw.Write(Str2Hex("AA 47 " + Adler32Hex("BackFaceProperty")));
+                bw.Write((short)id++);
+
+                bw.Write((int)1); //兩面都顯示
             }
             else
                 bw.Write(false);
@@ -1203,6 +1267,99 @@ namespace Obj21S
                 bw.Write(false);
 
                 //交互Property
+                /*
+                 TextureProperty=- property : ""
+                  - road : ""
+                    [movable = "true"]
+                    [surface = "DF3.0"]
+
+                "DF3.0" 變速  3.0減速   0.5加速  1.0基準?
+                "DJ-20/-50/40" 紅色彈簧 方向/速度/高度?
+                "BS1.0" 綠色加速器 
+                "JM2.0/0.2" /紅色彈簧 高度/偏移
+                "slip" 打滑
+                "리셋" 復位
+                "MRx+" 反重力
+                "bcharge" 自動集氣
+                "retire" 無碰撞體?
+                "pit" 未知?
+
+                //踩到的音效 DataRaw\sound\fx\
+                            if (nameUpper.Contains("나무") || nameUpper.Contains("WOOD"))
+                                roadAttributes["sound"] = "나무다리";
+                            else if (nameUpper.Contains("돌") || nameUpper.Contains("STONE"))
+                                roadAttributes["sound"] = nameUpper.Contains("다리") ? "돌다리" : "돌바닥";
+                            else if (nameUpper.Contains("눈") || nameUpper.Contains("SNOW"))
+                                roadAttributes["sound"] = "눈바닥";
+                            else if (nameUpper.Contains("모래") || nameUpper.Contains("SAND"))
+                                roadAttributes["sound"] = "모래바닥";
+                            else if (nameUpper.Contains("물") || nameUpper.Contains("WATER"))
+                                roadAttributes["sound"] = "물밟기";
+                            else if (nameUpper.Contains("SLIDE"))
+                                roadAttributes["sound"] = "미끄러운바닥";
+                            else if (nameUpper.Contains("얼음") || nameUpper.Contains("ICE"))
+                                roadAttributes["sound"] = "얼음다리";
+                            else if (nameUpper.Contains("부스터") || nameUpper.Contains("BOOST"))
+                                roadAttributes["sound"] = "부스터존";
+                            else if (nameUpper.Contains("수풀") || nameUpper.Contains("GRASS"))
+                                roadAttributes["sound"] = "수풀바닥";
+                            else if (nameUpper.Contains("강철") || nameUpper.Contains("철") || nameUpper.Contains("METAL"))
+                            {
+                                // 金屬類：優先用更精確的
+                                if (nameUpper.Contains("철길"))
+                                    roadAttributes["sound"] = nameUpper.Contains("다리") ? "철길다리" : "철길바닥";
+                                else if (nameUpper.Contains("다리"))
+                                    roadAttributes["sound"] = "강철다리";
+                                else
+                                    roadAttributes["sound"] = "철바닥";
+                            }
+
+                            // 3. 可移動物件？
+                            //if (nameUpper.Contains("MOVABLE") || nameUpper.Contains("MOVE"))
+                            //{
+                            //    roadAttributes["movable"] = "true";
+                            //}
+
+                            var Property = new PropertyNode
+                            {
+                                Name = "property",
+                                Value = "",
+                                Attributes = new Dictionary<string, string>(),
+                                Children = new List<PropertyNode>
+                                {
+                                    new PropertyNode
+                                    {
+                                        Name = "road", //碰撞體
+                                        Value = "",
+                                        Attributes = roadAttributes,
+                                        Children = new List<PropertyNode>()
+                                    },
+                                    //new PropertyNode
+                                    //{
+                                    //    Name = "shadowed",
+                                    //    Desc = "",
+                                    //    Attributes = new Dictionary<string, string>
+                                    //    {
+                                    //        //{ "r", "128" },
+                                    //        //{ "g", "128" },
+                                    //        //{ "b", "128" },
+                                    //    },
+                                    //    Children = new List<PropertyNode>()
+                                    //},
+                                    //new PropertyNode
+                                    //{
+                                    //    Name = "alphaBias",
+                                    //    Desc = "",
+                                    //    Attributes = new Dictionary<string, string>
+                                    //    {
+                                    //        { "val", "9900" },
+                                    //    },
+                                    //    Children = new List<PropertyNode>()
+                                    //}
+                                }
+                            };
+                            WriteProperty(Property, bw);
+                 * */
                 if (dict.TryGetValue("TextureProperty", out string textureTree))
                 {
                     bw.Write(true);
@@ -1221,16 +1378,17 @@ namespace Obj21S
                     var Property = ParsePropertyText(textureTree);
                     Program.WriteProperty(Property, bw);
                 }
-                else if (true)//某遊戲關鍵字 !node.Name.Contains("_nocol")
-                {
-                    //根據名字來判斷添加碰撞體
-                    bw.Write(true);
-                    bw.Write(Str2Hex("AA 27"));
-                    bw.Write((short)MeshId++);
-                    textureTree = "- property : \"\"\r\n  - road : \"\"\r\n";
-                    var Property = ParsePropertyText(textureTree);
-                    Program.WriteProperty(Property, bw);
-                }
+                //string[] NoColKeywords = { "TREE", "GRASS","NOCOL" }; //沒碰撞體關鍵字
+                //else if (true)//某遊戲關鍵字 !node.Name.Contains("_nocol")
+                //{
+                //    //根據名字來判斷添加碰撞體
+                //    bw.Write(true);
+                //    bw.Write(Str2Hex("AA 27"));
+                //    bw.Write((short)MeshId++);
+                //    textureTree = "- property : \"\"\r\n  - road : \"\"\r\n";
+                //    var Property = ParsePropertyText(textureTree);
+                //    Program.WriteProperty(Property, bw);
+                //}
                 else
                 {
                     bw.Write(false);

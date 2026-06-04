@@ -106,7 +106,6 @@ namespace Obj21S
                 }
             }
         }
-
         private static void CheckTransformModify(Node node,bool IsCheckUV = false)
         {
             //檢查是否為默認uv

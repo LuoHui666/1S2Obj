@@ -25,6 +25,14 @@ namespace _1S2Fbx
             _filepath = filepath;
             SavePath = Path.GetDirectoryName(outputFile);
             Scene scene = new Scene();
+            scene.AssetInfo.AxisSystem = new AxisSystem(
+                CoordinateSystem.RightHanded, // CoordAxis = 0
+                Axis.YAxis,   // UpAxis = 1
+                Axis.ZAxis   // FrontAxis = 2
+            );
+            scene.AssetInfo.Title = "1S2Fbx By LuoHui";
+            scene.AssetInfo.Author = $"LuoHui";
+            scene.AssetInfo.UnitScaleFactor = 2.54; //同步max單位
             ExportPartObjToNode(scene, scene.RootNode, rootPartObj, Matrix4.Identity);
 
             FbxSaveOptions options = new FbxSaveOptions(FileFormat.FBX7700Binary);
@@ -48,12 +56,9 @@ namespace _1S2Fbx
             if (partObj.Properties.TryGetValue("ReCamera", out string camera))
             {
                 var parts = camera.Split('/');
-                if (float.TryParse(parts[1], System.Globalization.NumberStyles.Float,
-                        System.Globalization.CultureInfo.InvariantCulture, out float fovX) &&
-                    float.TryParse(parts[3], System.Globalization.NumberStyles.Float,
-                        System.Globalization.CultureInfo.InvariantCulture, out float 近距剪切) &&
-                    float.TryParse(parts[5], System.Globalization.NumberStyles.Float,
-                        System.Globalization.CultureInfo.InvariantCulture, out float 遠距剪切))
+                if (float.TryParse(parts[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float fovX) &&
+                    float.TryParse(parts[3], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float 近距剪切) &&
+                    float.TryParse(parts[5], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float 遠距剪切))
                 {
                     var cam = new Camera(ProjectionType.Perspective);
                     cam.ApertureMode = ApertureMode.HorizAndVert;
@@ -695,19 +700,9 @@ namespace _1S2Fbx
         {
             Scene scene = new Scene();
             Node root = scene.RootNode.CreateChildNode("Root");
-
-            // ===== Bone 1 =====
-            Node bone1 = new Node("Bone_1");
-            bone1.Entity = new Skeleton(); // 標記為骨骼
-            bone1.Transform.SetTranslation(0, 0, 0);
-            root.AddChildNode(bone1);
-
-            // ===== Bone 2（子骨）=====
-            Node bone2 = new Node("Bone_2");
-            bone2.Entity = new Skeleton(); // 標記為骨骼
-            bone2.Transform.SetTranslation(0, 10, 0);
-
-            bone1.AddChildNode(bone2);
+            var box = new Box().ToMesh();
+            Node boxNode = root.CreateChildNode("Box", box);
+            root.AddChildNode(boxNode);
             scene.Save(@"C:\Users\Administrator\Desktop\1\testfbx.fbx");
             Console.ReadLine();
         }

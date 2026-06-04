@@ -28,7 +28,7 @@ namespace _1S2Fbx
             ExportPartObjToNode(scene, scene.RootNode, rootPartObj, Matrix4.Identity);
 
             FbxSaveOptions options = new FbxSaveOptions(FileFormat.FBX7700Binary);
-            //FbxSaveOptions options = new FbxSaveOptions(FileFormat.FBX7700ASCII);
+            options = new FbxSaveOptions(FileFormat.FBX7700ASCII);
             //options.EmbedTextures = true;               // 嵌入貼圖
             //options.ExportLegacyMaterialProperties = false; // 兼容舊版材質屬性
             scene.Save(outputFile, options);

@@ -65,6 +65,13 @@ namespace Obj21S
                 Node nodess = scene.RootNode.GetChild("ObjByLuoHui");
                 if (nodess != null)
                 {
+                    //檢查transform是否被修改
+                    CheckTransformModify(nodess);
+                    
+                    //根對象有矩陣變換問題要修復
+                    var pos = nodess.Transform.Translation;
+                    nodess.Transform.TransformMatrix = Matrix4.Translate(pos);
+
                     var childNodes = nodess.ChildNodes
                         .OrderByDescending(n => string.Equals(n.Name, "TrackContainer", StringComparison.OrdinalIgnoreCase))
                         .ToList();
@@ -99,6 +106,98 @@ namespace Obj21S
                 }
             }
         }
+
+        private static void CheckTransformModify(Node node,bool IsCheckUV = false)
+        {
+            //檢查是否為默認uv
+            if (IsCheckUV)
+            {
+                var mesh = node.Entities.OfType<Mesh>().FirstOrDefault();
+                var uv = mesh.VertexElements.OfType<VertexElementUV>().FirstOrDefault();
+                if (uv != null)
+                {
+                    float minU = float.MaxValue;
+                    float minV = float.MaxValue;
+
+                    float maxU = float.MinValue;
+                    float maxV = float.MinValue;
+
+                    foreach (var p in uv.Data)
+                    {
+                        float u = (float)p.X;
+                        float v = (float)p.Y;
+
+                        if (u < minU) minU = u;
+                        if (v < minV) minV = v;
+
+                        if (u > maxU) maxU = u;
+                        if (v > maxV) maxV = v;
+                    }
+
+                    if (Math.Abs(minU) > 0.001f || Math.Abs(minV) > 0.001f)
+                    {
+                        Console.WriteLine($"{node.Name}: 的uv禁止修改移動,請恢復默認uv");
+                        Console.ReadLine();
+                    }
+
+                    if (Math.Abs((maxU - minU) - 1.0f) > 0.05f || Math.Abs((maxV - minV) - 1.0f) > 0.05f)
+                    {
+                        Console.WriteLine($"{node.Name}: 的uv禁止修改縮放,請恢復默認uv");
+                        Console.ReadLine();
+                    }
+
+                    bool UVrotated = false;
+                    if (uv.Data.Count >= 2)
+                    {
+                        var p0 = uv.Data[0];
+                        var p1 = uv.Data[1];
+
+                        float dx = (float)(p1.X - p0.X);
+                        float dy = (float)(p1.Y - p0.Y);
+
+                        // 原始UV應該沿U方向
+                        UVrotated = Math.Abs(dy) > Math.Abs(dx);
+                    }
+                    if (UVrotated)
+                    {
+                        Console.WriteLine($"{node.Name}: 的uv禁止修改旋轉,請恢復默認uv");
+                        Console.ReadLine();
+                    }
+                }
+            }
+            else
+            {
+
+                var t = node.Transform.Translation;
+                var r = node.Transform.EulerAngles;
+                var s = node.Transform.Scaling;
+
+                bool moved =
+                    Math.Abs(t.X) > 0.001 ||
+                    Math.Abs(t.Y) > 0.001 ||
+                    Math.Abs(t.Z) > 0.001;
+
+                bool rotated =
+                    Math.Abs(r.X) > 0.001 ||
+                    Math.Abs(r.Y) > 0.001 ||
+                    Math.Abs(r.Z) > 0.001;
+
+                bool scaled =
+                    Math.Abs(s.X - 1.0) > 0.001 ||
+                    Math.Abs(s.Y - 1.0) > 0.001 ||
+                    Math.Abs(s.Z - 1.0) > 0.001;
+
+                if (moved || rotated || scaled)
+                {
+                    Console.WriteLine($"{node.Name}: 禁止修改移動旋轉縮放，需要恢復默認");
+                    Console.WriteLine($"T=({t.X:F3},{t.Y:F3},{t.Z:F3})");
+                    Console.WriteLine($"R=({r.X:F3},{r.Y:F3},{r.Z:F3})");
+                    Console.WriteLine($"S=({s.X:F3},{s.Y:F3},{s.Z:F3})");
+                    Console.ReadLine();
+                }
+            }
+        }
+
         private static void AA47Select(Node node, BinaryWriter bw)
         {
             byte[] nameBytes;
@@ -124,7 +223,10 @@ namespace Obj21S
                         bw.Write(nameBytes);
 
                         for (int i = 0; i < trackNodes.Count; i++)
+                        {
+                            trackNodes[i].Transform.TransformMatrix = trackNodes[i].EvaluateGlobalTransform(false);
                             AA47Select(trackNodes[i], bw);
+                        }
 
                         //寫入功能區
                         bw.Write((int)otherNodes.Count);
@@ -137,13 +239,23 @@ namespace Obj21S
 
                             if (功能.Name.IndexOf("xt_minimap", StringComparison.OrdinalIgnoreCase) >= 0)
                             {
+                                //檢查transform是否被修改
+                                var r = 功能.Transform.EulerAngles;
+                                if (Math.Abs(r.X) > 0.001 || Math.Abs(r.Y) > 0.001 || Math.Abs(r.Z) > 0.001)
+                                {
+                                    Console.WriteLine($"xt_minimap小地圖禁止使用旋轉,把旋轉恢復成 0,0,0");
+                                    Console.ReadLine();
+                                }
+                                //檢查uv是否被修改
+                                CheckTransformModify(功能,true);
+
                                 bw.Write(Str2Hex("AA 47 " + Adler32Hex("ToMinimap")));
                                 bw.Write((short)id++);
                                 bw.Write(Str2Hex("00 00 00 00 00")); // unknow
 
                                 var MiniMapMesh = 功能.Entities.OfType<Mesh>().FirstOrDefault();
                                 //烘焙頂點
-                                Matrix4 globalMatrix = 功能.ParentNode.Transform.TransformMatrix * 功能.Transform.TransformMatrix;
+                                Matrix4 globalMatrix = 功能.EvaluateGlobalTransform(false);
                                 var cps = MiniMapMesh.ControlPoints;
 
                                 // BoundingBox
@@ -158,32 +270,25 @@ namespace Obj21S
                                 {
                                     var p = cps[i];
 
-                                    Vector4 local = new Vector4(
-                                        (float)p.X,
-                                        (float)p.Y,
-                                        (float)p.Z,
-                                        1);
-
+                                    Vector4 local = new Vector4((float)p.X,(float)p.Y,(float)p.Z,1);
                                     Vector4 world = globalMatrix * local;
-
-                                    // 坐標系轉換
-                                    float x = (float)world.X;
-                                    float y = -(float)world.Z;
-                                    float z = (float)world.Y;
-
-                                    // 回寫 baked vertex
-                                    cps[i] = new Vector4(x, y, z, 1);
+                                    cps[i] = new Vector4(world.X, world.Y, world.Z, 1);
 
                                     // 更新 BoundingBox
-                                    if (x < minX) minX = x;
-                                    if (y < minY) minY = y;
+                                    if (world.X < minX) minX = (float)world.X;
+                                    if (world.Y < minY) minY = (float)world.Y;
 
-                                    if (x > maxX) maxX = x;
-                                    if (y > maxY) maxY = y;
+                                    if (world.X > maxX) maxX = (float)world.X;
+                                    if (world.Y > maxY) maxY = (float)world.Y;
                                 }
                                 float width = maxX - minX;
                                 float height = maxY - minY;
-                                float scale = 256.0f / Math.Max(width, height);
+
+                                var ImageSize = 256.0f;
+                                if (dict.TryGetValue("ImageSize", out var value))
+                                    if (float.TryParse(value, out width))
+                                        ImageSize = width;
+                                float scale = ImageSize / Math.Max(width, height);
 
                                 float centerX = (minX + maxX) * 0.5f;
                                 float centerY = (minY + maxY) * 0.5f;
@@ -1513,7 +1618,7 @@ namespace Obj21S
                 return;
             }
             // 烘焙頂點
-            Matrix4 globalMatrix = track.ParentNode.Transform.TransformMatrix * track.Transform.TransformMatrix;
+            Matrix4 globalMatrix = track.EvaluateGlobalTransform(false);
             for (int i = 0; i < tlPoints.Count; i++)
             {
                 var p = tlPoints[i];
@@ -1550,7 +1655,7 @@ namespace Obj21S
                 var cpVertices = cpNode.Entities.OfType<Mesh>().FirstOrDefault().ControlPoints;
 
                 //烘焙頂點
-                globalMatrix = cpNode.ParentNode.Transform.TransformMatrix * cpNode.Transform.TransformMatrix;
+                globalMatrix = cpNode.EvaluateGlobalTransform(false);
                 for (int i = 0; i < cpVertices.Count; i++)
                 {
                     var p = cpVertices[i];

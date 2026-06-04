@@ -113,7 +113,7 @@ namespace _1S2Obj
                 //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\sky\공중폭포\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\airMobile\common\lod.1s";
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_L02_09\track.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
+                filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test2.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\enchant.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\whiteKnight1\model.1s";

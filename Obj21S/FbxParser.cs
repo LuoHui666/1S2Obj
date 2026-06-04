@@ -1036,20 +1036,18 @@ namespace Obj21S
             var AniNode = node.Scene.RootNode.SelectSingleObject(node.Name) as Node;
             bool IsValidTRSAnimation(Node node2)
             {
-                var entity = node.Entity;
-                bool isDummy = entity == null || entity.GetType().Name == "NullNode";
-                if (!isDummy)
-                    return false;
+                bool foundAnimation = false;
                 foreach (var bp in GetBindPointsFor(node2.Transform))
                 {
                     foreach (var ch in bp.Channels)
                     {
                         var seq = ch.KeyframeSequence;
-                        if (seq == null || seq.Count() < 2)
-                            return false;
+
+                        if (seq != null && seq.Count() > 2)
+                            foundAnimation = true;
                     }
                 }
-                return true;
+                return foundAnimation;
             }
             if (IsValidTRSAnimation(node))
             {

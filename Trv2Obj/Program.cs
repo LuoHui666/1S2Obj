@@ -117,7 +117,7 @@ namespace _1S2Obj
                 //filepath = @"C:\Users\Administrator\Desktop\1\test2.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\enchant.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\whiteKnight1\model.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cottonX\model.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cottonX\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\boss\titanLoader\02\body\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\dizni - 副本\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\dao\model.1s";
@@ -573,10 +573,11 @@ namespace _1S2Obj
 
                     TypeName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //end2 / ed02 / st02
                     if (TypeName == "") TypeName = j.ToString();
+
+                    //檢查點頂點座標
                     var PointZoneCountV = f.ReadInt32();
                     for (int l = 0; l < PointZoneCountV; l++)
                     {
-                        //復活點起點區域的頂點座標
                         var x = f.ReadSingle();
                         var y = f.ReadSingle();
                         var z = f.ReadSingle();
@@ -584,10 +585,21 @@ namespace _1S2Obj
                         //Console.WriteLine($"\"{TypeName}\" = v {x} {y} {z}");
                     }
 
-                    //02 00 00 00 00 00 01 00 03 00 00 00 03 00 02 00 00 00 00 00 00 00 00 00 02 00 00 00
-                    //02 00 00 00 00 00 01 00 03 00 00 00 03 00 02 00 00 00 00 00 02 00 00 00 04 00 06 00 07 00 04 00 07 00 05 00
+                    //02 00 00 00 00 00 01 00 03 00 00 00 03 00 02 00
                     //02 00 00 00 00 00 01 00 03 00 00 00 03 00 02 00 00 00 00 00 04 00 00 00 04 00 06 00 07 00 04 00 07 00 05 00 08 00 0A 00 0B 00 08 00 0B 00 09 00
-                    f.ReadBytes(0x10);
+                    //f.ReadBytes(0x10);
+
+                    //檢查點頂點索引
+                    var triangleCount = f.ReadInt32();
+                    for (int m = 0; m < triangleCount; m++)
+                    {
+                        ushort a = f.ReadUInt16();
+                        ushort b = f.ReadUInt16();
+                        ushort c = f.ReadUInt16();
+                    }
+
+
+
                     string EventName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //event:devil / slowRight / slow / 機關
                     //face索引數量
                     var PointZoneCountF = f.ReadInt32();
@@ -709,15 +721,15 @@ namespace _1S2Obj
                 //00 00 00 00 00 00 00 00 00 00 03 00 34 42 00 00 00 80 3F 00 00 00 7A 44 00
                 //00 00 00 00 00 00 00 00 00 00 54 6A 8B 42 00 00 00 80 3F 00 00 00 7A 44 00
                 //00 00 00 00 00 00 00 00 00 00 DC FF 33 42 00 00 00 80 3F 00 00 00 7A 44 00
-                var b2 = f.ReadBoolean();
+                var enabled = f.ReadBoolean();
                 var 視野X角度 = f.ReadSingle();
-                var b3 = f.ReadBoolean();
+                var hasFovXController = f.ReadBoolean();
                 var 近距剪切 = f.ReadSingle();
-                var b4 = f.ReadBoolean();
+                var hasNearClipController = f.ReadBoolean();
                 var 遠距剪切 = f.ReadSingle();
-                var b5 = f.ReadBoolean();
-                Console.WriteLine($"{b2}/{視野X角度}/{b3}/{近距剪切}/{b4}/{遠距剪切}/{b5}");
-                Mainobj.Properties.Add("ReCamera", $"{b2}/{視野X角度}/{b3}/{近距剪切}/{b4}/{遠距剪切}/{b5}");
+                var hasFarClipController = f.ReadBoolean();
+                Console.WriteLine($"{enabled}/{視野X角度}/{hasFovXController}/{近距剪切}/{hasNearClipController}/{遠距剪切}/{hasFarClipController}");
+                Mainobj.Properties.Add("ReCamera", $"{enabled}/{視野X角度}/{hasFovXController}/{近距剪切}/{hasNearClipController}/{遠距剪切}/{hasFarClipController}");
             }
             //AA 47 4C 04 53 19 TrackObject
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x4C && flag[3] == 0x04 && flag[4] == 0x53 && flag[5] == 0x19)
@@ -952,7 +964,7 @@ namespace _1S2Obj
                     new int[] { 1, 3, 4 }
                 };
 
-                //剔除方式參數
+                //剔除方式參數 邊界遮罩 / 邊界裁剪 / 邊緣阻擋??
                 var uuu1 = f.ReadByte();
                 var uuu2 = f.ReadByte();
                 var uuu3 = f.ReadByte();

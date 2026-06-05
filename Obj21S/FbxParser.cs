@@ -250,7 +250,11 @@ namespace Obj21S
 
                                 bw.Write(Str2Hex("AA 47 " + Adler32Hex("ToMinimap")));
                                 bw.Write((short)id++);
-                                bw.Write(Str2Hex("00 00 00 00 00")); // unknow
+                                nameBytes = Encoding.Unicode.GetBytes("");
+                                bw.Write(nameBytes.Length / 2);
+                                bw.Write(nameBytes);
+
+                                bw.Write(false); // unknow
 
                                 var MiniMapMesh = 功能.Entities.OfType<Mesh>().FirstOrDefault();
                                 //烘焙頂點
@@ -296,7 +300,9 @@ namespace Obj21S
                                 bw.Write(centerY);
                                 bw.Write(scale);
 
-                                bw.Write(Str2Hex("00 01 00 00 00 01 00 00 04 00 00 00")); //minimap 其他參數 每個地圖都一樣
+                                bw.Write(ImageSize); //imageWidth
+                                bw.Write(ImageSize); //imageHeight
+                                bw.Write((int)4); //bytesPerPixel
                             }
                             else if (功能.Name.IndexOf("CheckPoint", StringComparison.OrdinalIgnoreCase) >= 0)
                             {
@@ -1234,7 +1240,7 @@ namespace Obj21S
                 //    if (minTime != double.MaxValue)
                 //        Console.WriteLine($"{type}: {minTime} ~ {maxTime}");
                 //}
-                Console.WriteLine($"{AniNode.Name} Added Animation");
+                Console.WriteLine($"{AniNode.Name} Added Animation {minTime} - {maxTime}");
             }
             else
             {

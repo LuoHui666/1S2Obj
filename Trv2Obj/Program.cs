@@ -113,7 +113,7 @@ namespace _1S2Obj
                 //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\sky\공중폭포\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\airMobile\common\lod.1s";
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_L02_09\track.1s";
-                filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test2.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\enchant.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\whiteKnight1\model.1s";
@@ -283,7 +283,7 @@ namespace _1S2Obj
             using (BinaryReader f = new BinaryReader(fs))
             {
                 List<PartObj> objs = new List<PartObj>();
-                if (true || Path.GetFileNameWithoutExtension(filepath).Contains("track"))
+                if (Path.GetFileNameWithoutExtension(filepath).Contains("track"))
                 {
                     var Container = AA47Select(f, "", new PartObj());
                     //track.xml 存在TrackContainer處理
@@ -474,17 +474,24 @@ namespace _1S2Obj
             {
                 id = f.ReadInt16();
                 Mainobj.Properties[$"ToMinimapID"] = id.ToString();
-                //00 00 00 00 00
-                f.ReadBytes(0x5);
+                Mainobj.Name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
+
+                var unknow1 = f.ReadBoolean();
 
                 //小地圖中心 偏移到遊戲地圖中心
                 var x = f.ReadSingle(); //x
                 var y = f.ReadSingle(); //y
                 var Scale = f.ReadSingle(); // 縮放比
-                Console.WriteLine($"ToMinimap: {x}/{y}/{Scale} id: {id} Pos: {f.BaseStream.Position} ");
+
+                //00 01 00 00 00 01 00 00 04 00 00 00
+                var imageWidth = f.ReadInt32();
+                var imageHeight = f.ReadInt32();
+                var bytesPerPixel = f.ReadInt32(); //RGBA 每像素 4 字節
+
+                Console.WriteLine($"ToMinimap: {unknow1}/{x}/{y}/{Scale} {imageWidth}X{imageHeight}/{bytesPerPixel} id: {id} Pos: {f.BaseStream.Position} ");
 
                 //計算原尺寸的中心
-                float halfSize = 256.0f / Scale * 0.5f;
+                float halfSize = imageWidth / Scale * 0.5f;
 
                 // 先定義局部空間頂點（中心在 0,0）
                 var localVertices = new List<float[]>
@@ -524,18 +531,6 @@ namespace _1S2Obj
                     new int[] { 0, 2, 3 }
                 };
 
-                //var normals = new List<float[]>
-                //{
-                //    new float[] { 0, 0, 1 },
-                //    new float[] { 0, 0, 1 }
-                //};
-
-                //// 法線索引也用 1-based（只有一個法線，所以全是 1）
-                //var normalIndices = new List<int>
-                //{
-                //    1, 1
-                //};
-
                 // 建立 PartObj
                 var obj = new PartObj
                 {
@@ -552,8 +547,6 @@ namespace _1S2Obj
                 Mainobj.Properties.Add("TextureName", "xt_minimap");
                 Mainobj.Properties.Add("ID", id.ToString());
                 Mainobj.Properties.Add("type", "ToMinimap");
-                //00 01 00 00 00 01 00 00 04 00 00 00
-                f.ReadBytes(0xC);
             }
             //AA 47 49 02 DE 07 ToRoad
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x49 && flag[3] == 0x02 && flag[4] == 0xDE && flag[5] == 0x07) //起點終點檢查點復活點 start / end / rail

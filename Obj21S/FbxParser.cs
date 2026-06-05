@@ -287,10 +287,9 @@ namespace Obj21S
                                 float width = maxX - minX;
                                 float height = maxY - minY;
 
-                                var ImageSize = 256.0f;
-                                if (dict.TryGetValue("ImageSize", out var value))
-                                    if (float.TryParse(value, out width))
-                                        ImageSize = width;
+                                int ImageSize = 256;
+                                if (dict.TryGetValue("ImageSize", out var value) && int.TryParse(value, out var size))
+                                    ImageSize = size;
                                 float scale = ImageSize / Math.Max(width, height);
 
                                 float centerX = (minX + maxX) * 0.5f;
@@ -1843,8 +1842,16 @@ namespace Obj21S
                 {
                     bw.Write((float)cp.X); bw.Write((float)cp.Y); bw.Write((float)cp.Z);
                 }
-                //unknow
-                bw.Write(Str2Hex("02 00 00 00 00 00 01 00 03 00 00 00 03 00 02 00"));
+
+                //平面檢查點索引
+                //bw.Write(Str2Hex("02 00 00 00 00 00 01 00 03 00 00 00 03 00 02 00"));
+                bw.Write((int)checkpoint.PolygonCount);
+                foreach (var indice in checkpoint.Polygons)
+                {
+                    bw.Write((UInt16)indice[0]);
+                    bw.Write((UInt16)indice[1]);
+                    bw.Write((UInt16)indice[2]);
+                }
 
                 //機關名字 warpnext 傳送 rail滑軌
                 if (CheckPointParts.Length > 3)
@@ -1854,19 +1861,8 @@ namespace Obj21S
                 bw.Write((int)text.Length);
                 bw.Write(Encoding.Unicode.GetBytes(text));
 
-                //face索引數量,平面則0
-                if (checkpoint.PolygonCount == 2)
-                    bw.Write((int)0);
-                else
-                {
-                    bw.Write((int)checkpoint.PolygonCount);
-                    foreach (var indice in checkpoint.Polygons)
-                    {
-                        bw.Write((UInt16)indice[0]);
-                        bw.Write((UInt16)indice[1]);
-                        bw.Write((UInt16)indice[2]);
-                    }
-                }
+                //高墻檢查點索引
+                bw.Write((int)0);
 
                 //寫入 TrackLine 頂點數量和頂點
                 var trackPoints = new List<(float x, float y, float z)>();

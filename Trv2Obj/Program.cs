@@ -65,7 +65,7 @@ namespace _1S2Obj
             //PrintAdler32Results(TrackObject);
             //string[] test = { "GaugeContainer", "Container", "ReBoss", "ReLampFlare", "ReBalloon", "RePet2", "ReKart", "ReCharacter", "ToLucci", "ToMovableObject", "TrackContainer" };
             //PrintAdler32Results(test);
-            //string[] test2 = { "ReCameraman", "ToActionCamera", "ToEventMesh", "ToRailZone" };
+            //string[] test2 = { "ReCameraman", "ToActionCamera", "ToRailZone" };
             //PrintAdler32Results(test2);
             /*
             ReAirMobile = 2B 04 20 18
@@ -2999,7 +2999,7 @@ namespace _1S2Obj
                     //Console.WriteLine($"indices {v1} {v2} {v3}");
 
                     // ---- unknown ---- 全是0
-                    var u1 = f.ReadUInt16();
+                    var normalIndex = f.ReadUInt16();
                     //Console.WriteLine(u1);
                 }
 
@@ -3045,7 +3045,7 @@ namespace _1S2Obj
 
 
             List<float[]> vertices = new List<float[]>();
-            List<float[]> tangent = new List<float[]>();
+            List<float[]> normals = new List<float[]>();
             List<float[]> uvs = new List<float[]>();
             List<int[]> faces = new List<int[]>();
 
@@ -3062,35 +3062,24 @@ namespace _1S2Obj
             else
                 Console.WriteLine($"Not Vertice: Index: {lenSeek}");
 
-            //可能是顶点切线（Tangent）
-            var Tangent = f.ReadBoolean();
-            if (Tangent)
+            //法線
+            var HasNormal = f.ReadBoolean();
+            if (HasNormal)
                 for (int i = 0; i < VertLen; i++)
-                    tangent.Add(new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() });
-            //if (Tangent)
-            //{
-            //    Console.WriteLine(obj.Name);
-            //    for (int i = 0; i < VertLen; i++)
-            //    {
-            //        Console.WriteLine($"ver: {vertices[i][0]} / {vertices[i][1]} / {vertices[i][2]}");
-            //        Console.WriteLine($"tangent: {tangent[i][0]} / {tangent[i][1]} / {tangent[i][2]}");
-            //    }
-            //    Console.WriteLine();
-            //}
-            long FFSeek = f.BaseStream.Position;// 似乎是材質使用了wrap 而不是clamp的時候才有
-            var IsUnknow = f.ReadBoolean(); // 00/01 FF FF FF FF
-            if (IsUnknow)
+                    normals.Add(new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() });
+
+            var hasVertexAux = f.ReadBoolean(); // unknow?
+            if (hasVertexAux)
             {
                 for (int i = 0; i < VertLen; i++)
                 {
-                    var u1 = f.ReadUInt16();
-                    var u2 = f.ReadUInt16();
-                    if (u1 != u2 || u1 != 65535)
-                    {
-                        //wtf ff 32896 / 65408
-                        Console.WriteLine($"wtf ff {u1} / {u2}");
-                        //Console.ReadLine();
-                    }
+                    var R = f.ReadByte() / 255f;
+                    var G = f.ReadByte() / 255f;
+                    var B = f.ReadByte() / 255f;
+                    var A = f.ReadByte() / 255f;
+
+                    // 常見 FF FF FF FF = white / default
+                    // 80 80 80 FF = gray with full alpha
                 }
             }
 
@@ -3166,22 +3155,19 @@ namespace _1S2Obj
                     if (a != b && b != c && a != c)
                     {
                         if (BackFaceProperty)
-                        {
-                            //faces.Add(new int[] { c, b, a });// 有的會反轉失敗
                             faces.Add(new int[] { a, b, c });
-                        }
                         else
                             faces.Add(new int[] { a, b, c });
                     }
                 }
             }
             obj.Vertices = vertices;
-            //obj.Normal = tangent;
+            obj.Normal = normals;
             obj.Uvs = uvs;
             obj.Indices = faces;
             Console.WriteLine($"---MeshName: Id: {id} MeshId: {MeshId} VertLen: {VertLen} FacesLen: {FacesLen} Pos: {f.BaseStream.Position}");
             //模型數據單獨存儲
-            ModelList[MeshId] = (vertices, tangent, uvs, faces);
+            ModelList[MeshId] = (vertices, normals, uvs, faces);
             return obj;
         }
         public static string PrintPropertyTree(PropertyNode node, int indent = 0)

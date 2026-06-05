@@ -640,11 +640,22 @@ namespace Obj21S
                                 else
                                     bw.Write(false);
 
-                                //Tangent?
+                                //HasNormal
                                 bw.Write(false);
 
-                                //FF 區段
-                                bw.Write(false);
+                                //hasVertexAux
+                                if (false)
+                                {
+                                    bw.Write(true);
+                                    foreach (var item in mesh.ControlPoints)
+                                    {
+                                        bw.Write(Str2Hex("FF FF FF 80"));
+                                    }
+                                }
+                                else
+                                {
+                                    bw.Write(false);
+                                }
 
                                 //UV
                                 var uvElements = mesh.VertexElements.OfType<VertexElementUV>().ToList();

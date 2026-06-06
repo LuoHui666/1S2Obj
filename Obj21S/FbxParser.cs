@@ -341,12 +341,12 @@ namespace Obj21S
                             }
                             else if (功能.Name.StartsWith("ToDummy_"))
                             {
-                                bw.Write(Str2Hex("AA 47 " + Adler32Hex("ToDummy")));
-                                bw.Write((short)id++);
-
                                 var NameList = 功能.Name.Split('_');
                                 if (NameList.Length > 1)
                                 {
+                                    bw.Write(Str2Hex("AA 47 " + Adler32Hex("ToDummy")));
+                                    bw.Write((short)id++);
+
                                     var ToDummyName = NameList[1];
                                     if (NameList.Length > 2)
                                         for (int i = 0; i < NameList.Length - 2; i++)
@@ -368,19 +368,20 @@ namespace Obj21S
                                         bw.Write(false);
                                     }
 
-                                    bw.Write((float)node.Transform.TransformMatrix.m00);
-                                    bw.Write((float)node.Transform.TransformMatrix.m10);
-                                    bw.Write((float)node.Transform.TransformMatrix.m20);
-                                    bw.Write((float)node.Transform.TransformMatrix.m01);
-                                    bw.Write((float)node.Transform.TransformMatrix.m11);
-                                    bw.Write((float)node.Transform.TransformMatrix.m21);
-                                    bw.Write((float)node.Transform.TransformMatrix.m02);
-                                    bw.Write((float)node.Transform.TransformMatrix.m12);
-                                    bw.Write((float)node.Transform.TransformMatrix.m22);
+                                    var global = 功能.EvaluateGlobalTransform(false);
+                                    bw.Write((float)global.m00);
+                                    bw.Write((float)global.m10);
+                                    bw.Write((float)global.m20);
+                                    bw.Write((float)global.m01);
+                                    bw.Write((float)global.m11);
+                                    bw.Write((float)global.m21);
+                                    bw.Write((float)global.m02);
+                                    bw.Write((float)global.m12);
+                                    bw.Write((float)global.m22);
 
-                                    bw.Write((float)node.Transform.Translation.X);
-                                    bw.Write((float)node.Transform.Translation.Y);
-                                    bw.Write((float)node.Transform.Translation.Z);
+                                    bw.Write((float)global.m30);
+                                    bw.Write((float)global.m31);
+                                    bw.Write((float)global.m32);
                                     //縮放融合到矩陣了 這個外部縮放默認
                                     bw.Write((float)1);
                                     bw.Write((float)1);
@@ -389,7 +390,59 @@ namespace Obj21S
                                 }
                                 else
                                 {
-                                    Console.WriteLine($"不合法ToDummy");
+                                    Console.WriteLine($"{功能.Name}: 名字不符合 ToDummy_Name_Name");
+                                    Console.ReadLine();
+                                }
+
+                            }
+                            else if (功能.Name.StartsWith("ToItemCube_"))
+                            {
+                                var NameList = 功能.Name.Split('_');
+                                if (NameList.Length > 2 && int.TryParse(NameList[2], out int ItemIndex))
+                                {
+                                    bw.Write(Str2Hex("AA 47 " + Adler32Hex("ToItemCube")));
+                                    bw.Write((short)id++);
+
+                                    nameBytes = Encoding.Unicode.GetBytes(NameList[1]);
+                                    bw.Write(nameBytes.Length / 2);
+                                    bw.Write(nameBytes);
+
+                                    if (dict.TryGetValue("ToItemCubeProperty", out var value))
+                                    {
+                                        bw.Write(true);
+                                        bw.Write(Str2Hex("AA 27"));
+                                        bw.Write((short)MeshId++);
+                                        Program.WriteProperty(ParsePropertyText(value), bw);
+                                    }
+                                    else
+                                    {
+                                        bw.Write(false);
+                                    }
+
+                                    var global = 功能.EvaluateGlobalTransform(false);
+                                    bw.Write((float)global.m00);
+                                    bw.Write((float)global.m10);
+                                    bw.Write((float)global.m20);
+                                    bw.Write((float)global.m01);
+                                    bw.Write((float)global.m11);
+                                    bw.Write((float)global.m21);
+                                    bw.Write((float)global.m02);
+                                    bw.Write((float)global.m12);
+                                    bw.Write((float)global.m22);
+                                    
+                                    bw.Write((float)global.m30);
+                                    bw.Write((float)global.m31);
+                                    bw.Write((float)global.m32);
+                                    //縮放融合到矩陣了 這個外部縮放默認
+                                    bw.Write((float)1);
+                                    bw.Write((float)1);
+                                    bw.Write((float)1);
+
+                                    bw.Write((int)ItemIndex);
+                                }
+                                else
+                                {
+                                    Console.WriteLine($"{功能.Name}: 名字不符合 ToItemCube_Name_ID");
                                     Console.ReadLine();
                                 }
 
@@ -1854,14 +1907,13 @@ namespace Obj21S
                     bw.Write((float)cp.X); bw.Write((float)cp.Y); bw.Write((float)cp.Z);
                 }
 
-                //平面檢查點索引
-                //bw.Write(Str2Hex("02 00 00 00 00 00 01 00 03 00 00 00 03 00 02 00"));
-                bw.Write((int)checkpoint.PolygonCount);
-                foreach (var indice in checkpoint.Polygons)
+                //平面檢查點索引 開頭2個是平面 其他是高墻
+                bw.Write((int)2);
+                for (int i = 0; i < 2; i++)
                 {
-                    bw.Write((UInt16)indice[0]);
-                    bw.Write((UInt16)indice[1]);
-                    bw.Write((UInt16)indice[2]);
+                    bw.Write((UInt16)checkpoint.Polygons[i][0]);
+                    bw.Write((UInt16)checkpoint.Polygons[i][1]);
+                    bw.Write((UInt16)checkpoint.Polygons[i][2]);
                 }
 
                 //機關名字 warpnext 傳送 rail滑軌
@@ -1873,7 +1925,14 @@ namespace Obj21S
                 bw.Write(Encoding.Unicode.GetBytes(text));
 
                 //高墻檢查點索引
-                bw.Write((int)0);
+                int WallFaceCount = checkpoint.PolygonCount - 2;
+                bw.Write((int)WallFaceCount);
+                for (int i = 0; i < WallFaceCount; i++)
+                {
+                    bw.Write((UInt16)checkpoint.Polygons[i + 2][0]);
+                    bw.Write((UInt16)checkpoint.Polygons[i + 2][1]);
+                    bw.Write((UInt16)checkpoint.Polygons[i + 2][2]);
+                }
 
                 //寫入 TrackLine 頂點數量和頂點
                 var trackPoints = new List<(float x, float y, float z)>();

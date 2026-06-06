@@ -113,7 +113,7 @@ namespace _1S2Obj
                 //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\sky\공중폭포\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\airMobile\common\lod.1s";
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_I02\track.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
+                filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test2.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\enchant.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\whiteKnight1\model.1s";
@@ -574,7 +574,6 @@ namespace _1S2Obj
                     var obj = new PartObj();
                     List<float[]> vertices = new List<float[]>();
                     List<int[]> faces = new List<int[]>();
-                    List<int[]> faces2 = new List<int[]>();
 
                     TypeName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //end2 / ed02 / st02
                     if (TypeName == "") TypeName = j.ToString();
@@ -600,24 +599,7 @@ namespace _1S2Obj
                     //高墻檢查點索引
                     var CheckPointFace2Count = f.ReadInt32();
                     for (int m = 0; m < CheckPointFace2Count; m++)
-                        faces2.Add(new int[] { f.ReadUInt16() + 1, f.ReadUInt16() + 1, f.ReadUInt16() + 1 });
-                    //if (CheckPointFace2Count != 0)
-                    //{
-                    //    ushort[] indices = new ushort[CheckPointFace2Count * 3];
-                    //    for (int m = 0; m < CheckPointFace2Count * 3; m++)
-                    //        indices[m] = (ushort)(f.ReadUInt16() + 1);
-
-                    //    // Triangle List 模式
-                    //    for (int m = 0; m < indices.Length; m += 3)
-                    //    {
-                    //        ushort a = indices[m];
-                    //        ushort b = indices[m + 1];
-                    //        ushort c = indices[m + 2];
-
-                    //        if (a != b && b != c && a != c) // 避免退化
-                    //            faces.Add(new int[] { a, b, c });
-                    //    }
-                    //}
+                        faces.Add(new int[] { f.ReadUInt16() + 1, f.ReadUInt16() + 1, f.ReadUInt16() + 1 });
 
                     Console.WriteLine($"檢查點: {obj.Name} => \"{TypeName}\" 機關: \"{EventName}\" id: {id} Value: {count1} Pos: {f.BaseStream.Position}");
                     var count3 = f.ReadInt32();
@@ -799,6 +781,7 @@ namespace _1S2Obj
                 Mainobj.Coord = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
                 Mainobj.Scale = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
                 int ItemIndex = f.ReadInt32();
+                Mainobj.Name += $"_{ItemIndex}";
                 Mainobj.Properties[$"ItemIndex"] = ItemIndex.ToString();
 
                 //objs.Add(obj);

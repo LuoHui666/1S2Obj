@@ -117,7 +117,7 @@ namespace _1S2Obj
                 //filepath = @"C:\Users\Administrator\Desktop\1\test2.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\enchant.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\whiteKnight1\model.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cottonX\model.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cottonX\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\boss\titanLoader\02\body\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\dizni - 副本\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\dao\model.1s";
@@ -1569,7 +1569,7 @@ namespace _1S2Obj
                 var u6 = f.ReadInt32();
                 var startTime = f.ReadInt32();
                 var endTime = f.ReadInt32();
-                Console.WriteLine($"VisTontrollerHead: Id: {id} value: {u1}/{_loopCount}/{startTime2}/{endTime2}/{u5}/{u6}/{startTime}/{endTime} Pos: {f.BaseStream.Position}");
+                Console.WriteLine($"VisTontrollerHeader: Id: {id} value: {u1}/{_loopCount}/{startTime2}/{endTime2}/{u5}/{u6}/{startTime}/{endTime} Pos: {f.BaseStream.Position}");
 
                 //AA 27 / BB 27
                 var check = f.ReadBytes(0x2);
@@ -3680,6 +3680,7 @@ namespace _1S2Obj
             {
                 var mergedChild = new PartObj{ Name = animationParts[0].Child[i].Name };
 
+                var timeOffsets = new List<int>();
                 int timeOffset = 0;
                 foreach (var anim in animationParts)
                 {
@@ -3697,13 +3698,12 @@ namespace _1S2Obj
 
                             if (kf.Time > maxTime) maxTime = kf.Time;
                         }
-
                         // 下一个动画文件的偏移 = 当前最大 Time + 1
-                        timeOffset += maxTime + 1;
+                        // timeOffset += maxTime + 1;
+                        timeOffsets.Add(timeOffset);
+                        timeOffset += anim.GetMaxTimeRecursive() + 1;
                     }
                 }
-
-                // 添加合并后的子节点
                 mergedAni.Child.Add(mergedChild);
             }
 

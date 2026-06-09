@@ -116,9 +116,9 @@ namespace _1S2Obj
                 filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test2.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\enchant.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\whiteKnight1\model.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cottonX\model.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\boss\titanLoader\02\body\model.1s";
+                filepath = @"C:\Users\Administrator\Desktop\1\dong1\model.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cottonX\model.1s"; 
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cronosV1\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\dizni - 副本\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\dao\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\pinkCandy\model.1s";
@@ -3675,34 +3675,57 @@ namespace _1S2Obj
                 return mergedAni;
 
             int childCount = animationParts[0].Child.Count;
+            float[] separatorZValues = { 1300f,1300f };
+            int separatorFrameInterval = 600;
+            int separatorDuration = separatorFrameInterval * (separatorZValues.Length - 1) + 1;
 
             for (int i = 0; i < childCount; i++)
             {
-                var mergedChild = new PartObj{ Name = animationParts[0].Child[i].Name };
+                var mergedChild = new PartObj { Name = animationParts[0].Child[i].Name };
 
-                var timeOffsets = new List<int>();
                 int timeOffset = 0;
-                foreach (var anim in animationParts)
+                for (int animIndex = 0; animIndex < animationParts.Count; animIndex++)
                 {
+                    var anim = animationParts[animIndex];
                     var srcChild = anim.Child[i];
 
                     if (srcChild.keyframeDataList != null && srcChild.keyframeDataList.Count > 0)
                     {
-                        int maxTime = 0;
                         foreach (var kf in srcChild.keyframeDataList)
                         {
-                            // 创建新 KeyframeDataItem，Time 加上偏移
                             var newKf = new KeyframeDataItem(kf.Type, kf.Time + timeOffset, kf.Value1, kf.Value2, kf.Value3, kf.Value4, kf.Value5, kf.Value6);
-
                             mergedChild.keyframeDataList.Add(newKf);
-
-                            if (kf.Time > maxTime) maxTime = kf.Time;
                         }
-                        // 下一个动画文件的偏移 = 当前最大 Time + 1
-                        // timeOffset += maxTime + 1;
-                        timeOffsets.Add(timeOffset);
-                        timeOffset += anim.GetMaxTimeRecursive() + 1;
                     }
+
+                    int nextTimeOffset = timeOffset + anim.GetMaxTimeRecursive() + 1;
+                    if (animIndex < animationParts.Count - 1)
+                    {
+                        var lastPosition = srcChild.keyframeDataList?
+                            .Where(kf => kf.Type.StartsWith("PRSTontrollerPosition"))
+                            .OrderByDescending(kf => kf.Time)
+                            .FirstOrDefault();
+
+                        if (lastPosition != null)
+                        {
+                            for (int j = 0; j < separatorZValues.Length; j++)
+                            {
+                                mergedChild.keyframeDataList.Add(new KeyframeDataItem(
+                                    lastPosition.Type,
+                                    nextTimeOffset + j * separatorFrameInterval,
+                                    lastPosition.Value1,
+                                    lastPosition.Value2,
+                                    separatorZValues[j],
+                                    lastPosition.Value4,
+                                    lastPosition.Value5,
+                                    lastPosition.Value6));
+                            }
+                        }
+
+                        nextTimeOffset += separatorDuration;
+                    }
+
+                    timeOffset = nextTimeOffset;
                 }
                 mergedAni.Child.Add(mergedChild);
             }

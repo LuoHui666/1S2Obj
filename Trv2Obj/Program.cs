@@ -118,7 +118,7 @@ namespace _1S2Obj
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\enchant.1s";
                 filepath = @"C:\Users\Administrator\Desktop\1\dong1\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cottonX\model.1s"; 
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cronosV1\model.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cronosV1\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\dizni - 副本\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\dao\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\pinkCandy\model.1s";
@@ -3701,24 +3701,32 @@ namespace _1S2Obj
                     int nextTimeOffset = timeOffset + anim.GetMaxTimeRecursive() + 1;
                     if (animIndex < animationParts.Count - 1)
                     {
-                        var lastPosition = srcChild.keyframeDataList?
+                        var separatorKey = srcChild.keyframeDataList?
                             .Where(kf => kf.Type.StartsWith("PRSTontrollerPosition"))
                             .OrderByDescending(kf => kf.Time)
-                            .FirstOrDefault();
+                            .FirstOrDefault()
+                            ?? srcChild.keyframeDataList?
+                                .Where(kf => kf.Type.StartsWith("PRSTontrollerAngle"))
+                                .OrderByDescending(kf => kf.Time)
+                                .FirstOrDefault()
+                            ?? srcChild.keyframeDataList?
+                                .Where(kf => kf.Type.StartsWith("PRSTontrollerScale"))
+                                .OrderByDescending(kf => kf.Time)
+                                .FirstOrDefault();
 
-                        if (lastPosition != null)
+                        if (separatorKey != null)
                         {
                             for (int j = 0; j < separatorZValues.Length; j++)
                             {
                                 mergedChild.keyframeDataList.Add(new KeyframeDataItem(
-                                    lastPosition.Type,
+                                    separatorKey.Type,
                                     nextTimeOffset + j * separatorFrameInterval,
-                                    lastPosition.Value1,
-                                    lastPosition.Value2,
+                                    separatorKey.Value1,
+                                    separatorKey.Value2,
                                     separatorZValues[j],
-                                    lastPosition.Value4,
-                                    lastPosition.Value5,
-                                    lastPosition.Value6));
+                                    separatorKey.Value4,
+                                    separatorKey.Value5,
+                                    separatorKey.Value6));
                             }
                         }
 

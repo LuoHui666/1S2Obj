@@ -109,14 +109,14 @@ namespace _1S2Obj
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_R02\track.1s";
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\forest_R06\track.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\beach_R04\track - 副本.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\beach_R04\track - 副本.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\sky\공중폭포\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\airMobile\common\lod.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_I02\track.1s";
-                filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\1\test2.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_I02\track.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\1\factory_DIY01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\enchant.1s";
-                filepath = @"C:\Users\Administrator\Desktop\1\dong1\model.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\1\dong1\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cottonX\model.1s"; 
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cronosV1\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\dizni - 副本\model.1s";
@@ -1892,6 +1892,8 @@ namespace _1S2Obj
             //AA 47 2B 06 FF 2F FloatTontroller uv動畫
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x2B && flag[3] == 0x06 && flag[4] == 0xFF && flag[5] == 0x2F)
             {
+                var attributes = new Dictionary<string, string>();
+
                 id = f.ReadInt16();
                 Mainobj.Properties[$"FloatTontroller_{valueName}"] = id.ToString();
                 //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 E8 03 00 00 
@@ -1939,6 +1941,8 @@ namespace _1S2Obj
                                 Console.WriteLine($"{Mainobj.Name}(Bezier): {valueName} Id: {id} time: {time} value: {value}");
                                 Mainobj.keyframeDataList.Add(new KeyframeDataItem(valueName, time, value, 0, 0, 0, 0, type));
                                 tempObj.keyframeDataList.Add(new KeyframeDataItem(valueName, time, value, 0, 0, 0, 0, type));
+
+                                attributes[i.ToString()] = new KeyframeDataItem(valueName, time, value, 0, 0, 0, 0, type).ToString();
                             }
                             break;
                         case 0://Linear_Float()
@@ -1951,8 +1955,10 @@ namespace _1S2Obj
                                 if (valueName.Contains("opacity"))
                                     value *= 100;
                                 Console.WriteLine($"{Mainobj.Name}(Linear): {valueName} Id: {id} time: {time} value: {value} / {leftSlop} / {rightSlop}");
-                                Mainobj.keyframeDataList.Add(new KeyframeDataItem(valueName, time, value, 0, 0, 0, 0, type));
-                                tempObj.keyframeDataList.Add(new KeyframeDataItem(valueName, time, value, 0, 0, 0, 0, type));
+                                Mainobj.keyframeDataList.Add(new KeyframeDataItem(valueName, time, value, leftSlop, rightSlop, 0, 0, type));
+                                tempObj.keyframeDataList.Add(new KeyframeDataItem(valueName, time, value, leftSlop, rightSlop, 0, 0, type));
+
+                                attributes[i.ToString()] = new KeyframeDataItem(valueName, time, value, leftSlop, rightSlop, 0, 0, type).ToString();
                             }
                             break;
                         default:
@@ -1961,6 +1967,12 @@ namespace _1S2Obj
                             break;
                     }
                     CopyChildList[id] = ("keyframeDataList", KeyframeListSerializer.Serialize(tempObj.keyframeDataList));//給BB 47 材質複用
+
+                    PropertyNode property = new PropertyNode();
+                    property.Name = "FloatTontroller";
+                    property.Value = valueName;
+                    property.Attributes = attributes;
+                    Mainobj.Properties[$"FloatTontrollerProperty"] = PrintPropertyTree(property);
                 }
             }
             //AA 47 60 05 AB 24 IntTontroller
@@ -3675,9 +3687,7 @@ namespace _1S2Obj
                 return mergedAni;
 
             int childCount = animationParts[0].Child.Count;
-            float[] separatorZValues = { 1300f,1300f };
-            int separatorFrameInterval = 600;
-            int separatorDuration = separatorFrameInterval * (separatorZValues.Length - 1) + 1;
+            int separatorFrameInterval = 3000;
 
             for (int i = 0; i < childCount; i++)
             {
@@ -3698,42 +3708,9 @@ namespace _1S2Obj
                         }
                     }
 
-                    int nextTimeOffset = timeOffset + anim.GetMaxTimeRecursive() + 1;
+                    timeOffset += anim.GetMaxTimeRecursive() + 1;
                     if (animIndex < animationParts.Count - 1)
-                    {
-                        var separatorKey = srcChild.keyframeDataList?
-                            .Where(kf => kf.Type.StartsWith("PRSTontrollerPosition"))
-                            .OrderByDescending(kf => kf.Time)
-                            .FirstOrDefault()
-                            ?? srcChild.keyframeDataList?
-                                .Where(kf => kf.Type.StartsWith("PRSTontrollerAngle"))
-                                .OrderByDescending(kf => kf.Time)
-                                .FirstOrDefault()
-                            ?? srcChild.keyframeDataList?
-                                .Where(kf => kf.Type.StartsWith("PRSTontrollerScale"))
-                                .OrderByDescending(kf => kf.Time)
-                                .FirstOrDefault();
-
-                        if (separatorKey != null)
-                        {
-                            for (int j = 0; j < separatorZValues.Length; j++)
-                            {
-                                mergedChild.keyframeDataList.Add(new KeyframeDataItem(
-                                    separatorKey.Type,
-                                    nextTimeOffset + j * separatorFrameInterval,
-                                    separatorKey.Value1,
-                                    separatorKey.Value2,
-                                    separatorZValues[j],
-                                    separatorKey.Value4,
-                                    separatorKey.Value5,
-                                    separatorKey.Value6));
-                            }
-                        }
-
-                        nextTimeOffset += separatorDuration;
-                    }
-
-                    timeOffset = nextTimeOffset;
+                        timeOffset += separatorFrameInterval;
                 }
                 mergedAni.Child.Add(mergedChild);
             }

@@ -36,7 +36,7 @@ namespace _1S2Fbx
             ExportPartObjToNode(scene, scene.RootNode, rootPartObj, Matrix4.Identity);
 
             FbxSaveOptions options = new FbxSaveOptions(FileFormat.FBX7700Binary);
-            //options = new FbxSaveOptions(FileFormat.FBX7700ASCII);
+            options = new FbxSaveOptions(FileFormat.FBX7700ASCII);
             //options.EmbedTextures = true;               // 嵌入貼圖
             //options.ExportLegacyMaterialProperties = false; // 兼容舊版材質屬性
             scene.Save(outputFile, options);
@@ -361,35 +361,34 @@ namespace _1S2Fbx
                     if (File.Exists($"{Path.GetDirectoryName(_filepath)}\\f00.png"))
                         foundPath = $"{Path.GetDirectoryName(_filepath)}\\f00.png";
 
-                if (foundPath != null)
-                {
-                    var matName = "";
-                    if (partObj.Properties.TryGetValue("TextureID", out string id))
-                        matName = $"{partObj.Name}_{id}_mat";
-                    else
-                        matName = $"{partObj.Name}_mat";
-
-                    var mat = new PhongMaterial { Name = matName };
-                    var diffuse = new Texture { FileName = foundPath };
-
-                    if (partObj.Properties.TryGetValue("TextureMode", out string TextureMode))
-                    {
-                        var TextureModeID = TextureMode.Split('/');
-                        diffuse.WrapModeU = (WrapMode)int.Parse(TextureModeID[0]);
-                        diffuse.WrapModeV = (WrapMode)int.Parse(TextureModeID[1]);
-                    }
-
-                    mat.SetTexture("DiffuseColor", diffuse);
-                    if (partObj?.Alpha?.UseAlpha == true && partObj?.Alpha?.AlphaRef == 0)
-                        mat.SetTexture("TransparentColor", diffuse);
-                    node.Material = mat;
-
-                }
-                else
+                if (foundPath == null)
                 {
                     //Console.WriteLine($"[警告] 貼圖 {texName} 不存在");
                     if (!FileNotFoundList.Contains(texName)) FileNotFoundList.Add($"{partObj.Name}:{texName}");
+                    foundPath = $"{texName}.png";
                 }
+
+                var matName = "";
+                if (partObj.Properties.TryGetValue("TextureID", out string id))
+                    matName = $"{partObj.Name}_{id}_mat";
+                else
+                    matName = $"{partObj.Name}_mat";
+
+                var mat = new PhongMaterial { Name = matName };
+                var diffuse = new Texture(texName) { FileName = foundPath };
+
+                if (partObj.Properties.TryGetValue("TextureMode", out string TextureMode))
+                {
+                    var TextureModeID = TextureMode.Split('/');
+                    diffuse.WrapModeU = (WrapMode)int.Parse(TextureModeID[0]);
+                    diffuse.WrapModeV = (WrapMode)int.Parse(TextureModeID[1]);
+                }
+
+                mat.SetTexture("DiffuseColor", diffuse);
+                if (partObj?.Alpha?.UseAlpha == true && partObj?.Alpha?.AlphaRef == 0)
+                    mat.SetTexture("TransparentColor", diffuse);
+                node.Material = mat;
+
             }
             else
             {

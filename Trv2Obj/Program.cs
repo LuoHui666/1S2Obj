@@ -118,7 +118,7 @@ namespace _1S2Obj
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\enchant.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\dong1\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cottonX\model.1s"; 
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cronosV1\model.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cronosV1\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\dizni - 副本\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\dao\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\pinkCandy\model.1s";
@@ -3687,7 +3687,7 @@ namespace _1S2Obj
                 return mergedAni;
 
             int childCount = animationParts[0].Child.Count;
-            int separatorFrameInterval = 3000;
+            int separatorFrameInterval = 10000;
 
             for (int i = 0; i < childCount; i++)
             {

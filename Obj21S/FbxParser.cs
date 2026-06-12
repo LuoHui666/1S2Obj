@@ -330,6 +330,185 @@ namespace Obj21S
                         }
                         break;
                     case "ReKart":
+                        //動畫拆分
+                        string[] KartAniTable = new string[]
+                        {
+                            "mod0",
+                            "mod1","mod1a","mod1a1","mod1a2","mod1a3","mod1a4",
+                            "mod1b","mod1b1","mod1b2","mod1b3","mod1b4",
+                            "mod1c","mod1c1","mod1c2",
+                            "mod1d","mod1d1","mod1d2",
+
+                            "mod2",
+                            "mod2a","mod2a1","mod2a2","mod2a3","mod2a4",
+                            "mod2b","mod2b1","mod2b2","mod2b3","mod2b4",
+                            "mod2c","mod2c1","mod2c2",
+                            "mod2d","mod2d1","mod2d2",
+
+                            "mod3",
+                            "mod3a","mod3a1",
+                            "mod3b","mod3b1",
+
+                            "mod4",
+                            "mod4a","mod4a1",
+                            "mod4b","mod4b1",
+
+                            "mod5",
+                            "mod5a","mod5a1",
+                            "mod5b","mod5b1",
+
+                            "mod6",
+                            "mod6a","mod6a1",
+                            "mod6b","mod6b1"
+                        };
+
+                        var Mainobj = new PartObj() { Name = "KartAni" };
+                        foreach (var KartAni in KartAniTable)
+                        {
+                            var AniNode = node.Scene.RootNode.SelectSingleObject(KartAni) as Node;
+                            if (AniNode != null)
+                            {
+                                var BindPointsDict = GetBindPointsFor(AniNode.Transform).ToDictionary(bp => bp.Name.Trim(), bp => bp);
+                                if (BindPointsDict.Count > 1)
+                                {
+                                    var AniObj = new PartObj() { Name = KartAni};
+                                    //移動動畫序列
+                                    if (BindPointsDict.TryGetValue("T", out var BindT))
+                                    {
+                                        var XSeq = BindT.GetKeyframeSequence("X")?.ToList();
+                                        var YSeq = BindT.GetKeyframeSequence("Y")?.ToList();
+                                        var ZSeq = BindT.GetKeyframeSequence("Z")?.ToList();
+                                        if (XSeq.Count != YSeq.Count || XSeq.Count != ZSeq.Count || YSeq.Count != ZSeq.Count)
+                                        {
+                                            Console.WriteLine("動畫序列數量不一致");
+                                            Console.ReadLine();
+                                        }
+
+                                        for (int i = 0; i < XSeq.Count; i++)
+                                            AniObj.keyframeDataList.Add(new KeyframeDataItem($"T", (int)Math.Round(XSeq[i].Time * 1000), XSeq[i].Value, YSeq[i].Value, ZSeq[i].Value, 0, 0, 0));
+                                    }
+
+                                    //旋轉動畫序列
+                                    if (BindPointsDict.TryGetValue("R", out var BindR))
+                                    {
+                                        var XSeq = BindR.GetKeyframeSequence("X")?.ToList();
+                                        var YSeq = BindR.GetKeyframeSequence("Y")?.ToList();
+                                        var ZSeq = BindR.GetKeyframeSequence("Z")?.ToList();
+                                        if (XSeq.Count > 1)
+                                            foreach (var xx in XSeq)
+                                                AniObj.keyframeDataList.Add(new KeyframeDataItem($"R_X", (int)Math.Round(xx.Time * 1000), xx.Value, 0, 0, 0, 0, 0));
+
+                                        if (YSeq.Count > 1)
+                                            foreach (var xx in YSeq)
+                                                AniObj.keyframeDataList.Add(new KeyframeDataItem($"R_Y", (int)Math.Round(xx.Time * 1000), xx.Value, 0, 0, 0, 0, 0));
+
+                                        if (ZSeq.Count > 1)
+                                            foreach (var xx in ZSeq)
+                                                AniObj.keyframeDataList.Add(new KeyframeDataItem($"R_Z", (int)Math.Round(xx.Time * 1000), xx.Value, 0, 0, 0, 0, 0));
+                                    }
+
+
+                                    //縮放動畫序列
+                                    if (BindPointsDict.TryGetValue("S", out var BindS))
+                                    {
+                                        var XSeq = BindS.GetKeyframeSequence("X")?.ToList();
+                                        var YSeq = BindS.GetKeyframeSequence("Y")?.ToList();
+                                        var ZSeq = BindS.GetKeyframeSequence("Z")?.ToList();
+
+                                        if (XSeq.Count != YSeq.Count || XSeq.Count != ZSeq.Count || YSeq.Count != ZSeq.Count)
+                                        {
+                                            Console.WriteLine("動畫序列數量不一致");
+                                            Console.ReadLine();
+                                        }
+
+                                        for (int i = 0; i < XSeq.Count; i++)
+                                            AniObj.keyframeDataList.Add(new KeyframeDataItem($"S", (int)Math.Round(XSeq[i].Time * 1000), XSeq[i].Value, YSeq[i].Value, ZSeq[i].Value, 0, 0, 0));
+                                    }
+
+                                    //for (int i = 0; i < AniObj.keyframeDataList.Count; i++)
+                                    //{
+                                    //    Console.WriteLine(AniObj.keyframeDataList[i].ToString());
+                                    //}
+                                    Mainobj.Child.Add(AniObj);
+                                }
+                            }
+                        }
+
+                        // 合併所有 AniObj 的 keyframe，按全局時間線拆分
+                        var allKfs = Mainobj.Child
+                            .SelectMany(ani => ani.keyframeDataList)
+                            .ToList();
+
+                        if (allKfs.Count > 0)
+                        {
+                            // 取所有 distinct 時間點排序
+                            var times = allKfs.Select(kf => kf.Time).Distinct().OrderBy(t => t).ToList();
+                            int gapThreshold = 1000; //超出這個才拆分
+
+                            // 先打印最大間隔幫助調參
+                            int maxGap = 0;
+                            for (int t = 1; t < times.Count; t++)
+                            {
+                                int gap = times[t] - times[t - 1];
+                                if (gap > maxGap) maxGap = gap;
+                            }
+                            Console.WriteLine($"時間線範圍 {times[0]} - {times[times.Count - 1]}, 最大間隔 {maxGap}, 當前閾值 {gapThreshold}");
+
+                            var splitPoints = new List<int> { 0 };
+                            for (int t = 1; t < times.Count; t++)
+                            {
+                                if (times[t] - times[t - 1] > gapThreshold)
+                                {
+                                    Console.WriteLine($"  分割點: {times[t - 1]} -> {times[t]} (間隔 {times[t] - times[t - 1]})");
+                                    splitPoints.Add(t);
+                                }
+                            }
+                            splitPoints.Add(times.Count);
+
+                            // 時間範圍查找表
+                            var timeRanges = new List<(int startTime, int endTime)>();
+                            for (int s = 0; s < splitPoints.Count - 1; s++)
+                                timeRanges.Add((times[splitPoints[s]], times[splitPoints[s + 1] - 1]));
+
+                            var splitAniResult = new PartObj { Name = "KartAni_Split" };
+                            var segmentGroups = new List<List<KeyframeDataItem>>();
+                            for (int s = 0; s < timeRanges.Count; s++)
+                                segmentGroups.Add(new List<KeyframeDataItem>());
+
+                            foreach (var kf in allKfs)
+                            {
+                                for (int s = 0; s < timeRanges.Count; s++)
+                                {
+                                    if (kf.Time >= timeRanges[s].startTime && kf.Time <= timeRanges[s].endTime)
+                                    {
+                                        segmentGroups[s].Add(kf);
+                                        break;
+                                    }
+                                }
+                            }
+
+                            for (int s = 0; s < segmentGroups.Count; s++)
+                            {
+                                if (segmentGroups[s].Count == 0) continue;
+                                int baseTime = segmentGroups[s].Min(kf => kf.Time);
+                                var segObj = new PartObj { Name = s.ToString() };
+                                foreach (var kf in segmentGroups[s])
+                                    segObj.keyframeDataList.Add(new KeyframeDataItem(
+                                        kf.Type, kf.Time - baseTime,
+                                        kf.Value1, kf.Value2, kf.Value3,
+                                        kf.Value4, kf.Value5, kf.Value6));
+                                splitAniResult.Child.Add(segObj);
+                            }
+
+                            for (int s = 0; s < segmentGroups.Count; s++)
+                                Console.WriteLine($"  f0{s}: {segmentGroups[s].Count} keyframes (時間 {timeRanges[s].startTime}-{timeRanges[s].endTime})");
+
+                            var ss = splitAniResult;
+                        }
+
+                        Console.WriteLine();
+
+                        //模型處理
                         var childNodesSnapshot = node.ChildNodes.ToList();
                         var 部件檢查 = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "handle", "seat" };
                         if (!childNodesSnapshot.Any(n => 部件檢查.Contains(n?.Name)))
@@ -839,12 +1018,6 @@ namespace Obj21S
             bw.Write(false);
 
             //AA 47 2A 05 4B 22 PRSTontroller
-            IEnumerable<BindPoint> GetBindPointsFor(A3DObject objj)
-            {
-                foreach (var prop in objj.Properties)
-                    foreach (var bp in prop.BindPoints)
-                        yield return bp;
-            }
             var AniNode = node.Scene.RootNode.SelectSingleObject(node.Name) as Node;
             bool IsValidTRSAnimation(Node node2)
             {
@@ -1021,33 +1194,6 @@ namespace Obj21S
                 bw.Write((int)maxTime); //EndAngleFoot
                 bw.Write((int)minTime); //StartScale
                 bw.Write((int)maxTime); //EndScale
-                //foreach (var bindPoint in GetBindPointsFor(AniNode.Transform))
-                //{
-                //    string type = bindPoint.Name;
-                //    void Scan(IEnumerable<KeyframeSequence> seqs)
-                //    {
-                //        if (seqs == null) return;
-
-                //        foreach (var seq in seqs)
-                //        {
-                //            foreach (var kf in seq)
-                //            {
-                //                minTime = Math.Min(minTime, kf.Time);
-                //                maxTime = Math.Max(maxTime, kf.Time);
-                //            }
-                //        }
-                //    }
-
-                //    Scan(new[]
-                //    {
-                //        bindPoint.GetKeyframeSequence("X"),
-                //        bindPoint.GetKeyframeSequence("Y"),
-                //        bindPoint.GetKeyframeSequence("Z")
-                //    });
-
-                //    if (minTime != double.MaxValue)
-                //        Console.WriteLine($"{type}: {minTime} ~ {maxTime}");
-                //}
                 Console.WriteLine($"{AniNode.Name} Added Animation");
             }
             else
@@ -1137,16 +1283,56 @@ namespace Obj21S
                 int MaxAnisotropy = 1;
                 bw.Write(MaxAnisotropy);
 
-                //TextureOffsetU_Offset 材質滾動
-                bw.Write(false);
-                //TextureOffsetV_Offset
-                bw.Write(false);
-                //TextureOffsetU_Tiling
-                bw.Write(false);
-                //TextureOffsetV_Tiling
-                bw.Write(false);
-                //TextureOffsetAngle
-                bw.Write(false);
+                if (dict.TryGetValue("FloatTontrollerProperty", out value))
+                {
+                    var FloatTontroller = ParsePropertyText(value);
+                    Console.WriteLine();
+
+                    if (value == "diffuseMap.coords.U_Offset")
+                    {
+                        bw.Write(false);
+                    }
+                    else
+                        bw.Write(false);
+
+                    if (value == "diffuseMap.coords.V_Offset")
+                    {
+                        bw.Write(false);
+                    }
+                    else
+                        bw.Write(false);
+
+                    if (value == "diffuseMap.coords.U_Tiling")
+                    {
+                        bw.Write(false);
+                    }
+                    else
+                        bw.Write(false);
+
+                    if (value == "diffuseMap.coords.V_Tiling")
+                    {
+                        bw.Write(false);
+                    }
+                    else
+                        bw.Write(false);
+
+                    if (value == "diffuseMap.coords.W_Angle")
+                    {
+                        bw.Write(false);
+                    }
+                    else
+                        bw.Write(false);
+
+                }
+                else
+                {
+                    bw.Write(false);
+                    bw.Write(false);
+                    bw.Write(false);
+                    bw.Write(false);
+                    bw.Write(false);
+                }
+
                 //TextureAlpha
                 string[] possibleNames = { "opacity", "transparency", "alpha", "TransparencyFactor", "Alpha", "Opacity" };
 
@@ -1968,6 +2154,17 @@ namespace Obj21S
 
                 return NameToIndex.TryGetValue(name.Trim(), out index);
             }
+        }
+        /// <summary>
+        /// Gets all bind points from specified object
+        /// </summary>
+        /// <param name="obj"></param>
+        /// <returns></returns>
+        private static IEnumerable<BindPoint> GetBindPointsFor(A3DObject obj)
+        {
+            foreach (var prop in obj.Properties)
+                foreach (var bp in prop.BindPoints)
+                    yield return bp;
         }
     }
 }

@@ -373,7 +373,7 @@ namespace Obj21S
                             Console.WriteLine($"Not found handle / seat");
                             Console.ReadLine();
                         }
-                        var 特殊處理 = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "ShadowPlane", "CollisionBody" };
+                        var 特殊處理 = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "CollisionBody", "ShadowPlane" };
                         var OrderNode = childNodesSnapshot.Where(n => !特殊處理.Contains(n.Name)).OrderBy(n =>
                             string.Equals(n.Name, "seat", StringComparison.OrdinalIgnoreCase) ? 0 :
                             string.Equals(n.Name, "handle", StringComparison.OrdinalIgnoreCase) ? 1 :
@@ -390,6 +390,11 @@ namespace Obj21S
                         StructurePRS(node, bw, OrderNode);
                         Modelattr(node, bw);
                         bw.Write(0);
+
+                        var 不存在的元素 = 特殊處理.Except(childNodesSnapshot.Select(n => n.Name));
+                        if (不存在的元素.Any())
+                            foreach (var item in 不存在的元素)
+                                Console.WriteLine($"找不到: {item}");
 
                         foreach (var item in childNodesSnapshot.Where(n => 特殊處理.Contains(n.Name)).ToList())
                         {

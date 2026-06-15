@@ -113,12 +113,12 @@ namespace _1S2Obj
                 //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\sky\공중폭포\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\airMobile\common\lod.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_I02\track.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
+                filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\factory_DIY01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\enchant.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\dong1\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cottonX\model.1s"; 
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cronosV1\model.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cronosV1\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\dizni - 副本\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\dao\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\pinkCandy\model.1s";
@@ -357,7 +357,7 @@ namespace _1S2Obj
                     mergeAni = MergeAnimationChildren(mergeAni.Child);
 
                     //讀取模型並添加動畫
-                    filepath = Path.Combine(Path.GetDirectoryName(((FileStream)f.BaseStream).Name), "model.1s");
+                    //filepath = Path.Combine(Path.GetDirectoryName(((FileStream)f.BaseStream).Name), "model.1s");
                     using (BinaryReader f2 = new BinaryReader(new FileStream(filepath, FileMode.Open, FileAccess.Read, FileShare.Read)))
                     {
                         var CopyObj = AA47Select(f2, "", new PartObj());
@@ -1704,7 +1704,7 @@ namespace _1S2Obj
                             }
                             break;
                         default:
-                            Console.WriteLine($"NEW CASE PRSTontrollerPosition??");
+                            Console.WriteLine($"NEW CASE PRSTontrollerPosition?? Type: {type} Count: {count}");
                             Console.ReadLine();
                             break;
                     }

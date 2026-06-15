@@ -17,6 +17,7 @@ namespace Obj21S
     {
         public static int id = 0, MeshId = 0;
         public static string TypeName = "";
+        public static string _SavePath = "";
         public static string[] CharAniMatrix = new string[]
         {
             "00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00",
@@ -44,9 +45,40 @@ namespace Obj21S
             "73 FF 7F 33 40 BD 3B 33 FF FF 7F BF 74 53 0A 3E 01 00 B8 35 FE FF 7F BF 40 BD 3B B3 39 09 97 BD FF FF 7F BF 01 00 B8 B5 73 FF 7F 33 DA 74 18 BE",
             "00 00 B8 35 00 00 80 BF 00 00 80 B3 4D 8C 09 BE 00 00 00 B3 00 00 80 B3 00 00 80 3F FB 0F 0E 38 FF FF 7F BF 00 00 B4 B5 04 01 04 AA DA 74 18 BE",
         };
+        public static string[] KartAniTable = new string[]
+        {
+                "mod0",
+                "mod1","mod1a","mod1a1","mod1a2","mod1a3","mod1a4",
+                "mod1b","mod1b1","mod1b2","mod1b3","mod1b4",
+                "mod1c","mod1c1","mod1c2",
+                "mod1d","mod1d1","mod1d2",
+
+                "mod2",
+                "mod2a","mod2a1","mod2a2","mod2a3","mod2a4",
+                "mod2b","mod2b1","mod2b2","mod2b3","mod2b4",
+                "mod2c","mod2c1","mod2c2",
+                "mod2d","mod2d1","mod2d2",
+
+                "mod3",
+                "mod3a","mod3a1",
+                "mod3b","mod3b1",
+
+                "mod4",
+                "mod4a","mod4a1",
+                "mod4b","mod4b1",
+
+                "mod5",
+                "mod5a","mod5a1",
+                "mod5b","mod5b1",
+
+                "mod6",
+                "mod6a","mod6a1",
+                "mod6b","mod6b1"
+        };
 
         public static void LoadFbxModels(string fbxPath, string SavePath)
         {
+            _SavePath = SavePath;
             License license = new License();
             license.SetLicense("Aspose.3Dfor.NET.lic");
 
@@ -331,7 +363,7 @@ namespace Obj21S
                         break;
                     case "ReKart":
                         //動畫處理和生成
-                        var cc = KartAniMaker(node);
+                        KartAniMaker(node);
                         
                         //模型處理
                         var childNodesSnapshot = node.ChildNodes.ToList();
@@ -426,6 +458,152 @@ namespace Obj21S
                         node.Name = "";
                         StructurePRS(node, bw, OrderNode);
                         Modelattr(node, bw);
+                        break;
+                    case "KartSequence":
+                        bw.Write(Str2Hex("AA 47 " + Adler32Hex(node.Name)));
+                        bw.Write((short)id++);
+
+                        bw.Write((int)0); // startFrame
+                        bw.Write((int)0); // endFrame
+                        bw.Write((int)0); // ReFrame
+
+                        for (int i = 0; i < KartAniTable.Length; i++)
+                        {
+                            var childNode = node.ChildNodes
+                                .FirstOrDefault(c => string.Equals(c.Name, KartAniTable[i], StringComparison.OrdinalIgnoreCase));
+                            var kfDataStr = childNode?.GetProperty("KeyframeData")?.ToString();
+
+                            // --- PRS ---
+                            if (!string.IsNullOrEmpty(kfDataStr))
+                            {
+                                var kfItems = kfDataStr.Split('\n')
+                                    .Select(KeyframeDataItem.FromString)
+                                    .Where(k => k != null)
+                                    .ToList();
+                                if (kfItems.Count > 0)
+                                {
+                                    int minTime = kfItems.Min(k => k.Time);
+                                    int maxTime = kfItems.Max(k => k.Time);
+
+                                    bw.Write(Str2Hex("AA 47 " + Adler32Hex("PRSTontroller")));
+                                    bw.Write((short)id++);
+                                    bw.Write((int)0); bw.Write((int)0);
+                                    bw.Write((int)0); bw.Write((int)0);
+                                    bw.Write((float)1);
+                                    bw.Write((int)0);
+                                    bw.Write((int)minTime);
+                                    bw.Write((int)maxTime);
+
+                                    // T (Position)
+                                    var posKfs = kfItems.Where(k => k.Type == "T").ToList();
+                                    if (posKfs.Count > 0)
+                                    {
+                                        bw.Write(true);
+                                        bw.Write(Str2Hex("AA 27"));
+                                        bw.Write((short)MeshId++);
+                                        bw.Write((int)posKfs[0].Value6); // Linear
+                                        bw.Write((int)posKfs.Count);
+                                        foreach (var kf in posKfs)
+                                        {
+                                            bw.Write(kf.Time);
+                                            bw.Write((float)kf.Value1);
+                                            bw.Write((float)kf.Value2);
+                                            bw.Write((float)kf.Value3);
+                                        }
+                                    }
+                                    else { bw.Write(false); }
+
+                                    // R (Rotation)
+                                    var rotX = kfItems.Where(k => k.Type == "R_X").ToList();
+                                    var rotY = kfItems.Where(k => k.Type == "R_Y").ToList();
+                                    var rotZ = kfItems.Where(k => k.Type == "R_Z").ToList();
+                                    if (rotX.Count > 0 || rotY.Count > 0 || rotZ.Count > 0)
+                                    {
+                                        bw.Write(true);
+                                        bw.Write(Str2Hex("AA 27"));
+                                        bw.Write((short)MeshId++);
+                                        bw.Write((int)4); // Euler
+                                        bw.Write(Str2Hex("02 00 00 00 00 00 00 00"));
+                                        bw.Write(Str2Hex("00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00"));
+
+                                        bw.Write((int)rotX[0].Value6); bw.Write((int)rotX.Count);
+                                        foreach (var kf in rotX) { bw.Write(kf.Time); bw.Write((float)(kf.Value1 * (Math.PI / 180.0))); }
+                                        bw.Write((int)rotY[0].Value6); bw.Write((int)rotY.Count);
+                                        foreach (var kf in rotY) { bw.Write(kf.Time); bw.Write((float)(kf.Value1 * (Math.PI / 180.0))); }
+                                        bw.Write((int)rotZ[0].Value6); bw.Write((int)rotZ.Count);
+                                        foreach (var kf in rotZ) { bw.Write(kf.Time); bw.Write((float)(kf.Value1 * (Math.PI / 180.0))); }
+                                    }
+                                    else { bw.Write(false); }
+
+                                    // S (Scale)
+                                    var scaleKfs = kfItems.Where(k => k.Type == "S").ToList();
+                                    if (scaleKfs.Count > 0)
+                                    {
+                                        bw.Write(true);
+                                        bw.Write(Str2Hex("AA 27"));
+                                        bw.Write((short)MeshId++);
+                                        bw.Write((int)scaleKfs[0].Value6);
+                                        bw.Write((int)scaleKfs.Count);
+                                        foreach (var kf in scaleKfs)
+                                        {
+                                            bw.Write(kf.Time);
+                                            bw.Write((float)kf.Value1);
+                                            bw.Write((float)kf.Value2);
+                                            bw.Write((float)kf.Value3);
+                                        }
+                                    }
+                                    else { bw.Write(false); }
+
+                                    // Footer
+                                    bw.Write((int)minTime); bw.Write((int)maxTime);
+                                    bw.Write((int)minTime); bw.Write((int)maxTime);
+                                    bw.Write((int)minTime); bw.Write((int)maxTime);
+                                    goto WriteVIS;
+                                }
+                                else
+                                {
+                                    // 無 keyframe data，寫入空的 PRSTontroller
+                                    goto WriteEmptyPRS;
+                                }
+                            }
+                            else
+                            {
+                                // 無 childNode，寫入空的 PRSTontroller
+                                goto WriteEmptyPRS;
+                            }
+                            WriteEmptyPRS:
+                            {
+                                bw.Write(Str2Hex("AA 47 " + Adler32Hex("PRSTontroller")));
+                                bw.Write((short)id++);
+                                bw.Write((int)0); bw.Write((int)0);
+                                bw.Write((int)0); bw.Write((int)0);
+                                bw.Write((float)1);
+                                bw.Write((int)0); bw.Write((int)0);
+                                bw.Write((int)0); 
+                                bw.Write(false); // T
+                                bw.Write(false); // R
+                                bw.Write(false); // S
+                                bw.Write((int)0); bw.Write((int)0);
+                                bw.Write((int)0); bw.Write((int)0);
+                                bw.Write((int)0); bw.Write((int)0);
+                            }
+                            WriteVIS:
+
+                            // --- VIS ---
+                            bw.Write(Str2Hex("AA 47 " + Adler32Hex("VisTontroller")));
+                            bw.Write((short)id++);
+                            bw.Write((int)0); bw.Write((int)0);
+                            bw.Write((int)0); bw.Write((int)0);
+                            bw.Write((float)1);
+                            bw.Write((int)0);
+                            bw.Write((int)0); bw.Write((int)0);
+                            bw.Write(Str2Hex("AA 27"));
+                            bw.Write((short)MeshId++);
+                            bw.Write((int)3); // NoEasingFloatKeyframe
+                            bw.Write((int)1); // count
+                            bw.Write((int)0); // time
+                            bw.Write(true);   // always visible
+                        }
                         break;
                     default: //dummy
                         bw.Write(Str2Hex("AA 47 " + Adler32Hex("Relement")));
@@ -568,39 +746,8 @@ namespace Obj21S
             }
         }
 
-        private static PartObj KartAniMaker(Node node)
+        private static void KartAniMaker(Node node)
         {
-            string[] KartAniTable = new string[]
-            {
-                "mod0",
-                "mod1","mod1a","mod1a1","mod1a2","mod1a3","mod1a4",
-                "mod1b","mod1b1","mod1b2","mod1b3","mod1b4",
-                "mod1c","mod1c1","mod1c2",
-                "mod1d","mod1d1","mod1d2",
-
-                "mod2",
-                "mod2a","mod2a1","mod2a2","mod2a3","mod2a4",
-                "mod2b","mod2b1","mod2b2","mod2b3","mod2b4",
-                "mod2c","mod2c1","mod2c2",
-                "mod2d","mod2d1","mod2d2",
-
-                "mod3",
-                "mod3a","mod3a1",
-                "mod3b","mod3b1",
-
-                "mod4",
-                "mod4a","mod4a1",
-                "mod4b","mod4b1",
-
-                "mod5",
-                "mod5a","mod5a1",
-                "mod5b","mod5b1",
-
-                "mod6",
-                "mod6a","mod6a1",
-                "mod6b","mod6b1"
-            };
-
             var Mainobj = new PartObj() { Name = "KartAni" };
             foreach (var KartAni in KartAniTable)
             {
@@ -678,7 +825,7 @@ namespace Obj21S
                 .SelectMany(ani => ani.keyframeDataList)
                 .ToList();
 
-            var splitAniResult = new PartObj { Name = "KartAni_Split" };
+            var splitAniNode = new Node("KartAni_Split");
             if (allKfs.Count > 0)
             {
                 var segmentGroups = new List<List<KeyframeDataItem>>();
@@ -738,17 +885,62 @@ namespace Obj21S
                 {
                     if (segmentGroups[s].Count == 0) continue;
                     int baseTime = segmentGroups[s].Min(kf => kf.Time);
-                    var segObj = new PartObj { Name = "KartSequence" };
-                    foreach (var kf in segmentGroups[s])
-                        segObj.keyframeDataList.Add(new KeyframeDataItem(
-                            kf.Type, kf.Time - baseTime,
-                            kf.Value1, kf.Value2, kf.Value3,
-                            kf.Value4, kf.Value5, kf.Value6));
-                    splitAniResult.Child.Add(segObj);
+                    var segNode = new Node("KartSequence");
+
+                    foreach (var AniObj in Mainobj.Child)
+                    {
+                        var filteredKfs = AniObj.keyframeDataList
+                            .Where(kf => kf.Time >= timeRanges[s].startTime && kf.Time <= timeRanges[s].endTime)
+                            .ToList();
+                        if (filteredKfs.Count == 0) continue;
+
+                        var modNode = new Node(AniObj.Name);
+                        var kfLines = new List<string>();
+                        foreach (var kf in filteredKfs)
+                        {
+                            var adjustedKf = new KeyframeDataItem(
+                                kf.Type, kf.Time - baseTime,
+                                kf.Value1, kf.Value2, kf.Value3,
+                                kf.Value4, kf.Value5, kf.Value6);
+                            kfLines.Add(adjustedKf.ToString());
+                        }
+                        modNode.SetProperty("KeyframeData", string.Join("\n", kfLines));
+                        foreach (var kv in AniObj.Properties)
+                            modNode.SetProperty(kv.Key, kv.Value);
+
+                        segNode.AddChildNode(modNode);
+                    }
+
+                    splitAniNode.AddChildNode(segNode);
                 }
 
             }
-            return splitAniResult;
+
+            var SavePath = Path.GetDirectoryName(_SavePath);
+            if (splitAniNode.ChildNodes.Count == 7)
+            {
+                //完美拆成7個動畫
+                for (int i = 0; i < splitAniNode.ChildNodes.Count; i++)
+                {
+                    using (var bw = new BinaryWriter(new FileStream(Path.Combine(SavePath,$"f{i:D2}.1s"), FileMode.Create, FileAccess.Write)))
+                        AA47Select(splitAniNode.ChildNodes[i], bw);
+                }
+            }
+            else if(splitAniNode.ChildNodes.Count == 1)
+            {
+                //只做f04 其他自動生成
+
+
+            }
+            else
+            {
+                foreach (var segObj in splitAniNode.ChildNodes)
+                {
+                    Console.WriteLine($"{segObj.Name}");
+                }
+                Console.WriteLine($"動畫數量: {splitAniNode.ChildNodes.Count} 不正常");
+            }
+            Console.WriteLine();
         }
 
         private static void WriteMesh(BinaryWriter bw, Node node, Mesh mesh, bool isToonSkinned = false)

@@ -478,6 +478,10 @@ namespace Obj21S
                                 .FirstOrDefault(c => string.Equals(c.Name, KartAniTable[i], StringComparison.OrdinalIgnoreCase));
                             var kfDataStr = childNode?.GetProperty("KeyframeData")?.ToString();
 
+                            if (childNode != null && childNode.Name == "mod2b3")
+                            {
+                                Console.WriteLine();
+                            }
                             // --- PRS ---
                             if (!string.IsNullOrEmpty(kfDataStr))
                             {
@@ -760,7 +764,7 @@ namespace Obj21S
                 if (AniNode != null)
                 {
                     var BindPointsDict = GetBindPointsFor(AniNode.Transform).ToDictionary(bp => bp.Name.Trim(), bp => bp);
-                    if (BindPointsDict.Count > 1)
+                    if (BindPointsDict.Count > 0)
                     {
                         var AniObj = new PartObj() { Name = KartAni };
                         //移動動畫序列
@@ -818,7 +822,7 @@ namespace Obj21S
 
                         //for (int i = 0; i < AniObj.keyframeDataList.Count; i++)
                         //{
-                        //    Console.WriteLine(AniObj.keyframeDataList[i].ToString());
+                        //    Console.WriteLine($"{AniObj.keyframeDataList[i].ToString()}");
                         //}
                         Mainobj.Child.Add(AniObj);
                     }

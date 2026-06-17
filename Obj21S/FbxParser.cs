@@ -171,7 +171,9 @@ namespace Obj21S
                             {
                                 bw.Write(Str2Hex("AA 47 " + Adler32Hex("ToMinimap")));
                                 bw.Write((short)id++);
-                                bw.Write(Str2Hex("00 00 00 00 00")); // unknow
+
+                                bw.Write((int)0); //name
+                                bw.Write(false); // aa 27 ?
 
                                 var MiniMapMesh = 功能.Entities.OfType<Mesh>().FirstOrDefault();
                                 var v0 = MiniMapMesh.ControlPoints[0];
@@ -186,7 +188,9 @@ namespace Obj21S
                                 bw.Write((float)功能.Transform.Translation.Y);
                                 bw.Write(scale);
 
-                                bw.Write(Str2Hex("00 01 00 00 00 01 00 00 04 00 00 00")); //minimap 其他參數 每個地圖都一樣
+                                bw.Write((int)256); //imageWidth
+                                bw.Write((int)256); //imageHeight
+                                bw.Write((int)4); //bytesPerPixel
                             }
                             else if (功能.Name.IndexOf("CheckPoint", StringComparison.OrdinalIgnoreCase) >= 0)
                             {
@@ -930,26 +934,111 @@ namespace Obj21S
             {
                 //完美拆成7個動畫
                 for (int i = 0; i < splitAniNode.ChildNodes.Count; i++)
-                {
-                    using (var bw = new BinaryWriter(new FileStream(Path.Combine(SavePath,$"f{i:D2}.1s"), FileMode.Create, FileAccess.Write)))
+                    using (var bw = new BinaryWriter(new FileStream(Path.Combine(SavePath, $"f{i:D2}.1s"), FileMode.Create, FileAccess.Write)))
                         AA47Select(splitAniNode.ChildNodes[i], bw);
-                }
-            }
-            else if(splitAniNode.ChildNodes.Count == 1)
-            {
-                //只做f04 其他自動生成
-
-
             }
             else
             {
                 foreach (var segObj in splitAniNode.ChildNodes)
-                {
                     Console.WriteLine($"{segObj.Name}");
+
+                // 只拆出1段: f00-f03 空動畫, f04 順序播放, f05 最後一幀定格, f06 倒放
+                var srcSeg = splitAniNode.ChildNodes[0];
+                var resultSegs = new Node[7];
+
+                // f00-f03: 空 KartSequence
+                for (int i = 0; i < 4; i++)
+                    resultSegs[i] = new Node("KartSequence");
+
+                // f04: 原始動畫 (順序播放)
+                srcSeg.Name = "KartSequence";
+                resultSegs[4] = srcSeg;
+
+                // f05: 最後一幀定格
+                {
+                    var f05Node = new Node("KartSequence");
+                    foreach (var modNode in srcSeg.ChildNodes)
+                    {
+                        var kfStr = modNode.GetProperty("KeyframeData")?.ToString();
+                        if (string.IsNullOrEmpty(kfStr)) continue;
+                        var kfs = kfStr.Split('\n')
+                            .Select(KeyframeDataItem.FromString)
+                            .Where(k => k != null)
+                            .ToList();
+                        if (kfs.Count == 0) continue;
+
+                        int maxTime = kfs.Max(k => k.Time);
+                        var lastKfs = kfs.Where(k => k.Time == maxTime).ToList();
+
+                        var f05Mod = new Node(modNode.Name);
+                        f05Mod.Entity = new Mesh();
+                        var lines = new List<string>();
+                        foreach (var kf in lastKfs)
+                        {
+                            var newKf = new KeyframeDataItem(kf.Type, 0,
+                                kf.Value1, kf.Value2, kf.Value3,
+                                kf.Value4, kf.Value5, kf.Value6);
+                            lines.Add(newKf.ToString());
+                        }
+                        f05Mod.SetProperty("KeyframeData", string.Join("\n", lines));
+                        foreach (var kv in modNode.Properties)
+                        {
+                            if (kv.Name == "KeyframeData") continue;
+                            f05Mod.SetProperty(kv.Name, kv.Value);
+                        }
+                        f05Node.AddChildNode(f05Mod);
+                    }
+                    resultSegs[5] = f05Node;
                 }
-                Console.WriteLine($"動畫數量: {splitAniNode.ChildNodes.Count} 不正常");
+
+                // f06: 倒放
+                {
+                    var f06Node = new Node("KartSequence");
+                    foreach (var modNode in srcSeg.ChildNodes)
+                    {
+                        var kfStr = modNode.GetProperty("KeyframeData")?.ToString();
+                        if (string.IsNullOrEmpty(kfStr)) continue;
+                        var kfs = kfStr.Split('\n')
+                            .Select(KeyframeDataItem.FromString)
+                            .Where(k => k != null)
+                            .ToList();
+                        if (kfs.Count == 0) continue;
+
+                        int maxTime = kfs.Max(k => k.Time);
+                        var reversed = kfs.OrderByDescending(k => k.Time).ToList();
+
+                        var f06Mod = new Node(modNode.Name);
+                        f06Mod.Entity = new Mesh();
+                        var lines = new List<string>();
+                        foreach (var kf in reversed)
+                        {
+                            var rKf = new KeyframeDataItem(kf.Type, maxTime - kf.Time,
+                                kf.Value1, kf.Value2, kf.Value3,
+                                kf.Value4, kf.Value5, kf.Value6);
+                            lines.Add(rKf.ToString());
+                        }
+                        f06Mod.SetProperty("KeyframeData", string.Join("\n", lines));
+                        foreach (var kv in modNode.Properties)
+                        {
+                            if (kv.Name == "KeyframeData") continue;
+                            f06Mod.SetProperty(kv.Name, kv.Value);
+                        }
+                        f06Node.AddChildNode(f06Mod);
+                    }
+                    resultSegs[6] = f06Node;
+                }
+
+                for (int i = 0; i < resultSegs.Length; i++)
+                    using (var bw = new BinaryWriter(new FileStream(Path.Combine(SavePath, $"f{i:D2}.1s"), FileMode.Create, FileAccess.Write)))
+                        AA47Select(resultSegs[i], bw);
             }
-            Console.WriteLine();
+            //else
+            //{
+            //    foreach (var segObj in splitAniNode.ChildNodes)
+            //        Console.WriteLine($"{segObj.Name}");
+            //    Console.WriteLine($"動畫數量: {splitAniNode.ChildNodes.Count} 不正常");
+            //    Console.ReadLine();
+            //}
         }
 
         private static void WriteMesh(BinaryWriter bw, Node node, Mesh mesh, bool isToonSkinned = false)
@@ -1723,7 +1812,8 @@ namespace Obj21S
                     (float)p.Z,
                     1);
 
-                Vector4 finalPos = track.Transform.TransformMatrix * local;
+                Vector4 finalPos = node.Transform.TransformMatrix * track.Transform.TransformMatrix * local;
+                //Vector4 finalPos = node.EvaluateGlobalTransform(false) * local;
 
                 tlPoints[i] = new Vector4(
                     (float)finalPos.X,
@@ -1757,7 +1847,8 @@ namespace Obj21S
                         (float)p.Z,
                         1);
 
-                    Vector4 finalPos = cpNode.Transform.TransformMatrix * local;
+                    Vector4 finalPos = node.Transform.TransformMatrix * cpNode.Transform.TransformMatrix * local;
+                    //Vector4 finalPos = cpNode.EvaluateGlobalTransform(false) * local;
 
                     cpVertices[i] = new Vector4(
                         (float)finalPos.X,

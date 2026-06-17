@@ -671,10 +671,6 @@ namespace Obj21S
                                 .FirstOrDefault(c => string.Equals(c.Name, KartAniTable[i], StringComparison.OrdinalIgnoreCase));
                             var kfDataStr = childNode?.GetProperty("KeyframeData")?.ToString();
 
-                            if (childNode != null && childNode.Name == "mod2b3")
-                            {
-                                Console.WriteLine();
-                            }
                             // --- PRS ---
                             if (!string.IsNullOrEmpty(kfDataStr))
                             {

@@ -131,6 +131,97 @@ namespace Obj21S
                 }
             }
         }
+        private static void CheckTransformModify(Node node, bool IsCheckUV = false)
+        {
+            //檢查是否為默認uv
+            if (IsCheckUV)
+            {
+                var mesh = node.Entities.OfType<Mesh>().FirstOrDefault();
+                var uv = mesh.VertexElements.OfType<VertexElementUV>().FirstOrDefault();
+                if (uv != null)
+                {
+                    float minU = float.MaxValue;
+                    float minV = float.MaxValue;
+
+                    float maxU = float.MinValue;
+                    float maxV = float.MinValue;
+
+                    foreach (var p in uv.Data)
+                    {
+                        float u = (float)p.X;
+                        float v = (float)p.Y;
+
+                        if (u < minU) minU = u;
+                        if (v < minV) minV = v;
+
+                        if (u > maxU) maxU = u;
+                        if (v > maxV) maxV = v;
+                    }
+
+                    if (Math.Abs(minU) > 0.001f || Math.Abs(minV) > 0.001f)
+                    {
+                        Console.WriteLine($"{node.Name}: 的uv禁止修改移動,請恢復默認uv");
+                        Console.ReadLine();
+                    }
+
+                    if (Math.Abs((maxU - minU) - 1.0f) > 0.05f || Math.Abs((maxV - minV) - 1.0f) > 0.05f)
+                    {
+                        Console.WriteLine($"{node.Name}: 的uv禁止修改縮放,請恢復默認uv");
+                        Console.ReadLine();
+                    }
+
+                    bool UVrotated = false;
+                    if (uv.Data.Count >= 2)
+                    {
+                        var p0 = uv.Data[0];
+                        var p1 = uv.Data[1];
+
+                        float dx = (float)(p1.X - p0.X);
+                        float dy = (float)(p1.Y - p0.Y);
+
+                        // 原始UV應該沿U方向
+                        UVrotated = Math.Abs(dy) > Math.Abs(dx);
+                    }
+                    if (UVrotated)
+                    {
+                        Console.WriteLine($"{node.Name}: 的uv禁止修改旋轉,請恢復默認uv");
+                        Console.ReadLine();
+                    }
+                }
+            }
+            else
+            {
+
+                var t = node.Transform.Translation;
+                var r = node.Transform.EulerAngles;
+                var s = node.Transform.Scaling;
+
+                bool moved =
+                    Math.Abs(t.X) > 0.001 ||
+                    Math.Abs(t.Y) > 0.001 ||
+                    Math.Abs(t.Z) > 0.001;
+
+                bool rotated =
+                    Math.Abs(r.X) > 0.001 ||
+                    Math.Abs(r.Y) > 0.001 ||
+                    Math.Abs(r.Z) > 0.001;
+
+                bool scaled =
+                    Math.Abs(s.X - 1.0) > 0.001 ||
+                    Math.Abs(s.Y - 1.0) > 0.001 ||
+                    Math.Abs(s.Z - 1.0) > 0.001;
+
+                if (moved || rotated || scaled)
+                {
+                    Console.WriteLine($"{node.Name}: 禁止修改移動旋轉縮放，需要恢復默認");
+                    Console.WriteLine($"T=({t.X:F3},{t.Y:F3},{t.Z:F3})");
+                    Console.WriteLine($"R=({r.X:F3},{r.Y:F3},{r.Z:F3})");
+                    Console.WriteLine($"S=({s.X:F3},{s.Y:F3},{s.Z:F3})");
+                    Console.ReadLine();
+                }
+            }
+        }
+
         private static void AA47Select(Node node, BinaryWriter bw)
         {
             byte[] nameBytes;
@@ -156,7 +247,10 @@ namespace Obj21S
                         bw.Write(nameBytes);
 
                         for (int i = 0; i < trackNodes.Count; i++)
+                        {
+                            trackNodes[i].Transform.TransformMatrix = trackNodes[i].EvaluateGlobalTransform(false);
                             AA47Select(trackNodes[i], bw);
+                        }
 
                         //寫入功能區
                         bw.Write((int)otherNodes.Count);
@@ -169,27 +263,69 @@ namespace Obj21S
 
                             if (功能.Name.IndexOf("xt_minimap", StringComparison.OrdinalIgnoreCase) >= 0)
                             {
+                                //檢查transform是否被修改
+                                var r = 功能.Transform.EulerAngles;
+                                if (Math.Abs(r.X) > 0.001 || Math.Abs(r.Y) > 0.001 || Math.Abs(r.Z) > 0.001)
+                                {
+                                    Console.WriteLine($"xt_minimap小地圖禁止使用旋轉,把旋轉恢復成 0,0,0");
+                                    Console.ReadLine();
+                                }
+                                //檢查uv是否被修改
+                                CheckTransformModify(功能, true);
+
                                 bw.Write(Str2Hex("AA 47 " + Adler32Hex("ToMinimap")));
                                 bw.Write((short)id++);
+                                nameBytes = Encoding.Unicode.GetBytes("");
+                                bw.Write(nameBytes.Length / 2);
+                                bw.Write(nameBytes);
 
-                                bw.Write((int)0); //name
-                                bw.Write(false); // aa 27 ?
+                                bw.Write(false); // aa 27?
 
                                 var MiniMapMesh = 功能.Entities.OfType<Mesh>().FirstOrDefault();
-                                var v0 = MiniMapMesh.ControlPoints[0];
-                                var v1 = MiniMapMesh.ControlPoints[1];
-                                float side = (float)Math.Sqrt(
-                                    Math.Pow(v1.X - v0.X, 2) +
-                                    Math.Pow(v1.Y - v0.Y, 2)
-                                );
-                                float scale = 256.0f / side;
+                                //烘焙頂點
+                                Matrix4 globalMatrix = 功能.EvaluateGlobalTransform(false);
+                                var cps = MiniMapMesh.ControlPoints;
 
-                                bw.Write((float)功能.Transform.Translation.X);
-                                bw.Write((float)功能.Transform.Translation.Y);
+                                // BoundingBox
+                                float minX = float.MaxValue;
+                                float minY = float.MaxValue;
+
+                                float maxX = float.MinValue;
+                                float maxY = float.MinValue;
+
+                                // 烘焙頂點 + 統計範圍
+                                for (int i = 0; i < cps.Count; i++)
+                                {
+                                    var p = cps[i];
+
+                                    Vector4 local = new Vector4((float)p.X, (float)p.Y, (float)p.Z, 1);
+                                    Vector4 world = globalMatrix * local;
+                                    cps[i] = new Vector4(world.X, world.Y, world.Z, 1);
+
+                                    // 更新 BoundingBox
+                                    if (world.X < minX) minX = (float)world.X;
+                                    if (world.Y < minY) minY = (float)world.Y;
+
+                                    if (world.X > maxX) maxX = (float)world.X;
+                                    if (world.Y > maxY) maxY = (float)world.Y;
+                                }
+                                float width = maxX - minX;
+                                float height = maxY - minY;
+
+                                int ImageSize = 256;
+                                if (dict.TryGetValue("ImageSize", out var value) && int.TryParse(value, out var size))
+                                    ImageSize = size;
+                                float scale = ImageSize / Math.Max(width, height);
+
+                                float centerX = (minX + maxX) * 0.5f;
+                                float centerY = (minY + maxY) * 0.5f;
+
+                                bw.Write(centerX);
+                                bw.Write(centerY);
                                 bw.Write(scale);
 
-                                bw.Write((int)256); //imageWidth
-                                bw.Write((int)256); //imageHeight
+                                bw.Write(ImageSize); //imageWidth
+                                bw.Write(ImageSize); //imageHeight
                                 bw.Write((int)4); //bytesPerPixel
                             }
                             else if (功能.Name.IndexOf("CheckPoint", StringComparison.OrdinalIgnoreCase) >= 0)
@@ -230,12 +366,12 @@ namespace Obj21S
                             }
                             else if (功能.Name.StartsWith("ToDummy_"))
                             {
-                                bw.Write(Str2Hex("AA 47 " + Adler32Hex("ToDummy")));
-                                bw.Write((short)id++);
-
                                 var NameList = 功能.Name.Split('_');
                                 if (NameList.Length > 1)
                                 {
+                                    bw.Write(Str2Hex("AA 47 " + Adler32Hex("ToDummy")));
+                                    bw.Write((short)id++);
+
                                     var ToDummyName = NameList[1];
                                     if (NameList.Length > 2)
                                         for (int i = 0; i < NameList.Length - 2; i++)
@@ -257,19 +393,20 @@ namespace Obj21S
                                         bw.Write(false);
                                     }
 
-                                    bw.Write((float)node.Transform.TransformMatrix.m00);
-                                    bw.Write((float)node.Transform.TransformMatrix.m10);
-                                    bw.Write((float)node.Transform.TransformMatrix.m20);
-                                    bw.Write((float)node.Transform.TransformMatrix.m01);
-                                    bw.Write((float)node.Transform.TransformMatrix.m11);
-                                    bw.Write((float)node.Transform.TransformMatrix.m21);
-                                    bw.Write((float)node.Transform.TransformMatrix.m02);
-                                    bw.Write((float)node.Transform.TransformMatrix.m12);
-                                    bw.Write((float)node.Transform.TransformMatrix.m22);
+                                    var global = 功能.EvaluateGlobalTransform(false);
+                                    bw.Write((float)global.m00);
+                                    bw.Write((float)global.m10);
+                                    bw.Write((float)global.m20);
+                                    bw.Write((float)global.m01);
+                                    bw.Write((float)global.m11);
+                                    bw.Write((float)global.m21);
+                                    bw.Write((float)global.m02);
+                                    bw.Write((float)global.m12);
+                                    bw.Write((float)global.m22);
 
-                                    bw.Write((float)node.Transform.Translation.X);
-                                    bw.Write((float)node.Transform.Translation.Y);
-                                    bw.Write((float)node.Transform.Translation.Z);
+                                    bw.Write((float)global.m30);
+                                    bw.Write((float)global.m31);
+                                    bw.Write((float)global.m32);
                                     //縮放融合到矩陣了 這個外部縮放默認
                                     bw.Write((float)1);
                                     bw.Write((float)1);
@@ -278,7 +415,59 @@ namespace Obj21S
                                 }
                                 else
                                 {
-                                    Console.WriteLine($"不合法ToDummy");
+                                    Console.WriteLine($"{功能.Name}: 名字不符合 ToDummy_Name_Name");
+                                    Console.ReadLine();
+                                }
+
+                            }
+                            else if (功能.Name.StartsWith("ToItemCube_"))
+                            {
+                                var NameList = 功能.Name.Split('_');
+                                if (NameList.Length > 2 && int.TryParse(NameList[2], out int ItemIndex))
+                                {
+                                    bw.Write(Str2Hex("AA 47 " + Adler32Hex("ToItemCube")));
+                                    bw.Write((short)id++);
+
+                                    nameBytes = Encoding.Unicode.GetBytes(NameList[1]);
+                                    bw.Write(nameBytes.Length / 2);
+                                    bw.Write(nameBytes);
+
+                                    if (dict.TryGetValue("ToItemCubeProperty", out var value))
+                                    {
+                                        bw.Write(true);
+                                        bw.Write(Str2Hex("AA 27"));
+                                        bw.Write((short)MeshId++);
+                                        Program.WriteProperty(ParsePropertyText(value), bw);
+                                    }
+                                    else
+                                    {
+                                        bw.Write(false);
+                                    }
+
+                                    var global = 功能.EvaluateGlobalTransform(false);
+                                    bw.Write((float)global.m00);
+                                    bw.Write((float)global.m10);
+                                    bw.Write((float)global.m20);
+                                    bw.Write((float)global.m01);
+                                    bw.Write((float)global.m11);
+                                    bw.Write((float)global.m21);
+                                    bw.Write((float)global.m02);
+                                    bw.Write((float)global.m12);
+                                    bw.Write((float)global.m22);
+
+                                    bw.Write((float)global.m30);
+                                    bw.Write((float)global.m31);
+                                    bw.Write((float)global.m32);
+                                    //縮放融合到矩陣了 這個外部縮放默認
+                                    bw.Write((float)1);
+                                    bw.Write((float)1);
+                                    bw.Write((float)1);
+
+                                    bw.Write((int)ItemIndex);
+                                }
+                                else
+                                {
+                                    Console.WriteLine($"{功能.Name}: 名字不符合 ToItemCube_Name_ID");
                                     Console.ReadLine();
                                 }
 
@@ -584,7 +773,7 @@ namespace Obj21S
                                 // 無 childNode，寫入空的 PRSTontroller
                                 goto WriteEmptyPRS;
                             }
-                            WriteEmptyPRS:
+                        WriteEmptyPRS:
                             {
                                 bw.Write(Str2Hex("AA 47 " + Adler32Hex("PRSTontroller")));
                                 bw.Write((short)id++);
@@ -592,7 +781,7 @@ namespace Obj21S
                                 bw.Write((int)0); bw.Write((int)0);
                                 bw.Write((float)1);
                                 bw.Write((int)0); bw.Write((int)0);
-                                bw.Write((int)0); 
+                                bw.Write((int)0);
                                 bw.Write(false); // T
                                 bw.Write(false); // R
                                 bw.Write(false); // S
@@ -600,7 +789,7 @@ namespace Obj21S
                                 bw.Write((int)0); bw.Write((int)0);
                                 bw.Write((int)0); bw.Write((int)0);
                             }
-                            WriteVIS:
+                        WriteVIS:
 
                             // --- VIS ---
                             bw.Write(Str2Hex("AA 47 " + Adler32Hex("VisTontroller")));
@@ -688,42 +877,64 @@ namespace Obj21S
                                 else
                                     bw.Write(false);
 
-                                //Tangent?
+                                //HasNormal
                                 bw.Write(false);
 
-                                //FF 區段
-                                bw.Write(false);
-
-                                //UV
-                                var uvElement = mesh.VertexElements.OfType<VertexElementUV>().FirstOrDefault();
-                                if (uvElement != null && uvElement.Data.Count != mesh.ControlPoints.Count)
-                                {
-                                    //處理可能沒有uv的模型
-                                    //Console.WriteLine($"Fix UV Count: {uvElement.Data.Count} / {mesh.ControlPoints.Count}");
-                                    //多除少補
-                                    while (uvElement.Data.Count < mesh.ControlPoints.Count)
-                                    {
-                                        uvElement.Data.Add(new FVector4(0, 0, 0, 0));
-                                    }
-                                    while (uvElement.Data.Count > mesh.ControlPoints.Count)
-                                    {
-                                        uvElement.Data.RemoveAt(uvElement.Data.Count - 1);
-                                    }
-                                }
-                                if (uvElement != null)
+                                //hasVertexAux
+                                if (false)
                                 {
                                     bw.Write(true);
-                                    bw.Write(false);
-                                    foreach (var item in uvElement.Data)
+                                    foreach (var item in mesh.ControlPoints)
                                     {
-                                        bw.Write(item.X);
-                                        bw.Write(1 - item.Y);
+                                        bw.Write(Str2Hex("FF FF FF 80"));
                                     }
                                 }
                                 else
                                 {
                                     bw.Write(false);
-                                    bw.Write(false); //?
+                                }
+
+                                //UV
+                                var uvElements = mesh.VertexElements.OfType<VertexElementUV>().ToList();
+                                bw.Write((short)uvElements.Count); // UV Channel 數量
+                                foreach (var uvElement in uvElements)
+                                {
+                                    FVector4[] vertexUVs = new FVector4[mesh.ControlPoints.Count];
+
+                                    bool[] assigned = new bool[mesh.ControlPoints.Count];
+
+                                    int polygonVertexIndex = 0;
+
+                                    foreach (var poly in mesh.Polygons)
+                                    {
+                                        foreach (int cpIndex in poly)
+                                        {
+                                            if (polygonVertexIndex >= uvElement.Indices.Count)
+                                                break;
+
+                                            int uvIndex = uvElement.Indices[polygonVertexIndex];
+
+                                            if (uvIndex >= 0 && uvIndex < uvElement.Data.Count)
+                                            {
+                                                if (!assigned[cpIndex])
+                                                {
+                                                    vertexUVs[cpIndex] = uvElement.Data[uvIndex];
+                                                    assigned[cpIndex] = true;
+                                                }
+                                            }
+
+                                            polygonVertexIndex++;
+                                        }
+                                    }
+
+                                    // 輸出 Vertex UV
+                                    for (int i = 0; i < vertexUVs.Length; i++)
+                                    {
+                                        var uv = vertexUVs[i];
+
+                                        bw.Write(uv.X);
+                                        bw.Write(1 - uv.Y);
+                                    }
                                 }
 
                                 //AA 47 3B 06 E9 30 MorphTontroller
@@ -1203,7 +1414,7 @@ namespace Obj21S
             }
         }
 
-        private static void WriteReToonSkinned(BinaryWriter bw,Node node,Mesh mesh)
+        private static void WriteReToonSkinned(BinaryWriter bw, Node node, Mesh mesh)
         {
             //寫蒙皮模型
             bw.Write(Str2Hex("AA 47 " + Adler32Hex("ReToonSkinned")));
@@ -1218,7 +1429,7 @@ namespace Obj21S
             bw.Write((float)0);
 
             //寫mesh
-            WriteMesh(bw,node,mesh,true);
+            WriteMesh(bw, node, mesh, true);
 
             //手動生成骨骼表
             if (false)
@@ -1308,9 +1519,44 @@ namespace Obj21S
                 : new Dictionary<string, string>();
 
             bw.Write(Str2Hex("00 00 00 00 00 EE E3 6C 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01"));
-            var mat = (node.Materials != null && node.Materials.Count > 0)
-                ? node.Materials[0]?.GetTexture(Material.MapDiffuse) as Texture
-                : null;
+
+            Texture mat = null;
+            if (node.Materials != null && node.Materials.Count > 0)
+            {
+                var material = node.Materials[0];
+
+                // 傳統材質
+                mat = material.GetTexture(Material.MapDiffuse) as Texture;
+
+                // ShaderMaterial / Physical Material
+                if (mat == null)
+                {
+                    foreach (var slot in material)
+                    {
+                        if (slot?.Texture is Texture t &&
+                            slot.SlotName.IndexOf(
+                                "base_color",
+                                StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            mat = t;
+                            break;
+                        }
+                    }
+                }
+
+                // 還找不到就取第一張貼圖
+                if (mat == null)
+                {
+                    foreach (var slot in material)
+                    {
+                        if (slot?.Texture is Texture t)
+                        {
+                            mat = t;
+                            break;
+                        }
+                    }
+                }
+            }
 
             //AA 47 67 05 0D 25 VisTontroller 控制物件顯示/隱藏、遮擋、事件觸發可視化
             bw.Write(false);
@@ -1542,6 +1788,14 @@ namespace Obj21S
                     mode == "Back" ? 3 : 0; // 默認值
                 bw.Write((int)GetCullMode(value));
             }
+            else if (node.Name.Contains("_backface"))
+            {
+                bw.Write(true);
+                bw.Write(Str2Hex("AA 47 " + Adler32Hex("BackFaceProperty")));
+                bw.Write((short)id++);
+
+                bw.Write((int)1); //兩面都顯示
+            }
             else
                 bw.Write(false);
             //AA 47 81 04 AA 19 FogProperty
@@ -1624,11 +1878,11 @@ namespace Obj21S
                 }
                 else
                 {
-                    bw.Write(false);
-                    bw.Write(false);
-                    bw.Write(false);
-                    bw.Write(false);
-                    bw.Write(false);
+                bw.Write(false);
+                bw.Write(false);
+                bw.Write(false);
+                bw.Write(false);
+                bw.Write(false);
                 }
 
                 //TextureAlpha
@@ -1651,6 +1905,99 @@ namespace Obj21S
                 bw.Write(false);
 
                 //交互Property
+                /*
+                 TextureProperty=- property : ""
+                  - road : ""
+                    [movable = "true"]
+                    [surface = "DF3.0"]
+
+                "DF3.0" 變速  3.0減速   0.5加速  1.0基準?
+                "DJ-20/-50/40" 紅色彈簧 方向/速度/高度?
+                "BS1.0" 綠色加速器 
+                "JM2.0/0.2" /紅色彈簧 高度/偏移
+                "slip" 打滑
+                "리셋" 復位
+                "MRx+" 反重力
+                "bcharge" 自動集氣
+                "retire" 無碰撞體?
+                "pit" 未知?
+
+                //踩到的音效 DataRaw\sound\fx\
+                            if (nameUpper.Contains("나무") || nameUpper.Contains("WOOD"))
+                                roadAttributes["sound"] = "나무다리";
+                            else if (nameUpper.Contains("돌") || nameUpper.Contains("STONE"))
+                                roadAttributes["sound"] = nameUpper.Contains("다리") ? "돌다리" : "돌바닥";
+                            else if (nameUpper.Contains("눈") || nameUpper.Contains("SNOW"))
+                                roadAttributes["sound"] = "눈바닥";
+                            else if (nameUpper.Contains("모래") || nameUpper.Contains("SAND"))
+                                roadAttributes["sound"] = "모래바닥";
+                            else if (nameUpper.Contains("물") || nameUpper.Contains("WATER"))
+                                roadAttributes["sound"] = "물밟기";
+                            else if (nameUpper.Contains("SLIDE"))
+                                roadAttributes["sound"] = "미끄러운바닥";
+                            else if (nameUpper.Contains("얼음") || nameUpper.Contains("ICE"))
+                                roadAttributes["sound"] = "얼음다리";
+                            else if (nameUpper.Contains("부스터") || nameUpper.Contains("BOOST"))
+                                roadAttributes["sound"] = "부스터존";
+                            else if (nameUpper.Contains("수풀") || nameUpper.Contains("GRASS"))
+                                roadAttributes["sound"] = "수풀바닥";
+                            else if (nameUpper.Contains("강철") || nameUpper.Contains("철") || nameUpper.Contains("METAL"))
+                            {
+                                // 金屬類：優先用更精確的
+                                if (nameUpper.Contains("철길"))
+                                    roadAttributes["sound"] = nameUpper.Contains("다리") ? "철길다리" : "철길바닥";
+                                else if (nameUpper.Contains("다리"))
+                                    roadAttributes["sound"] = "강철다리";
+                                else
+                                    roadAttributes["sound"] = "철바닥";
+                            }
+
+                            // 3. 可移動物件？
+                            //if (nameUpper.Contains("MOVABLE") || nameUpper.Contains("MOVE"))
+                            //{
+                            //    roadAttributes["movable"] = "true";
+                            //}
+
+                            var Property = new PropertyNode
+                            {
+                                Name = "property",
+                                Value = "",
+                                Attributes = new Dictionary<string, string>(),
+                                Children = new List<PropertyNode>
+                                {
+                                    new PropertyNode
+                                    {
+                                        Name = "road", //碰撞體
+                                        Value = "",
+                                        Attributes = roadAttributes,
+                                        Children = new List<PropertyNode>()
+                                    },
+                                    //new PropertyNode
+                                    //{
+                                    //    Name = "shadowed",
+                                    //    Desc = "",
+                                    //    Attributes = new Dictionary<string, string>
+                                    //    {
+                                    //        //{ "r", "128" },
+                                    //        //{ "g", "128" },
+                                    //        //{ "b", "128" },
+                                    //    },
+                                    //    Children = new List<PropertyNode>()
+                                    //},
+                                    //new PropertyNode
+                                    //{
+                                    //    Name = "alphaBias",
+                                    //    Desc = "",
+                                    //    Attributes = new Dictionary<string, string>
+                                    //    {
+                                    //        { "val", "9900" },
+                                    //    },
+                                    //    Children = new List<PropertyNode>()
+                                    //}
+                                }
+                            };
+                            WriteProperty(Property, bw);
+                 * */
                 if (dict.TryGetValue("TextureProperty", out string textureTree))
                 {
                     bw.Write(true);
@@ -1669,16 +2016,17 @@ namespace Obj21S
                     var Property = ParsePropertyText(textureTree);
                     Program.WriteProperty(Property, bw);
                 }
-                else if (true)//某遊戲關鍵字 !node.Name.Contains("_nocol")
-                {
-                    //根據名字來判斷添加碰撞體
-                    bw.Write(true);
-                    bw.Write(Str2Hex("AA 27"));
-                    bw.Write((short)MeshId++);
-                    textureTree = "- property : \"\"\r\n  - road : \"\"\r\n";
-                    var Property = ParsePropertyText(textureTree);
-                    Program.WriteProperty(Property, bw);
-                }
+                //string[] NoColKeywords = { "TREE", "GRASS","NOCOL" }; //沒碰撞體關鍵字
+                //else if (true)//某遊戲關鍵字 !node.Name.Contains("_nocol")
+                //{
+                //    //根據名字來判斷添加碰撞體
+                //    bw.Write(true);
+                //    bw.Write(Str2Hex("AA 27"));
+                //    bw.Write((short)MeshId++);
+                //    textureTree = "- property : \"\"\r\n  - road : \"\"\r\n";
+                //    var Property = ParsePropertyText(textureTree);
+                //    Program.WriteProperty(Property, bw);
+                //}
                 else
                 {
                     bw.Write(false);
@@ -1704,7 +2052,7 @@ namespace Obj21S
             //_additionalProp
             bw.Write(false);
         }
-        public static void StructurePRS(Node node, BinaryWriter bw, List<Node>OrderNode = null)
+        public static void StructurePRS(Node node, BinaryWriter bw, List<Node> OrderNode = null)
         {
             var nameBytes = Encoding.Unicode.GetBytes(node.Name);
             bw.Write(nameBytes.Length / 2);
@@ -1742,7 +2090,7 @@ namespace Obj21S
             bw.Write((float)1);
             bw.Write((float)1);
             bw.Write((float)1);
-            
+
             var bb = node.GetBoundingBox();
             if (node.Entity is Mesh mesh)
                 bb = mesh.GetBoundingBox();
@@ -1802,6 +2150,8 @@ namespace Obj21S
                 bw.Write((int)0);
                 return;
             }
+            // 烘焙頂點
+            Matrix4 globalMatrix = track.EvaluateGlobalTransform(false);
             for (int i = 0; i < tlPoints.Count; i++)
             {
                 var p = tlPoints[i];
@@ -1812,15 +2162,15 @@ namespace Obj21S
                     (float)p.Z,
                     1);
 
-                Vector4 finalPos = node.Transform.TransformMatrix * track.Transform.TransformMatrix * local;
-                //Vector4 finalPos = node.EvaluateGlobalTransform(false) * local;
+                Vector4 world = globalMatrix * local;
 
                 tlPoints[i] = new Vector4(
-                    (float)finalPos.X,
-                    (float)finalPos.Y,
-                    (float)finalPos.Z,
+                    world.X,
+                    world.Y,
+                    world.Z,
                     1);
             }
+            track.Transform.TransformMatrix = Matrix4.Identity;
 
             //CheckPoint_檢查點的頂點收集
             var cpNodes = node.ChildNodes.Where(o => o.Name.IndexOf("CheckPoint_", StringComparison.OrdinalIgnoreCase) >= 0 && o.Name.IndexOf("CheckPoint_trackline", StringComparison.OrdinalIgnoreCase) < 0).ToList();
@@ -1836,7 +2186,9 @@ namespace Obj21S
             {
                 float[] center = new float[3];
                 var cpVertices = cpNode.Entities.OfType<Mesh>().FirstOrDefault().ControlPoints;
-                //適配中心軸
+
+                //烘焙頂點
+                globalMatrix = cpNode.EvaluateGlobalTransform(false);
                 for (int i = 0; i < cpVertices.Count; i++)
                 {
                     var p = cpVertices[i];
@@ -1847,15 +2199,17 @@ namespace Obj21S
                         (float)p.Z,
                         1);
 
-                    Vector4 finalPos = node.Transform.TransformMatrix * cpNode.Transform.TransformMatrix * local;
-                    //Vector4 finalPos = cpNode.EvaluateGlobalTransform(false) * local;
+                    Vector4 world = globalMatrix * local;
 
                     cpVertices[i] = new Vector4(
-                        (float)finalPos.X,
-                        (float)finalPos.Y,
-                        (float)finalPos.Z,
+                        world.X,
+                        world.Y,
+                        world.Z,
                         1);
                 }
+                cpNode.Transform.TransformMatrix = Matrix4.Identity;
+
+                //適配中心軸
                 foreach (var v in cpVertices)
                 {
                     center[0] += (float)v.X;
@@ -1950,7 +2304,6 @@ namespace Obj21S
                     if (!valid)
                     {
                         Console.WriteLine($"{cpNode.Name}: {minX}  {maxX}  {minY}  {maxY}  {minZ}  {maxZ} 不在TrackLine點上 ({p[0]:F3},{p[1]:F3},{p[2]:F3})");
-
                         Console.ReadLine();
                     }
                 }
@@ -1960,7 +2313,7 @@ namespace Obj21S
 
             // 按所在 trackline index 排序
             cpInfo = cpInfo.OrderBy(c => c.nearestIndex).ToList();
-            var segments = new List<(string CheckName, Node cp,int TrackStartIndex, int TrackEndIndex, List<float[]> Points)>();
+            var segments = new List<(string CheckName, Node cp, int TrackStartIndex, int TrackEndIndex, List<float[]> Points)>();
 
             for (int i = 0; i < cpInfo.Count; i++)
             {
@@ -2020,8 +2373,15 @@ namespace Obj21S
                 {
                     bw.Write((float)cp.X); bw.Write((float)cp.Y); bw.Write((float)cp.Z);
                 }
-                //unknow
-                bw.Write(Str2Hex("02 00 00 00 00 00 01 00 03 00 00 00 03 00 02 00"));
+
+                //平面檢查點索引 開頭2個是平面 其他是高墻
+                bw.Write((int)2);
+                for (int i = 0; i < 2; i++)
+                {
+                    bw.Write((UInt16)checkpoint.Polygons[i][0]);
+                    bw.Write((UInt16)checkpoint.Polygons[i][1]);
+                    bw.Write((UInt16)checkpoint.Polygons[i][2]);
+                }
 
                 //機關名字 warpnext 傳送 rail滑軌
                 if (CheckPointParts.Length > 3)
@@ -2031,18 +2391,14 @@ namespace Obj21S
                 bw.Write((int)text.Length);
                 bw.Write(Encoding.Unicode.GetBytes(text));
 
-                //face索引數量,平面則0
-                if (checkpoint.PolygonCount == 2)
-                    bw.Write((int)0);
-                else
+                //高墻檢查點索引
+                int WallFaceCount = checkpoint.PolygonCount - 2;
+                bw.Write((int)WallFaceCount);
+                for (int i = 0; i < WallFaceCount; i++)
                 {
-                    bw.Write((int)checkpoint.PolygonCount);
-                    foreach (var indice in checkpoint.Polygons)
-                    {
-                        bw.Write((UInt16)indice[0]);
-                        bw.Write((UInt16)indice[1]);
-                        bw.Write((UInt16)indice[2]);
-                    }
+                    bw.Write((UInt16)checkpoint.Polygons[i + 2][0]);
+                    bw.Write((UInt16)checkpoint.Polygons[i + 2][1]);
+                    bw.Write((UInt16)checkpoint.Polygons[i + 2][2]);
                 }
 
                 //寫入 TrackLine 頂點數量和頂點

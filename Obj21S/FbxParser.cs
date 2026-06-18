@@ -1849,41 +1849,42 @@ namespace Obj21S
                 //有限使用我規定的UVTontrollerProperty
                 if (dict.TryGetValue("UVTontrollerProperty", out value))
                 {
-                    //UVTontrollerProperty= 0/0/0/0/0  //簡單生成法  單位秒
+                    //UVTontrollerProperty= 0/0/1/1/0  //簡單生成法  單位秒
                     var UVFloats = value.Split('/').Select(s => float.TryParse(s.Trim(), out float f) ? f : 0f).ToArray();
                     if (UVFloats.Length != 5)
                     {
-                        Console.WriteLine($"{node.Name}: UVFloats 格式異常 要求: UVTontrollerProperty= 0/0/0/0/0  目前: UVTontrollerProperty= {value}");
+                        Console.WriteLine($"{node.Name}: UVFloats 格式異常 要求: UVTontrollerProperty= 0/0/1/1/0  目前: UVTontrollerProperty= {value}");
                         Console.ReadLine();
                     }
-                    foreach (float uvFloat in UVFloats)
-                    {
-                        if (uvFloat == 0)
-                        {
-                            bw.Write(false);
-                        }
-                        else
-                        {
-                            bw.Write(true);
-                            bw.Write(Str2Hex("AA 47 " + Adler32Hex("FloatTontroller")));
-                            bw.Write((short)id++);
-                            bw.Write((int)0);
-                            bw.Write((int)0);
-                            bw.Write((int)0);
-                            bw.Write((int)0);
-                            bw.Write((float)1);
-                            bw.Write((int)0);
-                            bw.Write((int)0); // startTime
-                            int endTime = 6666; //222.2 秒做基礎時間
-                            bw.Write((int)endTime);
+                    float[] defaults = { 0f, 0f, 1f, 1f, 0f };
+                     for (int i = 0; i < UVFloats.Length; i++)
+                     {
+                         float uvFloat = UVFloats[i];
+                         float baseVal = defaults[i];
+                         bool hasAnim = uvFloat != baseVal;
+                         int endTime = hasAnim ? 6666 : 0;
+                         // 如果沒動畫，兩幀都用 baseVal 在 time=0
+                         float frame1Time = hasAnim ? endTime : 0;
+                         float frame1Val = hasAnim ? uvFloat : baseVal;
 
-                            bw.Write(Str2Hex("AA 27"));
-                            bw.Write((short)MeshId++);
-                            bw.Write((int)3); // NoEasingFloatKeyframe
-                            bw.Write((int)2); // 2 keyframes
-                            bw.Write((int)0); bw.Write((float)0);
-                            bw.Write((int)endTime); bw.Write((float)uvFloat); // 數值越大越快 
-                        }
+                         bw.Write(true);
+                         bw.Write(Str2Hex("AA 47 " + Adler32Hex("FloatTontroller")));
+                         bw.Write((short)id++);
+                         bw.Write((int)0); bw.Write((int)0);
+                         bw.Write((int)0); bw.Write((int)0);
+                         bw.Write((float)1);
+                         bw.Write((int)0);
+                         bw.Write((int)0); // startTime
+                         bw.Write((int)endTime);
+
+                         bw.Write(Str2Hex("AA 27"));
+                         bw.Write((short)MeshId++);
+                         bw.Write((int)0); // Linear
+                         bw.Write((int)2); // 2 keyframes
+                         // Frame 0
+                         bw.Write((int)0); bw.Write(baseVal); bw.Write((float)0); bw.Write(frame1Val - baseVal);
+                         // Frame 1
+                         bw.Write((int)frame1Time); bw.Write(frame1Val); bw.Write(frame1Val); bw.Write((float)0);
                     }
                 }
                 else

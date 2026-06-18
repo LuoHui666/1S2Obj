@@ -1777,6 +1777,14 @@ namespace Obj21S
                 mat = new Texture();
                 mat.FileName = "transparency";
             }
+            else if (true) //兜底透明處理
+            {
+                bw.Write(true);
+                bw.Write(Str2Hex("AA 47 " + Adler32Hex("AlphaProperty")));
+                bw.Write((short)id++);
+
+                bw.Write(Str2Hex("00 01 00 00 00 03 00 00 00 01 05 00 00 00 7F"));
+            }
             else
                 bw.Write(false);
             //AA 47 45 06 39 32 BackFaceProperty

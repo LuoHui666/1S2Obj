@@ -97,6 +97,13 @@ namespace Obj21S
                 Node nodess = scene.RootNode.GetChild("ObjByLuoHui");
                 if (nodess != null)
                 {
+                    //檢查transform是否被修改
+                    CheckTransformModify(nodess);
+
+                    //根對象有矩陣變換問題要修復
+                    var pos = nodess.Transform.Translation;
+                    nodess.Transform.TransformMatrix = Matrix4.Translate(pos);
+
                     var childNodes = nodess.ChildNodes
                         .OrderByDescending(n => string.Equals(n.Name, "TrackContainer", StringComparison.OrdinalIgnoreCase))
                         .ToList();

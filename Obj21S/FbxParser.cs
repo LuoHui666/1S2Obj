@@ -1831,55 +1831,104 @@ namespace Obj21S
                 int MaxAnisotropy = 1;
                 bw.Write(MaxAnisotropy);
 
-                if (dict.TryGetValue("FloatTontrollerProperty", out value))
+                //有限使用我規定的UVTontrollerProperty
+                if (dict.TryGetValue("UVTontrollerProperty", out value))
                 {
-                    var FloatTontroller = ParsePropertyText(value);
-                    Console.WriteLine();
-
-                    if (value == "diffuseMap.coords.U_Offset")
+                    //UVTontrollerProperty= 0/0/0/0/0  //簡單生成法  單位秒
+                    var UVFloats = value.Split('/').Select(s => float.TryParse(s.Trim(), out float f) ? f : 0f).ToArray();
+                    if (UVFloats.Length != 5)
                     {
-                        bw.Write(false);
+                        Console.WriteLine($"{node.Name}: UVFloats 格式異常 要求: UVTontrollerProperty= 0/0/0/0/0  目前: UVTontrollerProperty= {value}");
+                        Console.ReadLine();
                     }
-                    else
-                        bw.Write(false);
-
-                    if (value == "diffuseMap.coords.V_Offset")
+                    foreach (float uvFloat in UVFloats)
                     {
-                        bw.Write(false);
-                    }
-                    else
-                        bw.Write(false);
+                        if (uvFloat == 0)
+                        {
+                            bw.Write(false);
+                        }
+                        else
+                        {
+                            bw.Write(true);
+                            bw.Write(Str2Hex("AA 47 " + Adler32Hex("FloatTontroller")));
+                            bw.Write((short)id++);
+                            bw.Write((int)0);
+                            bw.Write((int)0);
+                            bw.Write((int)0);
+                            bw.Write((int)0);
+                            bw.Write((float)1);
+                            bw.Write((int)0);
+                            bw.Write((int)0); // startTime
+                            int endTime = 6666; //222.2 秒做基礎時間
+                            bw.Write((int)endTime);
 
-                    if (value == "diffuseMap.coords.U_Tiling")
-                    {
-                        bw.Write(false);
+                            bw.Write(Str2Hex("AA 27"));
+                            bw.Write((short)MeshId++);
+                            bw.Write((int)3); // NoEasingFloatKeyframe
+                            bw.Write((int)2); // 2 keyframes
+                            bw.Write((int)0); bw.Write((float)0);
+                            bw.Write((int)endTime); bw.Write((float)uvFloat); // 數值越大越快 
+                        }
                     }
-                    else
-                        bw.Write(false);
-
-                    if (value == "diffuseMap.coords.V_Tiling")
-                    {
-                        bw.Write(false);
-                    }
-                    else
-                        bw.Write(false);
-
-                    if (value == "diffuseMap.coords.W_Angle")
-                    {
-                        bw.Write(false);
-                    }
-                    else
-                        bw.Write(false);
-
                 }
                 else
                 {
-                bw.Write(false);
-                bw.Write(false);
-                bw.Write(false);
-                bw.Write(false);
-                bw.Write(false);
+                    WriteFloatTontroller("FloatTontrollerProperty_diffuseMap.coords.U_Offset", bw);
+                    WriteFloatTontroller("FloatTontrollerProperty_diffuseMap.coords.V_Offset", bw);
+                    WriteFloatTontroller("FloatTontrollerProperty_diffuseMap.coords.U_Tiling", bw);
+                    WriteFloatTontroller("FloatTontrollerProperty_diffuseMap.coords.V_Tiling", bw);
+                    WriteFloatTontroller("FloatTontrollerProperty_diffuseMap.coords.W_Angle", bw);
+
+                    void WriteFloatTontroller(string propKey, BinaryWriter w)
+                    {
+                        if (dict.TryGetValue(propKey, out var v))
+                        {
+                            Console.WriteLine($"{node.Name} 添加uv動畫: {propKey}");
+                            var frames = ParsePropertyText(v).Attributes;
+                            var kfs = frames.Values
+                                .Select(KeyframeDataItem.FromString)
+                                .Where(k => k != null)
+                                .OrderBy(k => k.Time)
+                                .ToList();
+                            if (kfs.Count > 0)
+                            {
+                                int ftype = (int)kfs[0].Value6; // 0=Linear, 3=Bezier
+                                int sTime = kfs.Min(k => k.Time);
+                                int eTime = kfs.Max(k => k.Time);
+
+                                w.Write(true);
+                                w.Write(Str2Hex("AA 47 " + Adler32Hex("FloatTontroller")));
+                                w.Write((short)id++);
+                                w.Write((int)0); 
+                                w.Write((int)0);
+                                w.Write((int)0); 
+                                w.Write((int)0);
+                                w.Write((float)1);
+                                w.Write((int)0);
+                                w.Write(sTime);
+                                w.Write(eTime);
+
+                                w.Write(Str2Hex("AA 27"));
+                                w.Write((short)MeshId++);
+                                w.Write(ftype);
+                                w.Write(kfs.Count);
+                                foreach (var kf in kfs)
+                                {
+                                    w.Write(kf.Time);
+                                    w.Write(kf.Value1);
+                                    if (ftype == 0) // Linear
+                                    {
+                                        w.Write(kf.Value2);
+                                        w.Write(kf.Value3);
+                                    }
+                                }
+                                return;
+                            }
+                        }
+                        w.Write(false);
+                    }
                 }
+
 
                 //TextureAlpha
                 string[] possibleNames = { "opacity", "transparency", "alpha", "TransparencyFactor", "Alpha", "Opacity" };

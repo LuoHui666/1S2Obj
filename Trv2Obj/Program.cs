@@ -110,9 +110,9 @@ namespace _1S2Obj
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_R02\track.1s";
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\forest_R06\track.1s";
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\beach_R04\track - 副本.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\sky\공중폭포\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\airMobile\common\lod.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_I02\track.1s";
                 filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\factory_DIY01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\enchant.1s";
@@ -1970,9 +1970,9 @@ namespace _1S2Obj
 
                     PropertyNode property = new PropertyNode();
                     property.Name = "FloatTontroller";
-                    property.Value = valueName;
+                    //property.Value = valueName;
                     property.Attributes = attributes;
-                    Mainobj.Properties[$"FloatTontrollerProperty"] = PrintPropertyTree(property);
+                    Mainobj.Properties[$"FloatTontrollerProperty_{valueName}"] = PrintPropertyTree(property);
                 }
             }
             //AA 47 60 05 AB 24 IntTontroller

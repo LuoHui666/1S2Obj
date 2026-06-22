@@ -16,7 +16,7 @@ namespace _1S2Obj
         public static Dictionary<int, (List<float[]> Vertices, List<float[]> Normals, List<float[]> Uvs, List<int[]> Indices)> ModelList = new Dictionary<int, (List<float[]>, List<float[]>, List<float[]>, List<int[]>)>();
         public static int id = 0;
         public static StringBuilder _sb = new StringBuilder();
-        public static short Ver = 999; //99 00 當前最新基本是153 ,用999來做默認好比較
+        public static ushort Ver = 999; //99 00 當前最新基本是153 ,用999來做默認好比較
         static string[] CharAniTable = new string[]
         {
             "0_CharAni",
@@ -442,7 +442,7 @@ namespace _1S2Obj
             //AA 47 98 05 F9 28 TrackContainer
             if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x98 && flag[3] == 0x05 && flag[4] == 0xF9 && flag[5] == 0x28)
             {
-                id = f.ReadInt16();
+                id = f.ReadUInt16();
                 Mainobj.Properties[$"TrackContainer"] = id.ToString();
                 Mainobj.Name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
                 Console.WriteLine($"TrackContainer: {Mainobj.Name} id: {id} Pos: {f.BaseStream.Position} ");
@@ -453,7 +453,7 @@ namespace _1S2Obj
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x3C && flag[3] == 0x03 && flag[4] == 0x07 && flag[5] == 0x0E)
             {
                 PartObj obj = new PartObj();
-                id = f.ReadInt16();
+                id = f.ReadUInt16();
                 Mainobj.Properties[$"RelementID"] = id.ToString();
                 Console.WriteLine($"Relement: id: {id} Pos: {f.BaseStream.Position}");
 
@@ -476,7 +476,7 @@ namespace _1S2Obj
             //AA 47 8E 03 40 11 ToMinimap
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x8E && flag[3] == 0x03 && flag[4] == 0x40 && flag[5] == 0x11) //ToMinimap
             {
-                id = f.ReadInt16();
+                id = f.ReadUInt16();
                 Mainobj.Properties[$"ToMinimapID"] = id.ToString();
                 Mainobj.Name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
 
@@ -556,7 +556,7 @@ namespace _1S2Obj
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x49 && flag[3] == 0x02 && flag[4] == 0xDE && flag[5] == 0x07) //起點終點檢查點復活點 start / end / rail
             {
                 //輸出起點復活點 obj
-                id = f.ReadInt16();
+                id = f.ReadUInt16();
                 Mainobj.Properties[$"ToRoad"] = id.ToString();
                 Mainobj.Name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "") + "_CheckPoint"; //RoadObj01
                 string TypeName = "";
@@ -635,7 +635,7 @@ namespace _1S2Obj
             //AA 47 CF 02 A8 0A ToDummy
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xCF && flag[3] == 0x02 && flag[4] == 0xA8 && flag[5] == 0x0A)
             {
-                id = f.ReadInt16();
+                id = f.ReadUInt16();
                 Mainobj.Properties[$"ToDummyID"] = id.ToString();
                 Mainobj.Name = "ToDummy_" + Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //start
                 Console.WriteLine($"ToDummy: \"{Mainobj.Name}\" id: {id} Pos: {f.BaseStream.Position}");
@@ -646,7 +646,7 @@ namespace _1S2Obj
                     var check = f.ReadBytes(0x2);
                     if (check[0] == 0xBB && check[1] == 0x27)
                     {
-                        id = f.ReadInt16();
+                        id = f.ReadUInt16();
                         if (CopyChildList.TryGetValue(id, out var Copy))
                         {
                             Mainobj.Properties["ToDummyPropertyID"] = id.ToString();
@@ -657,7 +657,7 @@ namespace _1S2Obj
                     }
                     else if (check[0] == 0xAA && check[1] == 0x27)
                     {
-                        id = f.ReadInt16();
+                        id = f.ReadUInt16();
                         //00 00 00 00 00 00 00 00 F9 FF FF 3F FE 3F E8 BA 00 00 00 00 FE 3F E8 3A F9 FF FF 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 21 EE 98 44 53 B6 32 44 62 95 49 42 00 00 80 3F 00 00 80 3F 00 00 80 3F
                         var node = ParseProperty(f);
                         Console.WriteLine("ToDummy: \r\n" + PrintPropertyTree(node));
@@ -687,7 +687,7 @@ namespace _1S2Obj
             //AA 47 00 03 F2 0C ReCamera
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x00 && flag[3] == 0x03 && flag[4] == 0xF2 && flag[5] == 0x0C)
             {
-                id = f.ReadInt16();
+                id = f.ReadUInt16();
                 Mainobj.Properties[$"ReCameraID"] = id.ToString();
                 Console.WriteLine($"ReCamera: id: {id} Pos: {f.BaseStream.Position} ");
                 Mainobj = StructurePRS(f);
@@ -709,7 +709,7 @@ namespace _1S2Obj
             //AA 47 4C 04 53 19 TrackObject
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x4C && flag[3] == 0x04 && flag[4] == 0x53 && flag[5] == 0x19)
             {
-                id = f.ReadInt16();
+                id = f.ReadUInt16();
                 Mainobj.Properties[$"TrackObjectID"] = id.ToString();
                 Mainobj.Name = "TrackObject_" + Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //track
                 Console.WriteLine($"TrackObject: \"{Mainobj.Name}\" id: {id} Pos: {f.BaseStream.Position}");
@@ -720,7 +720,7 @@ namespace _1S2Obj
                     var check = f.ReadBytes(0x2);
                     if (check[0] == 0xBB && check[1] == 0x27)
                     {
-                        id = f.ReadInt16();
+                        id = f.ReadUInt16();
                         if (CopyChildList.TryGetValue(id, out var Copy))
                         {
                             Mainobj.Properties["TrackObjectID"] = id.ToString();
@@ -731,7 +731,7 @@ namespace _1S2Obj
                     }
                     else if (check[0] == 0xAA && check[1] == 0x27)
                     {
-                        id = f.ReadInt16();
+                        id = f.ReadUInt16();
                         var PropertyList = ParseProperty(f);
                         Console.WriteLine("TrackObject: \r\n" + PrintPropertyTree(PropertyList));
                         Mainobj.Properties["TrackObjectID"] = id.ToString();
@@ -743,7 +743,7 @@ namespace _1S2Obj
             //AA 47 D1 03 B6 14 ToItemCube
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xD1 && flag[3] == 0x03 && flag[4] == 0xB6 && flag[5] == 0x14)
             {
-                id = f.ReadInt16();
+                id = f.ReadUInt16();
                 Mainobj.Properties[$"ToItemCubeID"] = id.ToString();
                 Mainobj.Name = "ToItemCube_" + Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //ic57
                 Console.WriteLine($"ToItemCube: \"{Mainobj.Name}\" id: {id} Pos: {f.BaseStream.Position}");
@@ -754,7 +754,7 @@ namespace _1S2Obj
                     var check = f.ReadBytes(0x2);
                     if (check[0] == 0xBB && check[1] == 0x27)
                     {
-                        id = f.ReadInt16();
+                        id = f.ReadUInt16();
                         if (CopyChildList.TryGetValue(id, out var Copy))
                         {
                             Mainobj.Properties["ToItemCubePropertyID"] = id.ToString();
@@ -765,7 +765,7 @@ namespace _1S2Obj
                     }
                     else if (check[0] == 0xAA && check[1] == 0x27)
                     {
-                        id = f.ReadInt16();
+                        id = f.ReadUInt16();
                         var node = ParseProperty(f);
                         Console.WriteLine("ToItemCube: \r\n" + PrintPropertyTree(node));
                         Mainobj.Properties["ToItemCubePropertyID"] = id.ToString();
@@ -793,7 +793,7 @@ namespace _1S2Obj
             //AA 47 8E 04 5A 1D ToItemCubeEx
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x8E && flag[3] == 0x04 && flag[4] == 0x5A && flag[5] == 0x1D)
             {
-                id = f.ReadInt16();
+                id = f.ReadUInt16();
                 Mainobj.Properties[$"ToItemCubeExID"] = id.ToString();
                 Mainobj.Name = "ToItemCubeEx_" + Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //ic57
                 Console.WriteLine($"ToItemCubeEx: \"{Mainobj.Name}\" id: {id} Pos: {f.BaseStream.Position}");
@@ -804,7 +804,7 @@ namespace _1S2Obj
                     var check = f.ReadBytes(0x2);
                     if (check[0] == 0xBB && check[1] == 0x27)
                     {
-                        id = f.ReadInt16();
+                        id = f.ReadUInt16();
                         if (CopyChildList.TryGetValue(id, out var Copy))
                         {
                             Mainobj.Properties["ToItemCubeExPropertyID"] = id.ToString();
@@ -815,7 +815,7 @@ namespace _1S2Obj
                     }
                     else if (check[0] == 0xAA && check[1] == 0x27)
                     {
-                        id = f.ReadInt16();
+                        id = f.ReadUInt16();
                         var node = ParseProperty(f);
                         Console.WriteLine("ToItemCubeEx: \r\n" + PrintPropertyTree(node));
                         Mainobj.Properties["ToItemCubeExPropertyID"] = id.ToString();
@@ -845,7 +845,7 @@ namespace _1S2Obj
             //AA 47 E0 05 61 2E ToMovableObject
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xE0 && flag[3] == 0x05 && flag[4] == 0x61 && flag[5] == 0x2E)
             {
-                id = f.ReadInt16();
+                id = f.ReadUInt16();
                 Mainobj.Properties[$"ToMovableObjectID"] = id.ToString();
                 Mainobj.Name = "ToMovableObject_" + Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", ""); //mo_enemy11
                 Console.WriteLine($"ToMovableObject: \"{Mainobj.Name}\" id: {id} Pos: {f.BaseStream.Position}");
@@ -856,7 +856,7 @@ namespace _1S2Obj
                     var check = f.ReadBytes(0x2);
                     if (check[0] == 0xBB && check[1] == 0x27)
                     {
-                        id = f.ReadInt16();
+                        id = f.ReadUInt16();
                         if (CopyChildList.TryGetValue(id, out var Copy))
                         {
                             Mainobj.Properties["ToMovableObjectPropertyID"] = id.ToString();
@@ -867,7 +867,7 @@ namespace _1S2Obj
                     }
                     else if (check[0] == 0xAA && check[1] == 0x27)
                     {
-                        id = f.ReadInt16();
+                        id = f.ReadUInt16();
                         var node = ParseProperty(f);
                         Console.WriteLine("ToMovableObject: \r\n" + PrintPropertyTree(node));
                         Mainobj.Properties["ToMovableObjectPropertyID"] = id.ToString();
@@ -893,7 +893,7 @@ namespace _1S2Obj
             //AA 47 90 04 F8 1C ToBlackPlane 遮挡剔除 讓背後的東西不渲染
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x90 && flag[3] == 0x04 && flag[4] == 0xF8 && flag[5] == 0x1C)
             {
-                id = f.ReadInt16();
+                id = f.ReadUInt16();
                 Mainobj.Name = "ToBlackPlane_" + Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
                 Console.WriteLine($"ToBlackPlane: \"{Mainobj.Name}\" id: {id} Pos: {f.BaseStream.Position}");
 
@@ -903,7 +903,7 @@ namespace _1S2Obj
                     var check = f.ReadBytes(0x2);
                     if (check[0] == 0xBB && check[1] == 0x27)
                     {
-                        id = f.ReadInt16();
+                        id = f.ReadUInt16();
                         if (CopyChildList.TryGetValue(id, out var Copy))
                         {
                             Mainobj.Properties["ToBlackPlanePropertyID"] = id.ToString();
@@ -914,7 +914,7 @@ namespace _1S2Obj
                     }
                     else if (check[0] == 0xAA && check[1] == 0x27)
                     {
-                        id = f.ReadInt16();
+                        id = f.ReadUInt16();
                         var node = ParseProperty(f);
                         Console.WriteLine("ToBlackPlane: \r\n" + PrintPropertyTree(node));
                         Mainobj.Properties["ToBlackPlanePropertyID"] = id.ToString();
@@ -952,7 +952,7 @@ namespace _1S2Obj
             //AA 47 B3 02 8E 0A ToLucci
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xB3 && flag[3] == 0x02 && flag[4] == 0x8E && flag[5] == 0x0A)
             {
-                id = f.ReadInt16();
+                id = f.ReadUInt16();
                 Mainobj.Properties[$"ToLucciID"] = id.ToString();
                 Mainobj.Name = "ToLucci_" + Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
                 Console.WriteLine($"ToLucci: \"{Mainobj.Name}\" id: {id} Pos: {f.BaseStream.Position}");
@@ -963,7 +963,7 @@ namespace _1S2Obj
                     var check = f.ReadBytes(0x2);
                     if (check[0] == 0xBB && check[1] == 0x27)
                     {
-                        id = f.ReadInt16();
+                        id = f.ReadUInt16();
                         if (CopyChildList.TryGetValue(id, out var Copy))
                         {
                             Mainobj.Properties["ToLucciPropertyID"] = id.ToString();
@@ -974,7 +974,7 @@ namespace _1S2Obj
                     }
                     else if (check[0] == 0xAA && check[1] == 0x27)
                     {
-                        id = f.ReadInt16();
+                        id = f.ReadUInt16();
                         var node = ParseProperty(f);
                         Console.WriteLine("ToLucci: \r\n" + PrintPropertyTree(node));
                         Mainobj.Properties["ToLucciPropertyID"] = id.ToString();
@@ -1061,7 +1061,7 @@ namespace _1S2Obj
                     //Console.WriteLine(BindPoseMatrix.ToString());
                     //Console.WriteLine(localMatrix.ToString());
 
-                    var FatherIndex = f.ReadInt16();//隸屬於誰
+                    var FatherIndex = f.ReadUInt16();//隸屬於誰
                     var unknow = f.ReadBoolean(); //是子結尾?
                     var Add2Child = f.ReadBoolean(); //true 添加為子集  false 添加為父級
                     //Console.WriteLine($"{obj.Name} {FatherIndex} / {unknow} / {Add2Child}");
@@ -1080,7 +1080,7 @@ namespace _1S2Obj
                 for (int i = 0; i < flatList.Count; i++)
                 {
                     var current = flatList[i];
-                    short fatherIndex = current.Bones.FatherIndex;
+                    var fatherIndex = current.Bones.FatherIndex;
 
                     // 255 表示根级
                     if (fatherIndex == 255)
@@ -1099,7 +1099,7 @@ namespace _1S2Obj
             //AA 47 42 04 9F 18 ReBillboard
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x42 && flag[3] == 0x04 && flag[4] == 0x9F && flag[5] == 0x18)
             {
-                id = f.ReadInt16();
+                id = f.ReadUInt16();
                 Mainobj.Properties[$"ReBillboardID"] = id.ToString();
                 Mainobj = StructurePRS(f);
                 Mainobj = Modelattr(f, Mainobj);
@@ -1112,7 +1112,7 @@ namespace _1S2Obj
             //AA 47 44 04 6F 18 ReCharacter
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x44 && flag[3] == 0x04 && flag[4] == 0x6F && flag[5] == 0x18)
             {
-                id = f.ReadInt16();
+                id = f.ReadUInt16();
                 //Mainobj.Properties[$"ReCharacterID"] = id.ToString();
 
                 var obj = StructurePRS(f);
@@ -1157,7 +1157,7 @@ namespace _1S2Obj
             //AA 47 49 02 8C 07 ReKart
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x49 && flag[3] == 0x02 && flag[4] == 0x8C && flag[5] == 0x07)
             {
-                id = f.ReadInt16();
+                id = f.ReadUInt16();
                 Mainobj.Properties[$"ReKartID"] = id.ToString();
 
                 var obj = StructurePRS(f);
@@ -1262,7 +1262,7 @@ namespace _1S2Obj
             //AA 47 12 02 6E 07 RePet2
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x12 && flag[3] == 0x02 && flag[4] == 0x6E && flag[5] == 0x07)
             {
-                id = f.ReadInt16();
+                id = f.ReadUInt16();
                 Mainobj.Properties[$"RePet2ID"] = id.ToString();
 
                 var obj = StructurePRS(f);
@@ -1289,7 +1289,7 @@ namespace _1S2Obj
             //AA 47 4E 02 93 07 ReBoss
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x4E && flag[3] == 0x02 && flag[4] == 0x93 && flag[5] == 0x07)
             {
-                id = f.ReadInt16();
+                id = f.ReadUInt16();
                 Mainobj.Properties[$"ReBossID"] = id.ToString();
 
                 var obj = StructurePRS(f);
@@ -1393,7 +1393,7 @@ namespace _1S2Obj
             //AA 47 B7 04 BB 1D CharSequence Animation
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xB7 && flag[3] == 0x04 && flag[4] == 0xBB && flag[5] == 0x1D)
             {
-                id = f.ReadInt16();
+                id = f.ReadUInt16();
                 var CharAni = new PartObj();
                 CharAni.Properties[$"CharSequence"] = id.ToString();
                 CharAni.Name = valueName;
@@ -1416,7 +1416,7 @@ namespace _1S2Obj
             //AA 47 CB 04 8A 1E KartSequence Animation
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xCB && flag[3] == 0x04 && flag[4] == 0x8A && flag[5] == 0x1E)
             {
-                id = f.ReadInt16();
+                id = f.ReadUInt16();
                 var KartAni = new PartObj();
                 KartAni.Properties[$"KartSequence"] = id.ToString();
                 KartAni.Name = "KartSequence";
@@ -1469,7 +1469,7 @@ namespace _1S2Obj
             //AA 47 D0 04 B9 1E BossSequence Animation
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xD0 && flag[3] == 0x04 && flag[4] == 0xB9 && flag[5] == 0x1E)
             {
-                id = f.ReadInt16();
+                id = f.ReadUInt16();
                 var BossAni = new PartObj();
                 BossAni.Properties[$"BossSequence"] = id.ToString();
                 BossAni.Name = "BossSequence";
@@ -1530,7 +1530,7 @@ namespace _1S2Obj
             //AA 47 62 04 C9 19 PetSequence Animation
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x62 && flag[3] == 0x04 && flag[4] == 0xC9 && flag[5] == 0x19)
             {
-                id = f.ReadInt16();
+                id = f.ReadUInt16();
                 var PetsAni = new PartObj();
                 PetsAni.Properties[$"PetSequence"] = id.ToString();
                 PetsAni.Name = "PetSequence";
@@ -1558,7 +1558,7 @@ namespace _1S2Obj
             //AA 47 67 05 0D 25 VisTontroller 控制物件顯示/隱藏、遮擋、事件觸發可視化
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x67 && flag[3] == 0x05 && flag[4] == 0x0D && flag[5] == 0x25)
             {
-                id = f.ReadInt16();
+                id = f.ReadUInt16();
                 Mainobj.Properties[$"VisTontrollerID"] = id.ToString();
                 //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 2A 04 00 00
                 var u1 = f.ReadInt32();
@@ -1575,13 +1575,13 @@ namespace _1S2Obj
                 var check = f.ReadBytes(0x2);
                 if (check[0] == 0xBB && check[1] == 0x27)
                 {
-                    id = f.ReadInt16();
+                    id = f.ReadUInt16();
                     Console.WriteLine($"Copied VisTontroller Id: {id}");
                     Console.ReadLine();
                 }
                 else if (check[0] == 0xAA && check[1] == 0x27)
                 {
-                    id = f.ReadInt16();
+                    id = f.ReadUInt16();
                     //03 00 00 00 05 00 00 00 00 00 00 00 01 4D 01 00 00 01 9A 02 00 00 00 E8 03 00 00 00 2A 04 00 00 01
                     //03 00 00 00 01 00 00 00 00 00 00 00 01
                     var type = f.ReadInt32();
@@ -1620,7 +1620,7 @@ namespace _1S2Obj
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x2A && flag[3] == 0x05 && flag[4] == 0x4B && flag[5] == 0x22)
             {
                 //var obj = new PartObj();
-                id = f.ReadInt16();
+                id = f.ReadUInt16();
                 //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 D0 07 00 00
                 //00 00 00 00 00 00 00 00 00 00 00 00 2D 30 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00
                 //
@@ -1640,7 +1640,7 @@ namespace _1S2Obj
                 if (is2) //2
                 {
                     f.ReadBytes(0x2);//AA 27
-                    id = f.ReadInt16();
+                    id = f.ReadUInt16();
                     //01 00 00 00 03 00 00 00 00 00 00 00 13 72 94 43 02 91 A4 42 12 C2 B6 41 E8 03 00 00 13 72 94 43 02 91 A4 42 41 FF BA 41 D0 07 00 00 13 72 94 43 02 91 A4 42 12 C2 B6 41 00 00 00 00 00 00 D0 07 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
                     //01 00 00 00 02 00 00 00 00 00 00 00 00 80 6B 40 00 00 3D 3C C0 0F 9E 41 09 1A 00 00 00 80 6B 40 00 00 3D 3C C0 0F 9E 41
                     var type = f.ReadInt32();//01 00 00 00 / 00 00 00 00
@@ -1717,7 +1717,7 @@ namespace _1S2Obj
                 if (is3) //3
                 {
                     f.ReadBytes(0x2);//AA 27
-                    id = f.ReadInt16();
+                    id = f.ReadUInt16();
                     //04 00 00 00 02 00 00 00 00 00 00 00 08 00 00 00 3D 00 00 00 47 00 00 00 FF FF FF FF 00 00 00 00 04 00 00 00 00 00 00 00 E1 0F C9 3F 00 00 00 80 00 00 00 00 0A 1A 00 00 E1 0F C9 3F 00 00 00 80 00 00 00 00 15 34 00 00 E1 0F C9 3F 00 00 00 80 00 00 00 00 2A 68 00 00 E1 0F C9 3F 00 00 00 80 00 00 00 00 00 00 00 00 04 00 00 00 00 00 00 00 FE FF 7F 33 00 00 00 00 00 00 00 00 0A 1A 00 00 FE FF 7F 33 00 00 00 80 2D E5 90 B4 15 34 00 00 B8 C5 61 B4 2D E5 90 B4 00 00 00 00 2A 68 00 00 B8 C5 61 B4 00 00 00 80 00 00 00 00 00 00 00 00 04 00 00 00 00 00 00 00 4A 7B FB 40 00 00 00 80 59 09 C9 3F 0A 1A 00 00 9E DF 16 41 59 09 C9 3F 08 13 C9 3F 15 34 00 00 98 01 30 41 08 13 C9 3F 44 0E 49 40 2A 68 00 00 90 45 62 41 44 0E 49 40 00 00 00 80 00 00 00 00 00 00 00 00 00 00 00 00 00 2A 68 00 00 00 00 00 00 00 00 00 00 00 00
                     //04 00 00 00 02 00 00 00 00 00 00 00 3F 00 00 00 00 00 00 00 4E 00 6F 00 64 00 65 00 00 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 6C 09 C9 40 0A 1A 00 00 DA 0F C9 40 6C 09 C9 40 00 00 00 80 00 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 00 00 00 00 0A 1A 00 00 00 00 00 00 00 00 00 80 00 00 00 00 00 00 00 00 02 00 00 00 00 00 00 00 A1 A5 4E 40 00 00 00 80 00 00 00 00 0A 1A 00 00 A1 A5 4E 40 00 00 00 80 00 00 00 00
                     //04 00 00 00 02 00 00 00 00 00 00 00 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 00 00 00 00
@@ -1826,7 +1826,7 @@ namespace _1S2Obj
                 if (f.ReadBoolean()) //4
                 {
                     f.ReadBytes(0x2);//AA 27
-                    id = f.ReadInt16();
+                    id = f.ReadUInt16();
                     var type = f.ReadInt32();// 00 00 00 00
                     var count = f.ReadInt32();
                     switch (type)
@@ -1894,7 +1894,7 @@ namespace _1S2Obj
             {
                 var attributes = new Dictionary<string, string>();
 
-                id = f.ReadInt16();
+                id = f.ReadUInt16();
                 Mainobj.Properties[$"FloatTontroller_{valueName}"] = id.ToString();
                 //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 E8 03 00 00 
                 var u1 = f.ReadInt32();
@@ -1909,7 +1909,7 @@ namespace _1S2Obj
                 var check = f.ReadBytes(0x2);
                 if (check[0] == 0xBB && check[1] == 0x27)
                 {
-                    id = f.ReadInt16();
+                    id = f.ReadUInt16();
                     if (CopyChildList.TryGetValue(id, out var Copy))
                     {
                         List<KeyframeDataItem> retrievedList = KeyframeListSerializer.Deserialize(Copy.Item2);
@@ -1925,7 +1925,7 @@ namespace _1S2Obj
                 }
                 else if (check[0] == 0xAA && check[1] == 0x27)
                 {
-                    id = f.ReadInt16();
+                    id = f.ReadUInt16();
                     var tempObj = new PartObj();
                     var type = f.ReadInt32();
                     var count = f.ReadInt32();
@@ -1978,7 +1978,7 @@ namespace _1S2Obj
             //AA 47 60 05 AB 24 IntTontroller
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x60 && flag[3] == 0x05 && flag[4] == 0xAB && flag[5] == 0x24)
             {
-                id = f.ReadInt16();
+                id = f.ReadUInt16();
                 Mainobj.Name = "IntTontroller";
                 Mainobj.Properties[$"IntTontrollerID"] = id.ToString();
                 var u1 = f.ReadInt32();
@@ -1994,13 +1994,13 @@ namespace _1S2Obj
                 var Check = f.ReadBytes(0x2); // 1
                 if (Check[0] == 0xBB && Check[1] == 0x27)
                 {
-                    id = f.ReadInt16();
+                    id = f.ReadUInt16();
                     Console.WriteLine($"Copied IntTontroller Id: {id}");
                     Console.ReadLine();
                 }
                 else if (Check[0] == 0xAA && Check[1] == 0x27)
                 {
-                    id = f.ReadInt16();
+                    id = f.ReadUInt16();
                     var type = f.ReadInt32();
                     var count = f.ReadInt32();
                     switch (type)
@@ -2040,7 +2040,7 @@ namespace _1S2Obj
             //AA 47 3B 06 E9 30 MorphTontroller
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x3B && flag[3] == 0x06 && flag[4] == 0xE9 && flag[5] == 0x30)
             {
-                id = f.ReadInt16();
+                id = f.ReadUInt16();
                 //Mainobj.Properties[$"MorphTontrollerID"] = id.ToString();
                 var u1 = f.ReadInt32();
                 var _loopCount = f.ReadInt32();
@@ -2055,17 +2055,17 @@ namespace _1S2Obj
                 var Check = f.ReadBytes(0x2); // aa 27
                 if (Check[0] == 0xBB && Check[1] == 0x27)
                 {
-                    id = f.ReadInt16();
+                    id = f.ReadUInt16();
                     Console.WriteLine($"Copied MorphTontroller Id: {id}");
                     Console.ReadLine();
                 }
                 else if (Check[0] == 0xAA && Check[1] == 0x27)
                 {
-                    id = f.ReadInt16();
+                    id = f.ReadUInt16();
                     var MorphTypeCount = f.ReadInt32();
                     for (int k = 0; k < MorphTypeCount; k++)
                     {
-                        var MorphCount = f.ReadInt16();
+                        var MorphCount = f.ReadUInt16();
                         if (f.ReadBoolean())
                         {
                             for (int i = 0; i < MorphCount; i++)
@@ -2081,11 +2081,11 @@ namespace _1S2Obj
                         Check = f.ReadBytes(0x2); // 2
                         if (Check[0] == 0xBB && Check[1] == 0x27)
                         {
-                            id = f.ReadInt16();
+                            id = f.ReadUInt16();
                         }
                         else if (Check[0] == 0xAA && Check[1] == 0x27)
                         {
-                            id = f.ReadInt16();
+                            id = f.ReadUInt16();
                             var type = f.ReadInt32();
                             var TimeCount = f.ReadInt32();
                             switch (type)
@@ -2110,7 +2110,7 @@ namespace _1S2Obj
             //AA 47 4B 05 59 23 AlphaProperty
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x4B && flag[3] == 0x05 && flag[4] == 0x59 && flag[5] == 0x23)
             {
-                id = f.ReadInt16();
+                id = f.ReadUInt16();
                 //Mainobj.Properties[$"AlphaID"] = id.ToString();
                 bool UseBlend = f.ReadBoolean(); //是否啟用混合（透明物體）
                 int SourceColorFactor = f.ReadInt32(); //源顏色因子
@@ -2136,7 +2136,7 @@ namespace _1S2Obj
             //AA 47 45 06 39 32 BackFaceProperty
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x45 && flag[3] == 0x06 && flag[4] == 0x39 && flag[5] == 0x32)
             {
-                id = f.ReadInt16();
+                id = f.ReadUInt16();
                 //Mainobj.Properties[$"BackFaceID"] = id.ToString();
                 //D3D12_CULL_MODE  不渲染的面
                 string GetCullMode(int mode) =>
@@ -2152,7 +2152,7 @@ namespace _1S2Obj
             //AA 47 81 04 AA 19 FogProperty
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x81 && flag[3] == 0x04 && flag[4] == 0xAA && flag[5] == 0x19)
             {
-                id = f.ReadInt16();
+                id = f.ReadUInt16();
                 //00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 80 3F
                 var FogPropertyMode = f.ReadInt32() == 1 ? "enable" : "disable"; //D3DRS_FOGENABLE
                 var FogMode = f.ReadInt32(); // Default: 1 FogVertexMode or FogTableMode
@@ -2173,7 +2173,7 @@ namespace _1S2Obj
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x92 && flag[3] == 0x04 && flag[4] == 0x56 && flag[5] == 0x1A)
             {
                 //DX9的材质结构 D3DMATERIAL9 包含了 Diffuse（漫反射）、Ambient（环境光）、Specular（镜面反射）、Emissive（自发光）和 Power（镜面高光指数）等成员 。
-                id = f.ReadInt16();
+                id = f.ReadUInt16();
                 //Mainobj.Properties[$"MtlID"] = id.ToString();
                 //02 00 00 00 FF FF FF FF FF FF FF FF FF FF FF FF 00 00 80 3F 00 00 00 00 FF 00 00 00 00
                 //02 00 00 00 FF FF FF FF FF FF FF FF FF FF FF FF 00 00 80 3F 00 00 00 00 FF 00 00 00 00
@@ -2231,7 +2231,7 @@ namespace _1S2Obj
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x96 && flag[3] == 0x04 && flag[4] == 0x79 && flag[5] == 0x1A)
             {
                 //AA 47 96 04 79 1A 7F 03 01 00 00 00 01 BB 27 C8 00 01 00 00 00 01 00 00 00 02 00 00 00 02 00 00 00 02 00 00 00 01 00 00 00
-                id = f.ReadInt16();
+                id = f.ReadUInt16();
                 var mainid = id;
                 var D3DTextureOp = f.ReadInt32();
                 string GetTextureOp(int mode) =>
@@ -2272,7 +2272,7 @@ namespace _1S2Obj
                     var type = f.ReadBytes(0x2);
                     if (type[0] == 0xBB && type[1] == 0x27)
                     {
-                        var MeshId = f.ReadInt16();
+                        var MeshId = f.ReadUInt16();
                         if (CopyChildList.TryGetValue(MeshId, out var Copy))
                         {
                             Mainobj.Properties["TextureID"] = id.ToString();
@@ -2283,7 +2283,7 @@ namespace _1S2Obj
                     }
                     else if (type[0] == 0xAA && type[1] == 0x27)
                     {
-                        var MeshId = f.ReadInt16();
+                        var MeshId = f.ReadUInt16();
                         var TextureName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
                         Mainobj.Properties["TextureName"] = TextureName;
                         Mainobj.Properties["TextureID"] = id.ToString();
@@ -2376,7 +2376,7 @@ namespace _1S2Obj
                     var check = f.ReadBytes(0x2);
                     if (check[0] == 0xBB && check[1] == 0x27)
                     {
-                        id = f.ReadInt16();
+                        id = f.ReadUInt16();
                         if (CopyChildList.TryGetValue(id, out var Copy))
                         {
                             Mainobj.Properties["TexturePropertyID"] = id.ToString();
@@ -2387,7 +2387,7 @@ namespace _1S2Obj
                     }
                     else if (check[0] == 0xAA && check[1] == 0x27)
                     {
-                        id = f.ReadInt16();
+                        id = f.ReadUInt16();
                         var PropertyList = ParseProperty(f);
                         Console.WriteLine($"Tree: {f.BaseStream.Position}\r\n{PrintPropertyTree(PropertyList)}");
                         Mainobj.Properties["TexturePropertyID"] = id.ToString();
@@ -2399,7 +2399,7 @@ namespace _1S2Obj
             //AA 47 34 06 67 30 ColorTontroller
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x34 && flag[3] == 0x06 && flag[4] == 0x67 && flag[5] == 0x30)
             {
-                id = f.ReadInt16();
+                id = f.ReadUInt16();
                 //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 1D 09 00 00
                 var u1 = f.ReadInt32();
                 var _loopCount = f.ReadInt32();
@@ -2416,13 +2416,13 @@ namespace _1S2Obj
                 var check = f.ReadBytes(0x2);
                 if (check[0] == 0xBB && check[1] == 0x27)
                 {
-                    id = f.ReadInt16();
+                    id = f.ReadUInt16();
                     Console.WriteLine($"Copied ColorTontroller Id: {id}");
                     Console.ReadLine();
                 }
                 else if (check[0] == 0xAA && check[1] == 0x27)
                 {
-                    id = f.ReadInt16();
+                    id = f.ReadUInt16();
                     switch (f.ReadInt32()) //03 00 00 00 / 00 00 00 00
                     {
                         case 3://NoEasingFloatKeyframe
@@ -2483,7 +2483,7 @@ namespace _1S2Obj
                     check = f.ReadBytes(0x2);
                     if (check[0] == 0xBB && check[1] == 0x27)
                     {
-                        id = f.ReadInt16();
+                        id = f.ReadUInt16();
                         if (CopyChildList.TryGetValue(id, out var Copy))
                         {
                             Mainobj.Properties["ColorTontrollerID"] = id.ToString();
@@ -2494,7 +2494,7 @@ namespace _1S2Obj
                     }
                     else if (check[0] == 0xAA && check[1] == 0x27)
                     {
-                        id = f.ReadInt16();
+                        id = f.ReadUInt16();
                         var PropertyList = ParseProperty(f);
                         Console.WriteLine($"Tree: {f.BaseStream.Position}\r\n{PrintPropertyTree(PropertyList)}");
                         //Mainobj.Properties["ColorTontrollerID"] = id.ToString();
@@ -2506,7 +2506,7 @@ namespace _1S2Obj
             //AA 47 05 05 9C 1F ToonProperty
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x05 && flag[3] == 0x05 && flag[4] == 0x9C && flag[5] == 0x1F)
             {
-                id = f.ReadInt16();
+                id = f.ReadUInt16();
                 Mainobj.Properties[$"ToonID"] = id.ToString();
                 //01 01 01 00 00 00 04 00 00 00 FF FF FF FF 00 00 80 3F 00 00 00 00 02 00 00 00 00 00 00 00 00 00 00 FF 00 00 00 7F
 
@@ -2532,7 +2532,7 @@ namespace _1S2Obj
             //AA 47 FC 04 4B 1F WireProperty
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xFC && flag[3] == 0x04 && flag[4] == 0x4B && flag[5] == 0x1F)
             {
-                id = f.ReadInt16();
+                id = f.ReadUInt16();
                 Mainobj.Properties[$"WireID"] = id.ToString();
                 var FillMode = f.ReadByte();//00
                 string GetFillMode(int mode) =>
@@ -2547,7 +2547,7 @@ namespace _1S2Obj
             //AA 47 DC 04 E9 1D ZBufProperty
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xDC && flag[3] == 0x04 && flag[4] == 0xE9 && flag[5] == 0x1D)
             {
-                id = f.ReadInt16();
+                id = f.ReadUInt16();
                 Mainobj.Properties[$"ZBufPropertyID"] = id.ToString();
                 //04 00 00 00 00
                 //04 00 00 00 01
@@ -2570,7 +2570,7 @@ namespace _1S2Obj
             //AA 47 66 06 9D 35 DirectionalLight
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x66 && flag[3] == 0x06 && flag[4] == 0x9D && flag[5] == 0x35)
             {
-                id = f.ReadInt16();
+                id = f.ReadUInt16();
                 Mainobj = StructurePRS(f);
                 Mainobj.Name = "DirectionalLight_" + Mainobj.Name;
                 Modelattr(f, Mainobj);
@@ -2582,7 +2582,7 @@ namespace _1S2Obj
             //AA 47 02 04 A2 15 PointLight
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x02 && flag[3] == 0x04 && flag[4] == 0xA2 && flag[5] == 0x15)
             {
-                id = f.ReadInt16();
+                id = f.ReadUInt16();
                 Mainobj = StructurePRS(f);
                 Mainobj.Name = "PointLight_" + Mainobj.Name;
                 Modelattr(f,Mainobj);
@@ -2595,9 +2595,9 @@ namespace _1S2Obj
             //AA 47 58 05 DF 23 NtTexProperty
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x58 && flag[3] == 0x05 && flag[4] == 0xDF && flag[5] == 0x23)
             {
-                id = f.ReadInt16();
-                var TextureChannelCount = f.ReadInt16();
-                Console.WriteLine($"NtTexProperty: {TextureChannelCount}/{f.ReadInt16()}");
+                id = f.ReadUInt16();
+                var TextureChannelCount = f.ReadUInt16();
+                Console.WriteLine($"NtTexProperty: {TextureChannelCount}/{f.ReadUInt16()}");
 
                 for (int i = 0; i < TextureChannelCount; i++)
                 {
@@ -2612,7 +2612,7 @@ namespace _1S2Obj
                     var check = f.ReadBytes(0x2);
                     if (check[0] == 0xBB && check[1] == 0x27)
                     {
-                        id = f.ReadInt16();
+                        id = f.ReadUInt16();
                         if (CopyChildList.TryGetValue(id, out var Copy))
                         {
                             Mainobj.Properties["TexturePropertyID"] = id.ToString();
@@ -2623,7 +2623,7 @@ namespace _1S2Obj
                     }
                     else if (check[0] == 0xAA && check[1] == 0x27)
                     {
-                        id = f.ReadInt16();
+                        id = f.ReadUInt16();
                         var PropertyList = ParseProperty(f);
                         Console.WriteLine($"Tree: {f.BaseStream.Position}\r\n{PrintPropertyTree(PropertyList)}");
                         Mainobj.Properties["TexturePropertyID"] = id.ToString();
@@ -2641,7 +2641,7 @@ namespace _1S2Obj
             //AA 47 AA 05 73 2A TextureChannel
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xAA && flag[3] == 0x05 && flag[4] == 0x73 && flag[5] == 0x2A)
             {
-                id = f.ReadInt16();
+                id = f.ReadUInt16();
                 //00 00 00 00 00 00 80 3F 01 00 00 00
                 //00 00 00 00 00 00 80 3F 04 00 00 00
                 f.ReadBytes(0x8);
@@ -2654,7 +2654,7 @@ namespace _1S2Obj
                     var check = f.ReadBytes(0x2);
                     if (check[0] == 0xBB && check[1] == 0x27)
                     {
-                        var MeshId = f.ReadInt16();
+                        var MeshId = f.ReadUInt16();
                         if (CopyChildList.TryGetValue(MeshId, out var Copy))
                         {
                             //多通道貼圖 默認使用第一張
@@ -2669,7 +2669,7 @@ namespace _1S2Obj
                     }
                     else if (check[0] == 0xAA && check[1] == 0x27)
                     {
-                        var MeshId = f.ReadInt16();
+                        var MeshId = f.ReadUInt16();
                         var TextureName = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
                         Mainobj.Properties["TextureName"] = TextureName;
                         Mainobj.Properties["TextureID"] = id.ToString();
@@ -2725,7 +2725,7 @@ namespace _1S2Obj
             else if (flag[0] == 0xBB && flag[1] == 0x47)
             {
                 f.BaseStream.Seek(-0x4,SeekOrigin.Current);
-                id = f.ReadInt16();
+                id = f.ReadUInt16();
                 if (CopyList.TryGetValue(id, out var Copy))
                 {
                     CopyList[id] = (Copy.Item1, Copy.Item2);//複用也要成為模板
@@ -2862,7 +2862,7 @@ namespace _1S2Obj
                 var check = f.ReadBytes(0x2);
                 if (check[0] == 0xBB && check[1] == 0x27)
                 {
-                    id = f.ReadInt16();
+                    id = f.ReadUInt16();
                     if (CopyChildList.TryGetValue(id, out var Copy))
                     {
                         obj.Properties["_additionalPropID"] = id.ToString();
@@ -2873,7 +2873,7 @@ namespace _1S2Obj
                 }
                 else if (check[0] == 0xAA && check[1] == 0x27)
                 {
-                    id = f.ReadInt16();
+                    id = f.ReadUInt16();
                     var PropertyList = ParseProperty(f);
                     Console.WriteLine($"_additionalProp: {f.BaseStream.Position}\r\n{PrintPropertyTree(PropertyList)}");
                     obj.Properties["_additionalPropID"] = id.ToString();
@@ -2907,7 +2907,7 @@ namespace _1S2Obj
         }
         public static PartObj ReadMesh(BinaryReader f, bool isToonSkinned = false)
         {
-            short id = f.ReadInt16();
+            var id = f.ReadUInt16();
             PartObj obj = StructurePRS(f);
             obj = Modelattr(f, obj);
             if (obj.Name != "face")
@@ -2919,7 +2919,7 @@ namespace _1S2Obj
             byte[] flag = f.ReadBytes(2);
             if (flag[0] == 0xAA && flag[1] == 0x27)
             {
-                id = f.ReadInt16();
+                id = f.ReadUInt16();
 
                 List<float[]> vertices = new List<float[]>();
                 List<float[]> uvs = new List<float[]>();
@@ -2940,8 +2940,8 @@ namespace _1S2Obj
                         
                         //蒙皮權重表
                         var w = new VertexWeight();
-                        w.BoneIndex1 = f.ReadInt16();
-                        w.BoneIndex2 = f.ReadInt16();
+                        w.BoneIndex1 = f.ReadUInt16();
+                        w.BoneIndex2 = f.ReadUInt16();
                         w.Weight1 = f.ReadSingle();
                         w.Weight2 = f.ReadSingle();
                         weights.Add(w);
@@ -2961,8 +2961,8 @@ namespace _1S2Obj
                 int uvcount = f.ReadInt32();
                 for (int i = 0; i < uvcount; i++)
                 {
-                    short UvVertexIndex = f.ReadInt16();   // 渲染顶点索引
-                    short controlPointIndex = f.ReadInt16(); // 原始控制点索引（共享几何点）
+                    var UvVertexIndex = f.ReadUInt16();   // 渲染顶点索引
+                    var controlPointIndex = f.ReadUInt16(); // 原始控制点索引（共享几何点）
                     float x = f.ReadSingle();
                     float y = 1 - f.ReadSingle();
                     uvs.Add(new float[] { x, y });
@@ -3013,8 +3013,8 @@ namespace _1S2Obj
         }
         public static PartObj ReadTrackMesh(BinaryReader f, bool isStrip = false)
         {
-            id = f.ReadInt16();
-            short MeshId = 0;
+            id = f.ReadUInt16();
+            var MeshId = 0;
             PartObj obj = StructurePRS(f);
             obj.Properties.Add("MeshType", isStrip ? "ReTriStrip" : "ReTriList");//給BB 27 材質複用
             obj = Modelattr(f, obj);
@@ -3026,7 +3026,7 @@ namespace _1S2Obj
 
             //AA 27 01 00 到達模型開始位置
             var flag = f.ReadBytes(0x2);
-            MeshId = f.ReadInt16();
+            MeshId = f.ReadUInt16();
             if (flag[0] == 0xBB && flag[1] == 0x27)
             {
                 Console.WriteLine($"---MeshName: MeshId:{MeshId} Copy Mesh!");
@@ -3046,7 +3046,7 @@ namespace _1S2Obj
 
             //模型點線面
             long lenSeek = f.BaseStream.Position;//模型Vertices開始位置
-            int VertLen = f.ReadInt16();
+            int VertLen = f.ReadUInt16();
             if (VertLen < 0 | VertLen > int.MaxValue)
                 Console.WriteLine($"ERR: VertLen: {VertLen} Pos: {lenSeek}");
 
@@ -3079,7 +3079,7 @@ namespace _1S2Obj
             }
 
             bool flipV = !obj.keyframeDataList.Any(x => x.Type.Contains("diffuseMap.coords"));
-            var UVCount = f.ReadInt16();
+            var UVCount = f.ReadUInt16();
             for (int i = 0; i < UVCount; i++)
             {
                 for (int j = 0; j < VertLen; j++)
@@ -3219,8 +3219,8 @@ namespace _1S2Obj
             var obj = new PartObj();
             obj.Name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
 
-            var numberOfChild = f.ReadInt16(); //01 00
-            var NowVer = f.ReadInt16();
+            var numberOfChild = f.ReadUInt16(); //01 00
+            var NowVer = f.ReadUInt16();
             if (NowVer != 0) Ver = NowVer;
             //Console.WriteLine($"Ver: {NowVer}:{Ver}");
             for (int z = 0; z < numberOfChild; z++)
@@ -3570,14 +3570,14 @@ namespace _1S2Obj
         }
         public class VertexWeight
         {
-            public short BoneIndex1;
-            public short BoneIndex2;
+            public ushort BoneIndex1;
+            public ushort BoneIndex2;
             public float Weight1;
             public float Weight2;
         }
         public class BoneInfo
         {
-            public short FatherIndex;
+            public ushort FatherIndex;
             public bool unknow;
             public bool Add2Child;
         }

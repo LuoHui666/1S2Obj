@@ -1973,7 +1973,7 @@ namespace Obj21S
                     [surface = "DF3.0"]
 
                 "DF3.0" 變速  3.0減速   0.5加速  1.0基準?
-                "DJ-20/-50/40" 紅色彈簧 方向/速度/高度?
+                "DJ-20/-50/40" 紅色彈簧 當前位置開始偏移 XYZ
                 "BS1.0" 綠色加速器 
                 "JM2.0/0.2" /紅色彈簧 高度/偏移
                 "slip" 打滑
@@ -2432,16 +2432,31 @@ namespace Obj21S
                 bw.Write((int)checkpoint.ControlPoints.Count);
                 foreach (var cp in checkpoint.ControlPoints)
                 {
-                    bw.Write((float)cp.X); bw.Write((float)cp.Y); bw.Write((float)cp.Z);
+                    bw.Write((float)cp.X); 
+                    bw.Write((float)cp.Y); 
+                    bw.Write((float)cp.Z);
                 }
 
                 //平面檢查點索引 開頭2個是平面 其他是高墻
                 bw.Write((int)2);
-                for (int i = 0; i < 2; i++)
+                if (checkpoint.Polygons.Count == 1)
                 {
-                    bw.Write((UInt16)checkpoint.Polygons[i][0]);
-                    bw.Write((UInt16)checkpoint.Polygons[i][1]);
-                    bw.Write((UInt16)checkpoint.Polygons[i][2]);
+                    //可能是四角面，拆成兩個三角形 0,1,2 和 0,2,3
+                    bw.Write((UInt16)checkpoint.Polygons[0][0]);
+                    bw.Write((UInt16)checkpoint.Polygons[0][1]);
+                    bw.Write((UInt16)checkpoint.Polygons[0][2]);
+                    bw.Write((UInt16)checkpoint.Polygons[0][0]);
+                    bw.Write((UInt16)checkpoint.Polygons[0][2]);
+                    bw.Write((UInt16)checkpoint.Polygons[0][3]);
+                }
+                else
+                {
+                    for (int i = 0; i < 2; i++)
+                    {
+                        bw.Write((UInt16)checkpoint.Polygons[i][0]);
+                        bw.Write((UInt16)checkpoint.Polygons[i][1]);
+                        bw.Write((UInt16)checkpoint.Polygons[i][2]);
+                    }
                 }
 
                 //機關名字 warpnext 傳送 rail滑軌

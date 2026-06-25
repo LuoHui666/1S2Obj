@@ -1,4 +1,5 @@
 ﻿using Aspose.ThreeD.Render;
+using Aspose.ThreeD.Shading;
 using Aspose.ThreeD.Utilities;
 using System;
 using System.Collections.Generic;
@@ -112,8 +113,8 @@ namespace _1S2Obj
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\beach_R04\track - 副本.1s";
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\sky\공중폭포\track.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\airMobile\common\lod.1s";
-                filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\actory_I09\track.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\factory_DIY01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\enchant.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\dong1\model.1s";
@@ -240,7 +241,8 @@ namespace _1S2Obj
                         ProcessVisRecursive(child);
                 }
                 Console.WriteLine("\r\n" + _sb.ToString());
-                partObj.Properties.Add("maxscript", _sb.ToString());
+                if (!partObj.Properties.TryGetValue("maxscript",out _))
+                    partObj.Properties.Add("maxscript", _sb.ToString());
             }
 
             _1S2Fbx.FbxExporter.ExportToFbx(partObj, Path.Combine(SavePath, $"{Path.GetFileName(Path.GetDirectoryName(filepath))}_{Path.GetFileNameWithoutExtension(filepath)}.fbx"), filepath);
@@ -2167,65 +2169,43 @@ namespace _1S2Obj
                 var FogEnd = f.ReadSingle(); // 線性霧結束距離（僅 LINEAR 有效）
                 var FogDensity = f.ReadSingle(); // 霧密度（僅 EXP / EXP2 有效）
                 Mainobj.Properties[$"FogProperty"] = $"{FogPropertyMode}/{FogMode}/{FogColor}/{FogStart}/{FogEnd}/{FogDensity}";
+                CopyList[id] = ("FogProperty", $"{FogPropertyMode}/{FogMode}/{FogColor}/{FogStart}/{FogEnd}/{FogDensity}");//給BB 47 材質複用
                 Console.WriteLine($"FogProperty: id: {id} Pos: {f.BaseStream.Position} value: {FogPropertyMode}/{GetFogMode(FogMode)}/{FogColor}/{FogStart}/{FogEnd}/{FogDensity}");
             }
             //AA 47 92 04 56 1A MtlProperty
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x92 && flag[3] == 0x04 && flag[4] == 0x56 && flag[5] == 0x1A)
             {
-                //DX9的材质结构 D3DMATERIAL9 包含了 Diffuse（漫反射）、Ambient（环境光）、Specular（镜面反射）、Emissive（自发光）和 Power（镜面高光指数）等成员 。
+                //DX9的材质结构 D3DMATERIAL9 压缩格式 (29 bytes):
+                // Type(int32) Diffuse(ARGB) Ambient(ARGB) Specular(ARGB) Power(float) Flag(bool) Emissive(ARGB) Flags[4](bool)
                 id = f.ReadUInt16();
-                //Mainobj.Properties[$"MtlID"] = id.ToString();
-                //02 00 00 00 FF FF FF FF FF FF FF FF FF FF FF FF 00 00 80 3F 00 00 00 00 FF 00 00 00 00
-                //02 00 00 00 FF FF FF FF FF FF FF FF FF FF FF FF 00 00 80 3F 00 00 00 00 FF 00 00 00 00
-                //02 00 00 00 00 00 00 FF 00 00 00 FF 00 00 00 FF 00 00 80 3F 00 FF FF FF FF 00 00 00
-                //00 00 00 00 00 00 00 FF FF FF FF FF E5 E5 E5 FF 00 00 20 41 00 00 00 00 FF 00 00 00
-                var type = f.ReadInt32();
-                var packedColor = f.ReadInt32();
-                byte alpha = (byte)(packedColor >> 24);
-                byte blue = (byte)(packedColor >> 16);
-                byte green = (byte)(packedColor >> 8);
-                byte red = (byte)(packedColor);
-                Console.WriteLine($"MtlProperty: Pos: {f.BaseStream.Position} type: {type} RGBA({red}, {green}, {blue}, {alpha})");
-                packedColor = f.ReadInt32();
-                alpha = (byte)(packedColor >> 24);
-                blue = (byte)(packedColor >> 16);
-                green = (byte)(packedColor >> 8);
-                red = (byte)(packedColor);
-                Console.WriteLine($"MtlProperty: Pos: {f.BaseStream.Position} type: {type} RGBA({red}, {green}, {blue}, {alpha})");
 
-                packedColor = f.ReadInt32();
-                alpha = (byte)(packedColor >> 24);
-                blue = (byte)(packedColor >> 16);
-                green = (byte)(packedColor >> 8);
-                red = (byte)(packedColor);
-                Console.WriteLine($"MtlProperty: Pos: {f.BaseStream.Position} type: {type} RGBA({red}, {green}, {blue}, {alpha})");
+                var mtlType = f.ReadInt32();             // 材质类型: 0=无, 2=标准材质
+                var diffuse = f.ReadInt32();             // 漫反射 ARGB
+                var ambient = f.ReadInt32();             // 环境光 ARGB
+                var specular = f.ReadInt32();            // 镜面反射 ARGB
+                var power = f.ReadSingle();              // 高光指数
+                var flag0 = f.ReadBoolean();             // 标志位
 
-                var Power = f.ReadSingle();
-                var u6 = f.ReadBoolean();
+                var emissive = f.ReadInt32();            // 自发光 ARGB
+                var flag1 = f.ReadBoolean();             // 标志位1
+                var flag2 = f.ReadBoolean();             // 标志位2
+                var flag3 = f.ReadBoolean();             // 标志位3
+                var flag4 = f.ReadBoolean();             // 标志位4
 
-                packedColor = f.ReadInt32();
-                alpha = (byte)(packedColor >> 24);
-                blue = (byte)(packedColor >> 16);
-                green = (byte)(packedColor >> 8);
-                red = (byte)(packedColor);
-                Console.WriteLine($"MtlProperty: Pos: {f.BaseStream.Position} type: {type} Power: {Power} v: {u6} RGBA({red}, {green}, {blue}, {alpha})");
+                string ARGB2String(int argb)
+                {
+                    byte a = (byte)(argb >> 24);
+                    byte b = (byte)(argb >> 16);
+                    byte g = (byte)(argb >> 8);
+                    byte r = (byte)(argb);
+                    return $"RGBA({r},{g},{b},{a})";
+                }
 
-                if (f.ReadBoolean())
-                {
-                    Console.WriteLine($"MtlProperty_debug1");
-                }
-                if (f.ReadBoolean())
-                {
-                    Console.WriteLine($"MtlProperty_debug2");
-                }
-                if (f.ReadBoolean())
-                {
-                    Console.WriteLine($"MtlProperty_debug3");
-                }
-                if (f.ReadBoolean())
-                {
-                    Console.WriteLine($"MtlProperty_debug4");
-                }
+                // 存储为属性用于 BB 47 材质复用
+                Mainobj.Properties[$"MtlProperty"] = $"{mtlType}/{diffuse}/{ambient}/{specular}/{power}/{flag0}/{emissive}/{flag1}/{flag2}/{flag3}/{flag4}";
+                CopyList[id] = ("MtlProperty", Mainobj.Properties[$"MtlProperty"]);//給BB 47 材質複用
+
+                Console.WriteLine($"MtlProperty: id: {id} type={mtlType} Diffuse={ARGB2String(diffuse)} Ambient={ARGB2String(ambient)} Specular={ARGB2String(specular)} Emissive={ARGB2String(emissive)} Power={power} flags=[{flag0},{flag1},{flag2},{flag3},{flag4}]");
             }
             //AA 47 96 04 79 1A TexProperty
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x96 && flag[3] == 0x04 && flag[4] == 0x79 && flag[5] == 0x1A)
@@ -2264,6 +2244,11 @@ namespace _1S2Obj
                     $"Unknown({mode})";
                 Mainobj.Properties["TexPropertyD3DTextureOp"] = D3DTextureOp.ToString();
                 Console.WriteLine($"TexProperty: {Mainobj.Name} id: {id} Pos: {f.BaseStream.Position} D3DTextureOp: {GetTextureOp(D3DTextureOp)}");
+
+                if (Mainobj.Name == "Box01+_Geom")
+                {
+                    Console.WriteLine();
+                }
 
                 //有5個bool 並且到00 00 80 3F 結束
                 if (f.ReadBoolean()) //7.0
@@ -2336,11 +2321,11 @@ namespace _1S2Obj
                     CopyList[id] = ("TextureMode", $"{uMode}/{vMode}/{MinFilter}/{MagFilter}/{MipFilter}/{MaxAnisotropy}");//給BB 47 材質複用
                 }
 
-                if (!Mainobj.Properties.TryGetValue("TextureID", out string TextureID))
-                {
-                    Console.WriteLine($"TextureID not found?");
-                    Console.ReadLine();
-                }
+                //if (!Mainobj.Properties.TryGetValue("TextureID", out string TextureID))
+                //{
+                //    Console.WriteLine($"TextureID not found?");
+                //    Console.ReadLine();
+                //}
                 if (f.ReadBoolean())
                     AA47Select(f, $"diffuseMap.coords.U_Offset", Mainobj);
                 if (f.ReadBoolean())
@@ -2506,43 +2491,63 @@ namespace _1S2Obj
             //AA 47 05 05 9C 1F ToonProperty
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x05 && flag[3] == 0x05 && flag[4] == 0x9C && flag[5] == 0x1F)
             {
+                // 卡通渲染属性 (38 bytes):
+                // Enable(bool) OutlineEnable(bool) DiffuseLevels(int32) OutlineWidth(int32) LegacyColor(int32)
+                // Brightness(float) OutlineThreshold(float) RenderPass(int32) Flags(int32) OutlineColor(ARGB) Trail[4](byte)
                 id = f.ReadUInt16();
-                Mainobj.Properties[$"ToonID"] = id.ToString();
-                //01 01 01 00 00 00 04 00 00 00 FF FF FF FF 00 00 80 3F 00 00 00 00 02 00 00 00 00 00 00 00 00 00 00 FF 00 00 00 7F
 
-                var u1 = f.ReadByte() == 1 ? "enable":"disable"; //1
-                var u2 = f.ReadByte(); //0 啟用輪廓描邊?
-                int u3 = f.ReadInt32(); //1 1~3 階光照（1=只有亮/暗兩級）
-                int u4 = f.ReadInt32(); //4 描邊粗細（像素單位，4 很常見）
-                int u5 = f.ReadInt32(); //-1 可能是舊版顏色，現已被覆蓋
-                var u6 = f.ReadSingle(); //1 整體亮度增益（1.0 = 正常）
-                var u7 = f.ReadSingle(); //0.015625 輪廓檢測閾值（0.0 = 最敏感）
-                var u8 = f.ReadInt32(); //2 先畫背面（描邊），再畫正面
-                var u9 = f.ReadInt32(); //flags?
-                var packedColor = f.ReadInt32(); //ARGB 0xFF000000 = 黑色描邊
-                byte alpha = (byte)(packedColor >> 24);
-                byte blue = (byte)(packedColor >> 16);
-                byte green = (byte)(packedColor >> 8);
-                byte red = (byte)(packedColor);
-                Console.WriteLine($"ToonProperty: Pos: {f.BaseStream.Position} RGBA({red}, {green}, {blue}, {alpha})");
+                var toonEnable    = f.ReadBoolean();            // 启用卡通渲染
+                var outlineEnable = f.ReadBoolean();            // 启用轮廓描边
+                var diffuseLevels = f.ReadInt32();              // 阶光照: 1=亮暗两级, 2=亮/中/暗, 3=四级
+                var outlineWidth  = f.ReadInt32();              // 描边粗细 (像素)
+                var legacyColor   = f.ReadInt32();              // 旧版颜色 (已废弃, 固定 -1)
+                var brightness    = f.ReadSingle();             // 整体亮度增益 (1.0 = 正常)
+                var outlineThres  = f.ReadSingle();             // 轮廓检测阈值 (越小越敏感)
+                var renderPass    = f.ReadInt32();              // 绘制顺序: 2=先画背面再画正面 (描边技法)
+                var toonFlags     = f.ReadInt32();              // 标志位
+                var outlineColor  = f.ReadInt32();              // 描边颜色 ARGB (0xFF000000 = 黑色)
+                var trailer1      = f.ReadByte();               // 尾部标记 0
+                var trailer2      = f.ReadByte();               // 尾部标记 0
+                var trailer3      = f.ReadByte();               // 尾部标记 0
+                var trailer4      = f.ReadByte();               // 尾部标记 0x7F (127)
 
-                var u10 = f.ReadSingle(); //透明度?
-                Console.WriteLine($"ToonProperty: value: {u1}/{u2}/{u3}/{u4}/{u5}/{u6}/{u7}/{u8}/{u9}/{packedColor}/{u10} id: {id} Pos: {f.BaseStream.Position}");
+                string ARGBStr(int argb)
+                {
+                    byte a = (byte)(argb >> 24);
+                    byte r = (byte)(argb);
+                    byte g = (byte)(argb >> 8);
+                    byte b = (byte)(argb >> 16);
+                    return $"RGBA({r},{g},{b},{a})";
+                }
+
+                // 存储为属性用于 BB 47 材质复用
+                Mainobj.Properties[$"ToonProperty"] =
+                    $"{toonEnable}/{outlineEnable}/{diffuseLevels}/{outlineWidth}/{legacyColor}/" +
+                    $"{brightness}/{outlineThres}/{renderPass}/{toonFlags}/{outlineColor}/{trailer1}/{trailer2}/{trailer3}/{trailer4}";
+                CopyList[id] = ("ToonProperty", Mainobj.Properties[$"ToonProperty"]);//給BB 47 材質複用
+
+                Console.WriteLine($"ToonProperty: id={id} enable={toonEnable} outline={outlineEnable} " +
+                    $"levels={diffuseLevels} outlineW={outlineWidth} legacy={legacyColor} " +
+                    $"brightness={brightness} threshold={outlineThres} pass={renderPass} " +
+                    $"flags={toonFlags} outlineColor={ARGBStr(outlineColor)} trail=[{trailer1},{trailer2},{trailer3},{trailer4}]");
             }
             //AA 47 FC 04 4B 1F WireProperty
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xFC && flag[3] == 0x04 && flag[4] == 0x4B && flag[5] == 0x1F)
             {
+                // D3DFILLMODE: FillMode(byte) 0=Point 1=Wireframe 2=Solid
                 id = f.ReadUInt16();
-                Mainobj.Properties[$"WireID"] = id.ToString();
-                var FillMode = f.ReadByte();//00
+
+                var fillMode = f.ReadByte();   // D3DFILLMODE
                 string GetFillMode(int mode) =>
-                    mode == 0 ? "FillPoint" :
+                    mode == 0 ? "Point" :
                     mode == 1 ? "Wireframe" :
                     mode == 2 ? "Solid" :
                     $"Unknown({mode})";
 
-                Console.WriteLine($"WireProperty: Id: {id} Mode: {GetFillMode(FillMode)} Pos: {f.BaseStream.Position}");
-                CopyList[id] = ("WireProperty", $"{GetFillMode(FillMode)}");//給BB 47 材質複用
+                Mainobj.Properties[$"WireProperty"] = $"{fillMode}";
+                CopyList[id] = ("WireProperty", $"{fillMode}");//給BB 47 材質複用
+
+                Console.WriteLine($"WireProperty: id={id} fillMode={GetFillMode(fillMode)}");
             }
             //AA 47 DC 04 E9 1D ZBufProperty
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xDC && flag[3] == 0x04 && flag[4] == 0xE9 && flag[5] == 0x1D)

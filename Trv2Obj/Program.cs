@@ -113,7 +113,7 @@ namespace _1S2Obj
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\beach_R04\track - 副本.1s";
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\sky\공중폭포\track.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\actory_I09\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\1\067\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\factory_DIY01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\enchant.1s";
@@ -1897,7 +1897,7 @@ namespace _1S2Obj
                 var attributes = new Dictionary<string, string>();
 
                 id = f.ReadUInt16();
-                Mainobj.Properties[$"FloatTontroller_{valueName}"] = id.ToString();
+                //Mainobj.Properties[$"FloatTontroller_{valueName}"] = id.ToString();
                 //00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 E8 03 00 00 
                 var u1 = f.ReadInt32();
                 var _loopCount = f.ReadInt32();
@@ -1982,7 +1982,6 @@ namespace _1S2Obj
             {
                 id = f.ReadUInt16();
                 Mainobj.Name = "IntTontroller";
-                Mainobj.Properties[$"IntTontrollerID"] = id.ToString();
                 var u1 = f.ReadInt32();
                 var _loopCount = f.ReadInt32();
                 var StartAngle = f.ReadInt32();
@@ -2043,7 +2042,6 @@ namespace _1S2Obj
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x3B && flag[3] == 0x06 && flag[4] == 0xE9 && flag[5] == 0x30)
             {
                 id = f.ReadUInt16();
-                //Mainobj.Properties[$"MorphTontrollerID"] = id.ToString();
                 var u1 = f.ReadInt32();
                 var _loopCount = f.ReadInt32();
                 var u3 = f.ReadInt32();
@@ -2113,7 +2111,6 @@ namespace _1S2Obj
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x4B && flag[3] == 0x05 && flag[4] == 0x59 && flag[5] == 0x23)
             {
                 id = f.ReadUInt16();
-                //Mainobj.Properties[$"AlphaID"] = id.ToString();
                 bool UseBlend = f.ReadBoolean(); //是否啟用混合（透明物體）
                 int SourceColorFactor = f.ReadInt32(); //源顏色因子
                 int DestinationColorFactor = f.ReadInt32(); //目標顏色因子
@@ -2139,7 +2136,6 @@ namespace _1S2Obj
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x45 && flag[3] == 0x06 && flag[4] == 0x39 && flag[5] == 0x32)
             {
                 id = f.ReadUInt16();
-                //Mainobj.Properties[$"BackFaceID"] = id.ToString();
                 //D3D12_CULL_MODE  不渲染的面
                 string GetCullMode(int mode) =>
                     mode == 1 ? "None" :
@@ -2244,11 +2240,6 @@ namespace _1S2Obj
                     $"Unknown({mode})";
                 Mainobj.Properties["TexPropertyD3DTextureOp"] = D3DTextureOp.ToString();
                 Console.WriteLine($"TexProperty: {Mainobj.Name} id: {id} Pos: {f.BaseStream.Position} D3DTextureOp: {GetTextureOp(D3DTextureOp)}");
-
-                if (Mainobj.Name == "Box01+_Geom")
-                {
-                    Console.WriteLine();
-                }
 
                 //有5個bool 並且到00 00 80 3F 結束
                 if (f.ReadBoolean()) //7.0
@@ -2553,7 +2544,6 @@ namespace _1S2Obj
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xDC && flag[3] == 0x04 && flag[4] == 0xE9 && flag[5] == 0x1D)
             {
                 id = f.ReadUInt16();
-                Mainobj.Properties[$"ZBufPropertyID"] = id.ToString();
                 //04 00 00 00 00
                 //04 00 00 00 01
                 var DepthFunction = f.ReadInt32();
@@ -3109,6 +3099,10 @@ namespace _1S2Obj
             ushort[] indices = new ushort[FacesLen];
             for (int i = 0; i < FacesLen; i++)
                 indices[i] = (ushort)(f.ReadUInt16() + 1);
+
+            //不成三角形
+            if (FacesLen == 2)
+                return new PartObj() { Name = obj.Name };
 
             //直接實現法線反轉
             bool BackFaceProperty = false;

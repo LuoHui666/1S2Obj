@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using static _1S2Obj.OBJExporter;
 using static _1S2Obj.PartObj;
 
 namespace _1S2Obj
@@ -264,13 +265,13 @@ namespace _1S2Obj
         }
 
         // 給dll用的
-        public static PartObj Convert1SToObj(string filepath)
+        public static PartObj Convert1SToObj(string filepath, bool IsBake = false)
         {
             Console.OutputEncoding = Encoding.UTF8;
-            var partObj = Read1S(filepath);
+            var partObj = Read1S(filepath, IsBake);
             return partObj;
         }
-        public static PartObj Read1S(string filepath, bool IncludeSkydome = false)
+        public static PartObj Read1S(string filepath, bool IsBake = false)
         {
             Console.WriteLine($"------------ {filepath} ------------");
             var partObj = new PartObj();
@@ -423,8 +424,8 @@ namespace _1S2Obj
                 }
             }
 
-            if (IncludeSkydome)
-                partObj.Child.Add(Read1S(filepath.Replace(Path.GetFileNameWithoutExtension(filepath) + ".1s", "skydome.1s")));
+            if (IsBake)
+                _1S2Fbx.FbxExporter.BakePartObjRecursive(partObj, new TransformStack()); //走烘焙但動畫有問題
 
             return partObj;
         }

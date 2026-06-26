@@ -452,7 +452,7 @@ namespace _1S2Fbx
 
             return d01 < epsilon && d02 < epsilon && d12 < epsilon;
         }
-        static void BakePartObjRecursive(_1S2Obj.PartObj obj, TransformStack parentTransform)
+        public static void BakePartObjRecursive(_1S2Obj.PartObj obj, TransformStack parentTransform)
         {
             // 累积 transform
             TransformStack currentTransform = TransformStack.Combine(parentTransform, obj);

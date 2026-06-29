@@ -112,9 +112,9 @@ namespace _1S2Obj
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_R02\track.1s";
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\forest_R06\track.1s";
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\beach_R04\track - 副本.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\sky\공중폭포\track.1s";
-                filepath = @"C:\Users\Administrator\Desktop\1\067\track.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\1\067\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\factory_DIY01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\enchant.1s";
@@ -3486,7 +3486,7 @@ namespace _1S2Obj
         public float[] Bbmin { get; set; }
         public Dictionary<string, string> Properties { get; set; }
 
-        public List<KeyframeDataItem> keyframeDataList = new List<KeyframeDataItem>();
+        public List<KeyframeDataItem> keyframeDataList { get; set; } = new List<KeyframeDataItem>();
         public List<VertexWeight> Weights { get; set; }
         public BoneInfo Bones { get; set; }
         public AlphaProperty Alpha { get; set; }

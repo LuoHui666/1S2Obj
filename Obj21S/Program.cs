@@ -174,7 +174,7 @@ namespace Obj21S
         public float[] Bbmin { get; set; }
         public Dictionary<string, string> Properties { get; set; }
 
-        public List<KeyframeDataItem> keyframeDataList = new List<KeyframeDataItem>();
+        public List<KeyframeDataItem> keyframeDataList { get; set; } = new List<KeyframeDataItem>();
         public List<VertexWeight> Weights { get; set; }
         public BoneInfo Bones { get; set; }
         public AlphaProperty Alpha { get; set; }

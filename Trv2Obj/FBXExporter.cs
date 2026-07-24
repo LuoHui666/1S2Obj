@@ -37,7 +37,7 @@ namespace _1S2Fbx
 
             FbxSaveOptions options = new FbxSaveOptions(FileFormat.FBX7700Binary);
             options = new FbxSaveOptions(FileFormat.FBX7700ASCII);
-            //options.EmbedTextures = true;               // 嵌入貼圖
+            // options.EmbedTextures = true;               // 嵌入貼圖
             //options.ExportLegacyMaterialProperties = false; // 兼容舊版材質屬性
             scene.Save(outputFile, options);
 
@@ -89,12 +89,12 @@ namespace _1S2Fbx
                     Quaternion rotX = Quaternion.FromAngleAxis(angleRad, Vector3.UnitX);
                     node.Transform.Rotation = rotX;
                 }
-                else if (partObj.Name == "face")
+                else if (partObj.Name == "face" && partObj.keyframeDataList == null)
                 {
                     var ToDummy = parentNode.GetChild("body").GetChild(0).GetChild(0).GetChild(0).GetChild(0).GetChild(0).GetChild("5_Head");
                     ToDummy.AddChildNode(node);
                 }
-                else if (partObj.Name == "eyebrow")
+                else if (partObj.Name == "eyebrow" && partObj.keyframeDataList == null)
                 {
                     var HeadDummy = parentNode.GetChild("body").GetChild(0).GetChild(0).GetChild(0).GetChild(0).GetChild(0).GetChild("5_Head");
                     HeadDummy.AddChildNode(node);
@@ -622,39 +622,6 @@ namespace _1S2Fbx
                     bindR.BindKeyframeSequence("X", rxSeq);
                     bindR.BindKeyframeSequence("Y", rySeq);
                     bindR.BindKeyframeSequence("Z", rzSeq);
-
-                    //var rProp = node.Transform.FindProperty("Rotation");
-                    //var bindR = new BindPoint(scene, rProp);
-
-                    //var rx = new KeyframeSequence();
-                    //var ry = new KeyframeSequence();
-                    //var rz = new KeyframeSequence();
-                    //var rw = new KeyframeSequence();
-
-                    //foreach (var item in AngleQuaternion)
-                    //{
-                    //    float time = item.Time / 1000.0f;
-                    //    Quaternion rot = new Quaternion
-                    //    {
-                    //        X = item.Value2,
-                    //        Y = item.Value3,
-                    //        Z = item.Value4,
-                    //        W = item.Value1
-                    //    };
-
-                    //    //rw.Add(time, (float)rot.W, Interpolation.Linear);
-                    //    //rx.Add(time, (float)rot.X, Interpolation.Linear);
-                    //    //ry.Add(time, (float)rot.Y, Interpolation.Linear);
-                    //    //rz.Add(time, (float)rot.Z, Interpolation.Linear);
-                    //    rw.Add(time, item.Value1, Interpolation.Linear);
-                    //    rx.Add(time, item.Value2, Interpolation.Linear);
-                    //    ry.Add(time, item.Value3, Interpolation.Linear);
-                    //    rz.Add(time, item.Value4, Interpolation.Linear);
-                    //}
-                    //bindR.BindKeyframeSequence("W", rw);
-                    //bindR.BindKeyframeSequence("X", rx);
-                    //bindR.BindKeyframeSequence("Y", ry);
-                    //bindR.BindKeyframeSequence("Z", rz);
                 }
 
                 // --- 縮放动画 ---

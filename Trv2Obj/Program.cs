@@ -1,5 +1,4 @@
 ﻿using Aspose.ThreeD.Render;
-using Aspose.ThreeD.Shading;
 using Aspose.ThreeD.Utilities;
 using System;
 using System.Collections.Generic;
@@ -110,8 +109,8 @@ namespace _1S2Obj
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_R022\track.1s";
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_R02\track.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\forest_R06\track.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\beach_R04\track - 副本.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\factory_R03\track.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\beach_R04\track - 副本.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\sky\공중폭포\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\067\track.1s";
@@ -122,11 +121,11 @@ namespace _1S2Obj
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cottonX\model.1s"; 
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cronosV1\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\dizni - 副本\model.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\dao\model.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi_darkness\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\pinkCandy\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\flyingDevil\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\pet\pig1\model.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\에띠의칩셋_강화3~4단계.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\item\dynamite\item02.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\item\angel\fired01.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\stuff\headBand\3주년밴드_0.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\stuff/lottery/보급상자.1s";
@@ -1140,7 +1139,9 @@ namespace _1S2Obj
                         p.Properties = new Dictionary<string, string>();
 
                         if (currentUnderFace)
+                        {
                             p.Properties["TextureName"] = "f00_1";
+                        }
                         else
                             p.Properties["TextureName"] = "1";
                     }
@@ -1670,7 +1671,7 @@ namespace _1S2Obj
                                 var z = f.ReadSingle();
                                 Console.WriteLine($"PRSTontrollerPosition: {Mainobj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} Pos: {f.BaseStream.Position}");
                                 Mainobj.keyframeDataList.Add(new KeyframeDataItem($"PRSTontrollerPosition_{type}", frame, x, y, z, 0, 0, 0));
-                                Mainobj.keyframeDataList.Add(new KeyframeDataItem($"PRSTontrollerPosition_{type}", int.Parse(valueName), x, y, z, 0, 0, 0));
+                                Mainobj.keyframeDataList.Add(new KeyframeDataItem($"PRSTontrollerPosition_{type}", frame + 1, x, y, z, 0, 0, 0));
                             }
                             else
                             {
@@ -2187,7 +2188,7 @@ namespace _1S2Obj
                 var flag1 = f.ReadBoolean();             // 标志位1
                 var flag2 = f.ReadBoolean();             // 标志位2
                 var flag3 = f.ReadBoolean();             // 标志位3
-                var flag4 = f.ReadBoolean();             // 标志位4
+                //var flag4 = f.ReadBoolean();             // 标志位4
 
                 string ARGB2String(int argb)
                 {
@@ -2199,10 +2200,10 @@ namespace _1S2Obj
                 }
 
                 // 存储为属性用于 BB 47 材质复用
-                Mainobj.Properties[$"MtlProperty"] = $"{mtlType}/{diffuse}/{ambient}/{specular}/{power}/{flag0}/{emissive}/{flag1}/{flag2}/{flag3}/{flag4}";
+                Mainobj.Properties[$"MtlProperty"] = $"{mtlType}/{diffuse}/{ambient}/{specular}/{power}/{flag0}/{emissive}/{flag1}/{flag2}/{flag3}";
                 CopyList[id] = ("MtlProperty", Mainobj.Properties[$"MtlProperty"]);//給BB 47 材質複用
 
-                Console.WriteLine($"MtlProperty: id: {id} type={mtlType} Diffuse={ARGB2String(diffuse)} Ambient={ARGB2String(ambient)} Specular={ARGB2String(specular)} Emissive={ARGB2String(emissive)} Power={power} flags=[{flag0},{flag1},{flag2},{flag3},{flag4}]");
+                Console.WriteLine($"MtlProperty: id: {id} type={mtlType} Diffuse={ARGB2String(diffuse)} Ambient={ARGB2String(ambient)} Specular={ARGB2String(specular)} Emissive={ARGB2String(emissive)} Power={power} flags=[{flag0},{flag1},{flag2},{flag3}]");
             }
             //AA 47 96 04 79 1A TexProperty
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x96 && flag[3] == 0x04 && flag[4] == 0x79 && flag[5] == 0x1A)

@@ -109,7 +109,7 @@ namespace _1S2Obj
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_R022\track.1s";
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_R02\track.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\factory_R03\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_L02_09\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\beach_R04\track - 副本.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\sky\공중폭포\track.1s";

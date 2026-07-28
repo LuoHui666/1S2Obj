@@ -1597,8 +1597,9 @@ namespace Obj21S
 
                         foreach (var kf in seq)
                         {
-                            if (kf.Time < minTime) minTime = (int)Math.Round(kf.Time * 1000);
-                            if (kf.Time > maxTime) maxTime = (int)Math.Round(kf.Time * 1000);
+                            int time = (int)Math.Round(kf.Time * 1000);
+                            if (time < minTime) minTime = time;
+                            if (time > maxTime) maxTime = time;
                         }
                     }
                 }
@@ -1625,24 +1626,61 @@ namespace Obj21S
                     var XSeq = BindT.GetKeyframeSequence("X")?.ToList();
                     var YSeq = BindT.GetKeyframeSequence("Y")?.ToList();
                     var ZSeq = BindT.GetKeyframeSequence("Z")?.ToList();
-                    if (XSeq.Count != YSeq.Count || XSeq.Count != ZSeq.Count || YSeq.Count != ZSeq.Count)
+                    var sequences = new[] { XSeq, YSeq, ZSeq };
+                    // 位置格式要求 XYZ 共用同一时间轴，以关键帧最多的轴为准。
+                    // 不合并三轴时间，避免 FBX 浮点时间误差产生额外帧。
+                    var referenceSequence = sequences
+                        .Where(sequence => sequence != null && sequence.Count > 0)
+                        .OrderByDescending(sequence => sequence.Count)
+                        .First();
+                    var frameTimes = referenceSequence
+                        .Select(keyframe => (int)Math.Round(keyframe.Time * 1000))
+                        .ToList();
+
+                    Func<int, int, float> sampleValue = (axis, time) =>
                     {
-                        Console.WriteLine("動畫序列數量不一致");
-                        Console.ReadLine();
-                    }
+                        var sequence = sequences[axis];
+                        if (sequence == null || sequence.Count == 0)
+                            return 0f;
+
+                        int nextIndex = sequence.FindIndex(keyframe =>
+                            (int)Math.Round(keyframe.Time * 1000) >= time);
+                        if (nextIndex < 0)
+                            return (float)sequence[sequence.Count - 1].Value;
+
+                        int nextTime = (int)Math.Round(sequence[nextIndex].Time * 1000);
+                        if (nextTime == time || nextIndex == 0)
+                            return (float)sequence[nextIndex].Value;
+
+                        var previous = sequence[nextIndex - 1];
+                        var next = sequence[nextIndex];
+                        int previousTime = (int)Math.Round(previous.Time * 1000);
+                        if (nextTime == previousTime)
+                            return (float)next.Value;
+
+                        float factor = (float)(time - previousTime) / (nextTime - previousTime);
+                        return (float)(previous.Value + (next.Value - previous.Value) * factor);
+                    };
+
+                    if (XSeq.Count != YSeq.Count || XSeq.Count != ZSeq.Count ||
+                        !XSeq.Select(k => (int)Math.Round(k.Time * 1000)).SequenceEqual(
+                            YSeq.Select(k => (int)Math.Round(k.Time * 1000))) ||
+                        !XSeq.Select(k => (int)Math.Round(k.Time * 1000)).SequenceEqual(
+                            ZSeq.Select(k => (int)Math.Round(k.Time * 1000))))
+                        Console.WriteLine($"動畫序列不同步，已按時間補幀：X={XSeq.Count}, Y={YSeq.Count}, Z={ZSeq.Count}, 輸出={frameTimes.Count}");
 
                     bw.Write(true);
                     bw.Write(Str2Hex("AA 27"));
                     bw.Write((short)MeshId++);
                     //暫時用Linear
                     bw.Write((int)1);
-                    bw.Write((int)XSeq.Count);//xyz數量都一致
-                    for (int i = 0; i < XSeq.Count; i++)
+                    bw.Write(frameTimes.Count);
+                    foreach (int time in frameTimes)
                     {
-                        bw.Write((int)Math.Round(XSeq[i].Time * 1000));
-                        bw.Write((float)XSeq[i].Value);
-                        bw.Write((float)YSeq[i].Value);
-                        bw.Write((float)ZSeq[i].Value);
+                        bw.Write(time);
+                        bw.Write(sampleValue(0, time));
+                        bw.Write(sampleValue(1, time));
+                        bw.Write(sampleValue(2, time));
                     }
                 }
                 else

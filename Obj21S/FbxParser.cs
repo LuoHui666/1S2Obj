@@ -564,6 +564,7 @@ namespace Obj21S
                     case "ReKart":
                         //動畫處理和生成
                         KartAniMaker(node);
+                        ClearNodeAnimations(node);
                         
                         //模型處理
                         var childNodesSnapshot = node.ChildNodes.ToList();
@@ -1712,10 +1713,12 @@ namespace Obj21S
             var AniNode = node.Scene.RootNode.SelectSingleObject(node.Name) as Node;
             bool IsValidTRSAnimation(Node node2)
             {
-                var entity = node.Entity;
+                var entity = node2.Entity;
                 bool isDummy = entity == null || entity.GetType().Name == "NullNode";
                 if (!isDummy)
                     return false;
+
+                bool hasValidChannel = false;
                 foreach (var bp in GetBindPointsFor(node2.Transform))
                 {
                     foreach (var ch in bp.Channels)
@@ -1723,9 +1726,10 @@ namespace Obj21S
                         var seq = ch.KeyframeSequence;
                         if (seq == null || seq.Count() < 2)
                             return false;
+                        hasValidChannel = true;
                     }
                 }
-                return true;
+                return hasValidChannel;
             }
             if (IsValidTRSAnimation(node))
             {
@@ -3069,6 +3073,24 @@ namespace Obj21S
                 return NameToIndex.TryGetValue(name.Trim(), out index);
             }
         }
+        private static void ClearNodeAnimations(Node node)
+        {
+            ClearObjectAnimations(node.Transform);
+            ClearObjectAnimations(node);
+            if (node.Entity != null)
+                ClearObjectAnimations(node.Entity);
+
+            foreach (var child in node.ChildNodes)
+                ClearNodeAnimations(child);
+        }
+
+        private static void ClearObjectAnimations(A3DObject obj)
+        {
+            foreach (var prop in obj.Properties)
+                foreach (var bp in prop.BindPoints)
+                    bp.ResetChannels();
+        }
+
         /// <summary>
         /// Gets all bind points from specified object
         /// </summary>

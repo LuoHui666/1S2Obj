@@ -644,6 +644,9 @@ def build_mesh_object(obj_data, collection, scale=1.0, reverse_winding=False, de
     p, s = obj_data['pos'], obj_data['scale']
     ob.location = (p[0] * scale, p[1] * scale, p[2] * scale)
     ob.scale = (s[0], s[1], s[2])
+    wiremode = infer_wiremode_from_faces(obj_data.get('faces', []))
+    if wiremode:
+        ob['wiremode'] = wiremode
     return ob
 
 
@@ -686,6 +689,25 @@ def quantize_vec(v, nd=6):
     return (round(float(v[0]), nd), round(float(v[1]), nd), round(float(v[2]), nd))
 
 
+def get_wiremode_from_object(ob):
+    for target in (ob, getattr(ob, 'parent', None)):
+        if target is None:
+            continue
+        value = str(target.get('wiremode', '')).strip().lower()
+        if value in {'wire', 'nowire'}:
+            return value
+    return ''
+
+
+def infer_wiremode_from_faces(faces):
+    vals = [int.from_bytes(f[3], 'little') if isinstance(f[3], (bytes, bytearray)) else int(f[3]) for f in faces]
+    if vals and any(v & 0x100 for v in vals):
+        return 'wire'
+    if vals and any(v & 1 for v in vals):
+        return 'nowire'
+    return ''
+
+
 def reconstruct_mesh_body_from_blender(ob, original_obj, scale=1.0, debug_enabled=False):
     src_me = ob.data
     tmp_me = src_me.copy()
@@ -701,7 +723,24 @@ def reconstruct_mesh_body_from_blender(ob, original_obj, scale=1.0, debug_enable
         tmp_me.calc_normals()
     tmp_me.update()
 
-    verts = [(v.co.x / scale, v.co.y / scale, v.co.z / scale) for v in tmp_me.vertices]
+    source_verts = [(v.co.x / scale, v.co.y / scale, v.co.z / scale) for v in tmp_me.vertices]
+    wiremode = get_wiremode_from_object(ob)
+    # Blender 導出的角法線可能已被合併；模式需要按實測結果映射。
+    if wiremode == 'wire':
+        flags = True
+        outline_flags = True
+        split_outline_topology = True
+        force_unique_topology = True
+    elif wiremode == 'nowire':
+        flags = True
+        outline_flags = False
+        split_outline_topology = True
+        force_unique_topology = True
+    else:
+        flags = True
+        outline_flags = True
+        split_outline_topology = True
+        force_unique_topology = False
 
     # Get per-loop normals
     corner_normals = []
@@ -720,6 +759,8 @@ def reconstruct_mesh_body_from_blender(ob, original_obj, scale=1.0, debug_enable
 
     uv_layer = tmp_me.uv_layers.active.data if tmp_me.uv_layers.active else None
 
+    verts = []
+    split_vertex_map = {}
     normal_map = {}
     normals = []
     uv_map = {}
@@ -742,21 +783,26 @@ def reconstruct_mesh_body_from_blender(ob, original_obj, scale=1.0, debug_enable
         for li in loop_ids:
             loop = tmp_me.loops[li]
             vid = int(loop.vertex_index)
-            vi.append(vid)
             n = corner_normals[li]
             nk = quantize_vec(n, 6)
             if nk not in normal_map:
                 normal_map[nk] = len(normals)
                 normals.append((float(n[0]), float(n[1]), float(n[2])))
             nid = normal_map[nk]
+            split_key = (poly.index, li) if force_unique_topology else (vid, nid if split_outline_topology else -1)
+            if split_key not in split_vertex_map:
+                split_vertex_map[split_key] = len(verts)
+                verts.append(source_verts[vid])
+            split_vid = split_vertex_map[split_key]
+            vi.append(split_vid)
             if uv_layer:
                 u, v = uv_layer[li].uv.x, 1.0 - uv_layer[li].uv.y
             else:
                 u, v = 0.0, 0.0
-            key = (vid, nid, round(float(u), 6), round(float(v), 6))
+            key = (split_vid, nid, round(float(u), 6), round(float(v), 6))
             if key not in uv_map:
                 uv_map[key] = len(uvs)
-                uvs.append((vid, nid, float(u), float(v)))
+                uvs.append((split_vid, nid, float(u), float(v)))
             uvi.append(uv_map[key])
         faces.append([tuple(uvi), None, tuple(vi), lowbit])
 
@@ -780,19 +826,13 @@ def reconstruct_mesh_body_from_blender(ob, original_obj, scale=1.0, debug_enable
                     if other_fi != fi:
                         adj[ei] = other_fi
                         break
-        lowbit = face[3]
-        highbit = 0x100 if fi in boundary_faces else 0
-        pad_val = lowbit | highbit
+        if outline_flags:
+            pad_val = 0x0101
+        elif flags:
+            pad_val = 0x0001
+        else:
+            pad_val = 0x0000
         faces[fi] = (face[0], tuple(adj), face[2], struct.pack('<H', pad_val))
-
-    # if face count unchanged, preserve low bit from original per face order
-    if len(original_obj.get('faces', [])) == len(faces):
-        new_faces = []
-        for i, face in enumerate(faces):
-            old_low = int.from_bytes(original_obj['faces'][i][3], 'little') & 1
-            high = int.from_bytes(face[3], 'little') & 0x100
-            new_faces.append((face[0], face[1], face[2], struct.pack('<H', high | old_low)))
-        faces = new_faces
 
     # update bounds
     if verts:
@@ -805,7 +845,7 @@ def reconstruct_mesh_body_from_blender(ob, original_obj, scale=1.0, debug_enable
 
     pad_counts = Counter(int.from_bytes(f[3], 'little') for f in faces)
     debug_log(
-        f"EXPORT MESH name={ob.name!r} verts={len(verts)} normals={len(normals)} uvs={len(uvs)} faces={len(faces)} boundary_faces={len(boundary_faces)} pad_counts={dict(pad_counts)}",
+        f"EXPORT MESH name={ob.name!r} wiremode={wiremode or 'border'} split={split_outline_topology} unique={force_unique_topology} verts={len(verts)} normals={len(normals)} uvs={len(uvs)} faces={len(faces)} boundary_faces={len(boundary_faces)} pad_counts={dict(pad_counts)}",
         debug_enabled,
     )
 

@@ -1260,6 +1260,12 @@ namespace Obj21S
             bw.Write(Str2Hex("AA 27"));
             bw.Write((short)MeshId++);
 
+            if (!isToonSkinned)
+            {
+                WriteRigidMeshData(bw, mesh);
+                return;
+            }
+
             if (isToonSkinned)
             {
                 //獲取權重表
@@ -1351,42 +1357,116 @@ namespace Obj21S
                     bw.Write((float)item.Z);
                 }
 
-                var normal = mesh.VertexElements.OfType<VertexElementNormal>().FirstOrDefault()?.Data;
-                if (normal == null)
+                var normalElement = mesh.VertexElements.OfType<VertexElementNormal>().FirstOrDefault();
+                var controlPointNormals = new FVector4[mesh.ControlPoints.Count];
+                var normalUseCounts = new int[mesh.ControlPoints.Count];
+                int polygonVertexIndex = 0;
+
+                for (int polygonIndex = 0; polygonIndex < mesh.PolygonCount; polygonIndex++)
                 {
-                    bw.Write((int)0);
-                }
-                else
-                {
-                    bw.Write((int)(normal.Count / 3));
-                    for (int i = 0; i < normal.Count / 3; i++)
+                    var polygon = mesh.Polygons[polygonIndex];
+                    for (int cornerIndex = 0; cornerIndex < polygon.Length; cornerIndex++, polygonVertexIndex++)
                     {
-                        bw.Write(normal[i].X);
-                        bw.Write(normal[i].Y);
-                        bw.Write(normal[i].Z);
+                        int controlPointIndex = polygon[cornerIndex];
+                        int mappedIndex = normalElement == null ? -1 :
+                            normalElement.MappingMode == MappingMode.ControlPoint ? controlPointIndex :
+                            normalElement.MappingMode == MappingMode.PolygonVertex ? polygonVertexIndex :
+                            normalElement.MappingMode == MappingMode.Polygon ? polygonIndex : 0;
+
+                        if (mappedIndex >= 0 && normalElement.ReferenceMode != ReferenceMode.Direct)
+                        {
+                            if (mappedIndex >= normalElement.Indices.Count)
+                                mappedIndex = -1;
+                            else
+                                mappedIndex = normalElement.Indices[mappedIndex];
+                        }
+
+                        if (mappedIndex < 0 || mappedIndex >= normalElement.Data.Count)
+                            continue;
+
+                        var value = normalElement.Data[mappedIndex];
+                        controlPointNormals[controlPointIndex] += value;
+                        normalUseCounts[controlPointIndex]++;
                     }
                 }
-            }
 
-            var uvData = mesh.VertexElements.OfType<VertexElementUV>().FirstOrDefault()?.Data;
-            if (uvData == null)
-            {
-                bw.Write((int)0);
-            }
-            else
-            {
-                bw.Write((int)(uvData.Count));
-                for (int i = 0; i < uvData.Count; i++)
+                // 1S 的法線表要求與控制點一一對應，法線索引即控制點索引。
+                bw.Write(mesh.ControlPoints.Count);
+                for (int i = 0; i < controlPointNormals.Length; i++)
                 {
-                    bw.Write((ushort)i);// ControlPointIndex
-                    bw.Write((ushort)0);// UVIndex
-                    bw.Write((float)uvData[i].X);
-                    bw.Write((float)(1 - uvData[i].Y));
+                    var value = controlPointNormals[i];
+                    if (normalUseCounts[i] == 0)
+                    {
+                        value = new FVector4(0, 1, 0);
+                    }
+                    else
+                    {
+                        float length = (float)Math.Sqrt(value.X * value.X + value.Y * value.Y + value.Z * value.Z);
+                        value = length > 0
+                            ? new FVector4(value.X / length, value.Y / length, value.Z / length)
+                            : new FVector4(0, 1, 0);
+                    }
+                    controlPointNormals[i] = value;
+                    bw.Write(value.X);
+                    bw.Write(value.Y);
+                    bw.Write(value.Z);
                 }
             }
 
-            var uvIndices = mesh.VertexElements.OfType<VertexElementUV>().FirstOrDefault()?.Indices;
-            if (uvIndices == null)
+            var uvElement = mesh.VertexElements.OfType<VertexElementUV>().FirstOrDefault();
+            var vertexAttributes = new List<(ushort ControlPoint, ushort Normal, float U, float V)>();
+            var attributeIndices = new int[mesh.PolygonCount, 3];
+            var attributeMap = new Dictionary<(ushort ControlPoint, ushort Normal, float U, float V), int>();
+            int uvPolygonVertexIndex = 0;
+
+            for (int polygonIndex = 0; polygonIndex < mesh.PolygonCount; polygonIndex++)
+            {
+                var polygon = mesh.Polygons[polygonIndex];
+                for (int cornerIndex = 0; cornerIndex < polygon.Length; cornerIndex++, uvPolygonVertexIndex++)
+                {
+                    int controlPointIndex = polygon[cornerIndex];
+                    int mappedIndex = uvElement == null ? -1 :
+                        uvElement.MappingMode == MappingMode.ControlPoint ? controlPointIndex :
+                        uvElement.MappingMode == MappingMode.PolygonVertex ? uvPolygonVertexIndex :
+                        uvElement.MappingMode == MappingMode.Polygon ? polygonIndex : 0;
+
+                    if (mappedIndex >= 0 && uvElement.ReferenceMode != ReferenceMode.Direct)
+                    {
+                        if (mappedIndex >= uvElement.Indices.Count)
+                            mappedIndex = -1;
+                        else
+                            mappedIndex = uvElement.Indices[mappedIndex];
+                    }
+
+                    float u = 0f;
+                    float v = 0f;
+                    if (mappedIndex >= 0 && mappedIndex < uvElement.Data.Count)
+                    {
+                        u = uvElement.Data[mappedIndex].X;
+                        v = 1 - uvElement.Data[mappedIndex].Y;
+                    }
+
+                    var attribute = ((ushort)controlPointIndex, (ushort)controlPointIndex, u, v);
+                    if (!attributeMap.TryGetValue(attribute, out int attributeIndex))
+                    {
+                        attributeIndex = vertexAttributes.Count;
+                        attributeMap.Add(attribute, attributeIndex);
+                        vertexAttributes.Add(attribute);
+                    }
+                    attributeIndices[polygonIndex, cornerIndex] = attributeIndex;
+                }
+            }
+
+            bw.Write(vertexAttributes.Count);
+            foreach (var attribute in vertexAttributes)
+            {
+                bw.Write(attribute.ControlPoint);
+                bw.Write(attribute.Normal);
+                bw.Write(attribute.U);
+                bw.Write(attribute.V);
+            }
+
+            if (mesh.PolygonCount == 0)
             {
                 bw.Write((int)0);
             }
@@ -1396,10 +1476,10 @@ namespace Obj21S
                 bw.Write((int)mesh.PolygonCount);
                 for (int i = 0; i < mesh.PolygonCount; i++)
                 {
-                    // uv index
-                    bw.Write((ushort)uvIndices[i * 3 + 0]);
-                    bw.Write((ushort)uvIndices[i * 3 + 1]);
-                    bw.Write((ushort)uvIndices[i * 3 + 2]);
+                    // 複合頂點屬性索引
+                    bw.Write((ushort)attributeIndices[i, 0]);
+                    bw.Write((ushort)attributeIndices[i, 1]);
+                    bw.Write((ushort)attributeIndices[i, 2]);
 
                     // ---- triangle adjacency table 三角形邻接表 轮廓检测 ----
                     bw.Write((ushort)(adjacency[i, 0] < 0 ? 0xFFFF : adjacency[i, 0]));
@@ -1411,10 +1491,188 @@ namespace Obj21S
                     bw.Write((ushort)mesh.Polygons[i][1]);
                     bw.Write((ushort)mesh.Polygons[i][2]);
 
-                    //unknow
-                    bw.Write((ushort)0);
+                    //描邊
+                    bw.Write(false);
+                    bw.Write(false);
                 }
             }
+        }
+
+        private static void WriteRigidMeshData(BinaryWriter bw, Mesh mesh)
+        {
+            // 描邊顯示模式：
+            // showWireframe = true：顯示 Mesh 全部線框（厚描邊）。
+            // showWireframe = false、showBorder = true：只顯示模型外邊框（淡描邊）。
+            // 兩者皆 false：完全不顯示線框和外邊框（去描邊）。
+            bool showWireframe = true;
+            bool showBorder = true;
+
+            // 三种模式对应参考文件：淡描边=00、去描边=10、厚描边=11。
+            bool flags = showWireframe || !showBorder;
+            bool outlineFlags = showWireframe;
+            bool splitOutlineTopology = flags;
+
+            var normalElement = mesh.VertexElements.OfType<VertexElementNormal>().FirstOrDefault();
+            var uvElement = mesh.VertexElements.OfType<VertexElementUV>().FirstOrDefault();
+            var normals = new List<FVector4>();
+            var normalMap = new Dictionary<Tuple<float, float, float>, int>();
+            var splitVertices = new List<Vector4>();
+            var splitVertexMap = new Dictionary<Tuple<int, int>, int>();
+            var attributes = new List<Tuple<ushort, ushort, float, float>>();
+            var attributeMap = new Dictionary<Tuple<ushort, ushort, float, float>, int>();
+            var attributeIndices = new int[mesh.PolygonCount, 3];
+            var triangleIndices = new int[mesh.PolygonCount, 3];
+            int polygonVertexIndex = 0;
+
+            for (int polygonIndex = 0; polygonIndex < mesh.PolygonCount; polygonIndex++)
+            {
+                var polygon = mesh.Polygons[polygonIndex];
+                if (polygon.Length != 3)
+                    throw new InvalidDataException("1S 剛性網格只支持三角形，請先將模型三角化。");
+
+                for (int cornerIndex = 0; cornerIndex < 3; cornerIndex++, polygonVertexIndex++)
+                {
+                    int controlPointIndex = polygon[cornerIndex];
+                    var normal = GetMappedNormal(normalElement, controlPointIndex, polygonIndex, polygonVertexIndex);
+                    var normalKey = Tuple.Create(normal.X, normal.Y, normal.Z);
+                    int normalIndex;
+                    if (!normalMap.TryGetValue(normalKey, out normalIndex))
+                    {
+                        normalIndex = normals.Count;
+                        normalMap.Add(normalKey, normalIndex);
+                        normals.Add(normal);
+                    }
+
+                    // 厚描邊和去描邊使用拆分拓撲；淡描邊保留原拓撲产生外边框。
+                    var splitVertexKey = Tuple.Create(controlPointIndex, splitOutlineTopology ? normalIndex : -1);
+                    int splitVertexIndex;
+                    if (!splitVertexMap.TryGetValue(splitVertexKey, out splitVertexIndex))
+                    {
+                        splitVertexIndex = splitVertices.Count;
+                        splitVertexMap.Add(splitVertexKey, splitVertexIndex);
+                        splitVertices.Add(mesh.ControlPoints[controlPointIndex]);
+                    }
+                    triangleIndices[polygonIndex, cornerIndex] = splitVertexIndex;
+
+                    var uv = GetMappedUV(uvElement, controlPointIndex, polygonIndex, polygonVertexIndex);
+                    var attribute = Tuple.Create((ushort)splitVertexIndex, (ushort)normalIndex, uv.X, 1f - uv.Y);
+                    int attributeIndex;
+                    if (!attributeMap.TryGetValue(attribute, out attributeIndex))
+                    {
+                        attributeIndex = attributes.Count;
+                        attributeMap.Add(attribute, attributeIndex);
+                        attributes.Add(attribute);
+                    }
+                    attributeIndices[polygonIndex, cornerIndex] = attributeIndex;
+                }
+            }
+
+            if (splitVertices.Count > ushort.MaxValue || normals.Count > ushort.MaxValue || attributes.Count > ushort.MaxValue)
+                throw new InvalidDataException("網格數據超過 1S UInt16 索引上限。");
+
+            // 拆分後的控制點仍固定以 float 寫入，避免 Vector4 的 double 破壞區塊對齊。
+            bw.Write(splitVertices.Count);
+            foreach (var position in splitVertices)
+            {
+                bw.Write((float)position.X);
+                bw.Write((float)position.Y);
+                bw.Write((float)position.Z);
+            }
+
+            bw.Write(normals.Count);
+            foreach (var normal in normals)
+            {
+                bw.Write(normal.X);
+                bw.Write(normal.Y);
+                bw.Write(normal.Z);
+            }
+
+            bw.Write(attributes.Count);
+            foreach (var attribute in attributes)
+            {
+                bw.Write(attribute.Item1); // controlPointIndex
+                bw.Write(attribute.Item2); // normalIndex
+                bw.Write(attribute.Item3);
+                bw.Write(attribute.Item4);
+            }
+
+            int[,] adjacency = BuildTriangleAdjacency(triangleIndices);
+            bw.Write(mesh.PolygonCount);
+            for (int polygonIndex = 0; polygonIndex < mesh.PolygonCount; polygonIndex++)
+            {
+                for (int cornerIndex = 0; cornerIndex < 3; cornerIndex++)
+                    bw.Write((ushort)attributeIndices[polygonIndex, cornerIndex]);
+
+                for (int edgeIndex = 0; edgeIndex < 3; edgeIndex++)
+                    bw.Write((ushort)(adjacency[polygonIndex, edgeIndex] < 0 ? 0xFFFF : adjacency[polygonIndex, edgeIndex]));
+
+                for (int cornerIndex = 0; cornerIndex < 3; cornerIndex++)
+                    bw.Write((ushort)triangleIndices[polygonIndex, cornerIndex]);
+
+                bw.Write(flags);
+                bw.Write(outlineFlags);
+            }
+        }
+
+        private static FVector4 GetMappedNormal(VertexElementNormal element, int controlPointIndex, int polygonIndex, int polygonVertexIndex)
+        {
+            if (element == null || element.Data.Count == 0)
+                return new FVector4(0, 1, 0);
+
+            int index = element.MappingMode == MappingMode.ControlPoint ? controlPointIndex :
+                element.MappingMode == MappingMode.PolygonVertex ? polygonVertexIndex :
+                element.MappingMode == MappingMode.Polygon ? polygonIndex : 0;
+            if (element.ReferenceMode != ReferenceMode.Direct)
+                index = index >= 0 && index < element.Indices.Count ? element.Indices[index] : -1;
+            if (index < 0 || index >= element.Data.Count)
+                return new FVector4(0, 1, 0);
+
+            var value = element.Data[index];
+            float length = (float)Math.Sqrt(value.X * value.X + value.Y * value.Y + value.Z * value.Z);
+            return length > 0
+                ? new FVector4(value.X / length, value.Y / length, value.Z / length)
+                : new FVector4(0, 1, 0);
+        }
+
+        private static FVector4 GetMappedUV(VertexElementUV element, int controlPointIndex, int polygonIndex, int polygonVertexIndex)
+        {
+            if (element == null || element.Data.Count == 0)
+                return new FVector4(0, 0, 0);
+
+            int index = element.MappingMode == MappingMode.ControlPoint ? controlPointIndex :
+                element.MappingMode == MappingMode.PolygonVertex ? polygonVertexIndex :
+                element.MappingMode == MappingMode.Polygon ? polygonIndex : 0;
+            if (element.ReferenceMode != ReferenceMode.Direct)
+                index = index >= 0 && index < element.Indices.Count ? element.Indices[index] : -1;
+            return index >= 0 && index < element.Data.Count ? element.Data[index] : new FVector4(0, 0, 0);
+        }
+
+        private static int[,] BuildTriangleAdjacency(int[,] triangleIndices)
+        {
+            int triangleCount = triangleIndices.GetLength(0);
+            var adjacency = new int[triangleCount, 3];
+            var edgeMap = new Dictionary<Edge, Tuple<int, int>>();
+            for (int triangleIndex = 0; triangleIndex < triangleCount; triangleIndex++)
+            {
+                for (int edgeIndex = 0; edgeIndex < 3; edgeIndex++)
+                {
+                    adjacency[triangleIndex, edgeIndex] = -1;
+                    var edge = new Edge(
+                        triangleIndices[triangleIndex, edgeIndex],
+                        triangleIndices[triangleIndex, (edgeIndex + 1) % 3]);
+                    Tuple<int, int> other;
+                    if (edgeMap.TryGetValue(edge, out other))
+                    {
+                        adjacency[triangleIndex, edgeIndex] = other.Item1;
+                        adjacency[other.Item1, other.Item2] = triangleIndex;
+                    }
+                    else
+                    {
+                        edgeMap.Add(edge, Tuple.Create(triangleIndex, edgeIndex));
+                    }
+                }
+            }
+            return adjacency;
         }
 
         private static void WriteReToonSkinned(BinaryWriter bw, Node node, Mesh mesh)

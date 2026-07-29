@@ -118,7 +118,7 @@ namespace _1S2Obj
                 //filepath = @"C:\Users\Administrator\Desktop\1\factory_DIY01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\enchant.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\dong1\model.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cottonX\model.1s"; 
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cottonX\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cronosV1\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\dizni - 副本\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi_darkness\model.1s";
@@ -2990,9 +2990,9 @@ namespace _1S2Obj
                     indices.Add(new[] { v1, v2, v3 });
                     //Console.WriteLine($"indices {v1} {v2} {v3}");
 
-                    // ---- unknown ---- 全是0
-                    var normalIndex = f.ReadUInt16();
-                    //Console.WriteLine(u1);
+                    // ---- 描邊 ---- 
+                    bool Flags = f.ReadBoolean();
+                    bool outlineFlags = f.ReadBoolean();
                 }
 
                 obj.Vertices = vertices;

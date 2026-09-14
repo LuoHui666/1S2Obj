@@ -89,15 +89,17 @@ namespace _1S2Fbx
                     Quaternion rotX = Quaternion.FromAngleAxis(angleRad, Vector3.UnitX);
                     node.Transform.Rotation = rotX;
                 }
-                else if (partObj.Name == "face" && partObj.keyframeDataList == null)
+                else if (partObj.Name == "face" && partObj.keyframeDataList?.Count == 0)
                 {
-                    var ToDummy = parentNode.GetChild("body").GetChild(0).GetChild(0).GetChild(0).GetChild(0).GetChild(0).GetChild("5_Head");
-                    ToDummy.AddChildNode(node);
+                    var toDummy = parentNode.GetChild("body")?.GetChild(0)?.GetChild(0)?.GetChild(0)?.GetChild(0)?.GetChild(0)?.GetChild("5_Head");
+                    if (toDummy != null)
+                        toDummy.AddChildNode(node);
                 }
-                else if (partObj.Name == "eyebrow" && partObj.keyframeDataList == null)
+                else if (partObj.Name == "eyebrow" && partObj.keyframeDataList?.Count == 0)
                 {
-                    var HeadDummy = parentNode.GetChild("body").GetChild(0).GetChild(0).GetChild(0).GetChild(0).GetChild(0).GetChild("5_Head");
-                    HeadDummy.AddChildNode(node);
+                    var headDummy = parentNode.GetChild("body")?.GetChild(0)?.GetChild(0)?.GetChild(0)?.GetChild(0)?.GetChild(0)?.GetChild("5_Head");
+                    if (headDummy != null)
+                        headDummy.AddChildNode(node);
                 }
             }
 

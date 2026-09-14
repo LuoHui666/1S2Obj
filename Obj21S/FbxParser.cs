@@ -664,6 +664,7 @@ namespace Obj21S
                         node.Name = "";
                         StructurePRS(node, bw, OrderNode);
                         Modelattr(node, bw);
+                        bw.Write((int)0);//unknow
                         break;
                     case "KartSequence":
                         bw.Write(Str2Hex("AA 47 " + Adler32Hex(node.Name)));

@@ -114,19 +114,19 @@ namespace _1S2Obj
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\sky\공중폭포\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\067\track.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
+                filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\factory_DIY01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\enchant.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\dong1\model.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cottonX\model.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cottonX\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\cronosV1\model.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\dizni - 副本\model.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi_darkness\model.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\costume\model\uru.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\pinkCandy\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\flyingPet\flyingDevil\model.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\pet\pig1\model.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\pet\koala1\model.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\item\dynamite\item02.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\item\angel\fired01.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\character\bazzi\costume\model\pumpkinhead.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\stuff\headBand\3주년밴드_0.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\stuff/lottery/보급상자.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\kart_\dummyBox\model.jfp";
@@ -3015,7 +3015,12 @@ namespace _1S2Obj
             PartObj obj = StructurePRS(f);
             obj.Properties.Add("MeshType", isStrip ? "ReTriStrip" : "ReTriList");//給BB 27 材質複用
             obj = Modelattr(f, obj);
-            if (obj.Name != "face")
+            if (obj.Name == "face" && obj.Child.Count != 0)
+            {
+                //var alphaBias = f.ReadSingle();
+                //Console.WriteLine($"{obj.Name}: alphaBias: {alphaBias}");
+            }
+            else
             {
                 var alphaBias = f.ReadSingle();
                 Console.WriteLine($"{obj.Name}: alphaBias: {alphaBias}");

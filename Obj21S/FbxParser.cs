@@ -94,7 +94,8 @@ namespace Obj21S
             {
                 id = 0;
                 MeshId = 0;
-                Node nodess = scene.RootNode.GetChild("ObjByLuoHui");
+                Node nodess = scene.RootNode.ChildNodes
+                    .FirstOrDefault(n => string.Equals(n.Name, "ObjByLuoHui", StringComparison.OrdinalIgnoreCase));
                 if (nodess != null)
                 {
                     //檢查transform是否被修改
@@ -1711,7 +1712,7 @@ namespace Obj21S
             bw.Write(false);
 
             //AA 47 2A 05 4B 22 PRSTontroller
-            var AniNode = node.Scene.RootNode.SelectSingleObject(node.Name) as Node;
+            var AniNode = node.Scene?.RootNode.SelectSingleObject(node.Name) as Node;
             bool IsValidTRSAnimation(Node node2)
             {
                 var entity = node2.Entity;

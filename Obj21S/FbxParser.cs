@@ -858,7 +858,7 @@ namespace Obj21S
                                 WriteMesh(bw, node, mesh);
                                 break;
                             default:
-                                //TrackMesh
+                                //TrackContainer
                                 bw.Write(Str2Hex("AA 47 " + Adler32Hex("ReTriList")));
                                 bw.Write((short)id++);
                                 StructurePRS(node, bw);
@@ -2322,23 +2322,62 @@ namespace Obj21S
                     AA47Select(nodes, bw);
             }
 
-            bw.Write((float)node.Transform.TransformMatrix.m00);
-            bw.Write((float)node.Transform.TransformMatrix.m10);
-            bw.Write((float)node.Transform.TransformMatrix.m20);
-            bw.Write((float)node.Transform.TransformMatrix.m01);
-            bw.Write((float)node.Transform.TransformMatrix.m11);
-            bw.Write((float)node.Transform.TransformMatrix.m21);
-            bw.Write((float)node.Transform.TransformMatrix.m02);
-            bw.Write((float)node.Transform.TransformMatrix.m12);
-            bw.Write((float)node.Transform.TransformMatrix.m22);
+            var m = node.Transform.TransformMatrix;
+            //Aspose 為 column-major：第 j 列 = (m0j, m1j, m2j)
+            double c00 = m.m00, c01 = m.m10, c02 = m.m20;
+            double c10 = m.m01, c11 = m.m11, c12 = m.m21;
+            double c20 = m.m02, c21 = m.m12, c22 = m.m22;
+            double Len(double x, double y, double z) => Math.Sqrt(x * x + y * y + z * z);
+            double Dot(double ax, double ay, double az, double bx, double by, double bz) =>
+                ax * bx + ay * by + az * bz;
+            var sx = Len(c00, c01, c02);
+            var sy = Len(c10, c11, c12);
+            var sz = Len(c20, c21, c22);
+            //縮放必須拆到外部 scale：PRSTontroller 的縮放動畫是乘在 basis 每一列上的，
+            //留在矩陣裡會與動畫縮放相乘(或連同 basis 被旋轉動畫替換而丟失)。
+            //僅當三列接近正交(無 shear)時才拆，否則拆解會丟失剪切，維持融合寫法。
+            const double eps = 1e-4;
+            bool canExtract = sx > eps && sy > eps && sz > eps
+                && Math.Abs(Dot(c00, c01, c02, c10, c11, c12)) <= eps * sx * sy
+                && Math.Abs(Dot(c00, c01, c02, c20, c21, c22)) <= eps * sx * sz
+                && Math.Abs(Dot(c10, c11, c12, c20, c21, c22)) <= eps * sy * sz;
+            double b00, b01, b02, b10, b11, b12, b20, b21, b22;
+            double outSx, outSy, outSz;
+            if (canExtract)
+            {
+                b00 = c00 / sx; b01 = c01 / sx; b02 = c02 / sx;
+                b10 = c10 / sy; b11 = c11 / sy; b12 = c12 / sy;
+                b20 = c20 / sz; b21 = c21 / sz; b22 = c22 / sz;
+                outSx = sx;
+                outSy = sy;
+                outSz = sz;
+            }
+            else
+            {
+                b00 = c00; b01 = c01; b02 = c02;
+                b10 = c10; b11 = c11; b12 = c12;
+                b20 = c20; b21 = c21; b22 = c22;
+                outSx = 1;
+                outSy = 1;
+                outSz = 1;
+            }
+
+            bw.Write((float)b00);
+            bw.Write((float)b01);
+            bw.Write((float)b02);
+            bw.Write((float)b10);
+            bw.Write((float)b11);
+            bw.Write((float)b12);
+            bw.Write((float)b20);
+            bw.Write((float)b21);
+            bw.Write((float)b22);
 
             bw.Write((float)node.Transform.Translation.X);
             bw.Write((float)node.Transform.Translation.Y);
             bw.Write((float)node.Transform.Translation.Z);
-            //縮放融合到矩陣了 這個外部縮放默認
-            bw.Write((float)1);
-            bw.Write((float)1);
-            bw.Write((float)1);
+            bw.Write((float)outSx);
+            bw.Write((float)outSy);
+            bw.Write((float)outSz);
 
             var bb = node.GetBoundingBox();
             if (node.Entity is Mesh mesh)

@@ -109,11 +109,11 @@ namespace _1S2Obj
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\village_R022\track.1s";
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\pirate_R05\track.1s"; //bug
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\korea_R02\track.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\ice_R05\track.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\ice_R05\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\beach_R04\track - 副本.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\sky\공중폭포\track.1s";
-                //filepath = @"C:\Users\Administrator\Desktop\1\067\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\forest\위험한외길\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\xyy_R01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\factory_DIY01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\enchant.1s";
@@ -698,15 +698,18 @@ namespace _1S2Obj
                 //00 00 00 00 00 00 00 00 00 00 03 00 34 42 00 00 00 80 3F 00 00 00 7A 44 00
                 //00 00 00 00 00 00 00 00 00 00 54 6A 8B 42 00 00 00 80 3F 00 00 00 7A 44 00
                 //00 00 00 00 00 00 00 00 00 00 DC FF 33 42 00 00 00 80 3F 00 00 00 7A 44 00
-                var enabled = f.ReadBoolean();
+                var projectionMode = f.ReadByte();
                 var 視野X角度 = f.ReadSingle();
-                var hasFovXController = f.ReadBoolean();
+                if (f.ReadBoolean())
+                    AA47Select(f, "ReCamera.fovController", Mainobj);
                 var 近距剪切 = f.ReadSingle();
-                var hasNearClipController = f.ReadBoolean();
+                if (f.ReadBoolean())
+                    AA47Select(f, "ReCamera.nearClipController", Mainobj);
                 var 遠距剪切 = f.ReadSingle();
-                var hasFarClipController = f.ReadBoolean();
-                Console.WriteLine($"{enabled}/{視野X角度}/{hasFovXController}/{近距剪切}/{hasNearClipController}/{遠距剪切}/{hasFarClipController}");
-                Mainobj.Properties.Add("ReCamera", $"{enabled}/{視野X角度}/{hasFovXController}/{近距剪切}/{hasNearClipController}/{遠距剪切}/{hasFarClipController}");
+                if (f.ReadBoolean())
+                    AA47Select(f, "ReCamera.farClipController", Mainobj);
+                Console.WriteLine($"{projectionMode}/{視野X角度}/{近距剪切}/{遠距剪切}");
+                Mainobj.Properties.Add("ReCamera", $"{projectionMode}/{視野X角度}/{近距剪切}/{遠距剪切}");
             }
             //AA 47 4C 04 53 19 TrackObject
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x4C && flag[3] == 0x04 && flag[4] == 0x53 && flag[5] == 0x19)
@@ -1047,9 +1050,9 @@ namespace _1S2Obj
                     float posZ2 = f.ReadSingle();
                     obj.ScaleBase = new Vector3[] { basisX, basisY, basisZ };
                     Matrix4 localMatrix = new Matrix4(
-                        basisX.X, basisX.Y, basisX.Z, 0,
-                        basisY.X, basisY.Y, basisY.Z, 0,
-                        basisZ.X, basisZ.Y, basisZ.Z, 0,
+                        basisX.X, basisY.X, basisZ.X, 0,
+                        basisX.Y, basisY.Y, basisZ.Y, 0,
+                        basisX.Z, basisY.Z, basisZ.Z, 0,
                         posX2, posY2, posZ2, 1
                     );
                     //f.BaseStream.Seek(-0x30, SeekOrigin.Current);
@@ -1149,14 +1152,9 @@ namespace _1S2Obj
                 };
                 traverse(Mainobj, false);
 
-                var u1 = f.ReadInt32(); //0
-                if (u1 != 0)
-                {
-                    Console.WriteLine($"wtf char:{u1}");
-                    Console.ReadLine();
-                }
+                var characterScalar = f.ReadSingle(); // characterScalar
 
-                Console.WriteLine($"ReCharacter: id: {id} Pos: {f.BaseStream.Position}");
+                Console.WriteLine($"ReCharacter: id: {id} characterScalar:{characterScalar} Pos: {f.BaseStream.Position}");
             }
             //AA 47 49 02 8C 07 ReKart
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x49 && flag[3] == 0x02 && flag[4] == 0x8C && flag[5] == 0x07)
@@ -1185,12 +1183,7 @@ namespace _1S2Obj
                 };
                 traverse(Mainobj);
 
-                var u1 = f.ReadInt32(); //0
-                if (u1 != 0)
-                {
-                    Console.WriteLine($"wtf kart:{u1} Pos: {f.BaseStream.Position}");
-                    Console.ReadLine();
-                }
+                var sortDepthBias = f.ReadSingle(); // sortDepthBias
 
                 //提取碰撞體
                 var CollisionBody = new PartObj();
@@ -1261,7 +1254,7 @@ namespace _1S2Obj
                 shadowPlane.Properties.Add("TextureName", "shadow");
                 Mainobj.Child.Add(shadowPlane);
 
-                Console.WriteLine($"ReKart: id: {id} Pos: {f.BaseStream.Position}");
+                Console.WriteLine($"ReKart: id: {id} sortDepthBias:{sortDepthBias} Pos: {f.BaseStream.Position}");
             }
             //AA 47 12 02 6E 07 RePet2
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x12 && flag[3] == 0x02 && flag[4] == 0x6E && flag[5] == 0x07)
@@ -1281,14 +1274,9 @@ namespace _1S2Obj
                 Mainobj = Modelattr(f, Mainobj);
                 Mainobj.Name = "RePet2";
 
-                var u1 = f.ReadInt32(); //0
-                if (u1 != 0)
-                {
-                    Console.WriteLine("wtf repet");
-                    Console.ReadLine();
-                }
+                var tail = f.ReadUInt32(); // RePet2 tail
 
-                Console.WriteLine($"RePet2: id: {id} Pos: {f.BaseStream.Position}");
+                Console.WriteLine($"RePet2: id: {id} tail: {tail} Pos: {f.BaseStream.Position}");
             }
             //AA 47 4E 02 93 07 ReBoss
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x4E && flag[3] == 0x02 && flag[4] == 0x93 && flag[5] == 0x07)
@@ -1413,6 +1401,10 @@ namespace _1S2Obj
 
                 //IntTontroller
                 CharAni.keyframeDataList = AA47Select(f, "IntTontroller", new PartObj { Name = CharAni.Name }).keyframeDataList;
+
+                var mapCount = f.ReadUInt32();
+                for (uint i = 0; i < mapCount; i++)
+                    f.ReadUInt32();
 
                 Mainobj = CharAni;
                 Console.WriteLine($"CharAni: id: {id} Pos: {f.BaseStream.Position}");
@@ -1543,18 +1535,16 @@ namespace _1S2Obj
                 var endFrame = f.ReadInt32();
                 var ReFrame = f.ReadInt32();
 
-                var count = f.ReadInt32() / 2;
-                for (int i = 0; i < count; i++)
-                {
-                    // PRS
-                    PetsAni.Child.Add(AA47Select(f, endFrame.ToString(), new PartObj { Name = $"{CharAniTable[i]}" }));
-
-                    // VIS
-                    PetsAni.Child.Add(AA47Select(f, endFrame.ToString(), new PartObj { Name = $"{CharAniTable[i]}" }));
-                }
+                var channelCount = f.ReadUInt32();
+                for (uint i = 0; i < channelCount; i++)
+                    PetsAni.Child.Add(AA47Select(f, endFrame.ToString(), new PartObj { Name = $"pet{i}" }));
 
                 //IntTontroller
                 PetsAni.keyframeDataList = AA47Select(f, "IntTontroller", new PartObj { Name = PetsAni.Name }).keyframeDataList;
+
+                var mapCount = f.ReadUInt32();
+                for (uint i = 0; i < mapCount; i++)
+                    f.ReadUInt32();
 
                 Mainobj = PetsAni;
                 Console.WriteLine($"{PetsAni.Name}: id: {id} Pos: {f.BaseStream.Position}");
@@ -1639,6 +1629,47 @@ namespace _1S2Obj
                 Console.WriteLine($"PRSTontrollerHeader: {Mainobj.Name} id: {id} Value: {u1}/{_loopCount}/{StartAngle}/{EndAngle}/{u5}/{u6}/{startTime}/{endTime} Pos: {f.BaseStream.Position}");
                 Mainobj.keyframeDataList.Add(new KeyframeDataItem($"PRSTontrollerHeader_{u1}", _loopCount, StartAngle, EndAngle, u5, u6, startTime, endTime));
 
+                void ParseFloatTrack(string name)
+                {
+                    var keyType = f.ReadInt32();
+                    var keyCount = f.ReadInt32();
+                    switch (keyType)
+                    {
+                        case 0:
+                            for (int i = 0; i < keyCount; i++)
+                            {
+                                var frame = f.ReadInt32();
+                                var value = f.ReadSingle();
+                                var left = f.ReadSingle();
+                                var right = f.ReadSingle();
+                                Mainobj.keyframeDataList.Add(new KeyframeDataItem($"{name}_{keyType}", frame, value, left, right, 0, 0, keyType));
+                            }
+                            break;
+                        case 1:
+                        case 3:
+                            for (int i = 0; i < keyCount; i++)
+                            {
+                                var frame = f.ReadInt32();
+                                var value = f.ReadSingle();
+                                Mainobj.keyframeDataList.Add(new KeyframeDataItem($"{name}_{keyType}", frame, value, 0, 0, 0, 0, keyType));
+                            }
+                            break;
+                        case 2:
+                            for (int i = 0; i < keyCount; i++)
+                            {
+                                var frame = f.ReadInt32();
+                                var value = f.ReadSingle();
+                                f.ReadBytes(12);
+                                Mainobj.keyframeDataList.Add(new KeyframeDataItem($"{name}_{keyType}", frame, value, 0, 0, 0, 0, keyType));
+                            }
+                            break;
+                        default:
+                            Console.WriteLine($"NEW CASE {name} Type: {keyType} Count: {keyCount} Pos: {f.BaseStream.Position}");
+                            Console.ReadLine();
+                            break;
+                    }
+                }
+
                 bool is2 = f.ReadBoolean();
                 //PRSTontrollerPosition 移動動畫
                 if (is2) //2
@@ -1689,10 +1720,6 @@ namespace _1S2Obj
                         case 0: //CubicVector3KeyframeData
                             for (int i = 0; i < count; i++)
                             {
-                                //00 00 00 00 54 74 86 B3 52 4F 2F BE 48 FF 21 40 00 00 00 80 00 00 00 80 00 00 00 80 00 00 00 00 00 00 00 00 00 00 00 00
-                                //9A 02 00 00 54 74 86 B3 52 4F 2F BE 48 FF 21 40 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-                                //35 05 00 00 54 74 86 B3 52 4F 2F BE 48 FF 21 40 00 00 00 80 00 00 00 80 00 00 00 80 00 00 00 00 00 00 00 00 00 00 00 00
-                                //f.ReadBytes(0x28);
                                 var frame = f.ReadInt32();
                                 var x = f.ReadSingle();
                                 var y = f.ReadSingle();
@@ -1700,12 +1727,26 @@ namespace _1S2Obj
                                 var u11 = f.ReadSingle();
                                 var u21 = f.ReadSingle();
                                 var u31 = f.ReadSingle();
-                                var u41 = f.ReadInt32();
-                                var u51 = f.ReadInt32();
-                                var u61 = f.ReadInt32();
-                                //Console.WriteLine($"PRSTontrollerPosition{type}: {Mainobj.Name} Id: {id} x: {x} y:{y} z:{z} value:{u11}/{u21}/{u31}/{u41}/{u51}/{u61} Pos: {f.BaseStream.Position}");
+                                f.ReadBytes(12);
                                 Mainobj.keyframeDataList.Add(new KeyframeDataItem($"PRSTontrollerPosition_{type}", frame, x, y, z, u11, u21, u31));
                             }
+                            break;
+                        case 2: //已知 vec3 key，记录大小 28 bytes
+                            for (int i = 0; i < count; i++)
+                            {
+                                var frame = f.ReadInt32();
+                                var x = f.ReadSingle();
+                                var y = f.ReadSingle();
+                                var z = f.ReadSingle();
+                                f.ReadBytes(12);
+                                Mainobj.keyframeDataList.Add(new KeyframeDataItem($"PRSTontrollerPosition_{type}", frame, x, y, z, 0, 0, 0));
+                            }
+                            break;
+                        case 5: //组合 vec3：4 个 u32 header，随后 X/Y/Z 三个 float key track
+                            f.ReadBytes(16);
+                            ParseFloatTrack("PRSTontrollerPositionAxisX");
+                            ParseFloatTrack("PRSTontrollerPositionAxisY");
+                            ParseFloatTrack("PRSTontrollerPositionAxisZ");
                             break;
                         default:
                             Console.WriteLine($"NEW CASE PRSTontrollerPosition?? Type: {type} Count: {count}");
@@ -1790,7 +1831,9 @@ namespace _1S2Obj
 
                                 break;
                             }
-                        case 1: //旋轉動畫 四元數  0 1 3都是如此
+                        case 0:
+                        case 1: //旋轉動畫四元數
+                        case 3:
                             {
                                 var count = f.ReadInt32();
                                 if (count == 1)
@@ -1802,7 +1845,8 @@ namespace _1S2Obj
                                     var w = f.ReadSingle();
                                     //Console.WriteLine($"PRSTontrollerAngleQuaternion: {Mainobj.Name,-10} Id: {id,-3} Frame: {frame,-6} X:{x,10:F6} Y:{y,10:F6} Z:{z,10:F6} W:{w,10:F6} Pos: {f.BaseStream.Position}");
                                     Mainobj.keyframeDataList.Add(new KeyframeDataItem($"PRSTontrollerAngleQuaternion_{type}", frame, x, y, z, w, 0, 0));
-                                    Mainobj.keyframeDataList.Add(new KeyframeDataItem($"PRSTontrollerAngleQuaternion_{type}", int.Parse(valueName), x, y, z, w, 0, 0));
+                                    if (int.TryParse(valueName, out var endFrame))
+                                        Mainobj.keyframeDataList.Add(new KeyframeDataItem($"PRSTontrollerAngleQuaternion_{type}", endFrame, x, y, z, w, 0, 0));
                                 }
                                 else
                                 {
@@ -1866,10 +1910,8 @@ namespace _1S2Obj
                                 var u12 = f.ReadSingle();
                                 var u22 = f.ReadSingle();
                                 var u32 = f.ReadSingle();
-                                var u42 = f.ReadInt32();
-                                var u52 = f.ReadInt32();
-                                var u62 = f.ReadInt32();
-                                //Console.WriteLine($"PRSTontrollerScale_{type}: {Mainobj.Name} Id: {id} Frame: {frame,-6 } x: {x} y:{y} z:{z} value:{u12}/{u22}/{u32}/{u42}/{u52}/{u62} Pos: {f.BaseStream.Position}");
+                                f.ReadBytes(12);
+                                //Console.WriteLine($"PRSTontrollerScale_{type}: {Mainobj.Name} Id: {id} Frame: {frame,-6 } x: {x} y:{y} z:{z} value:{u12}/{u22}/{u32} Pos: {f.BaseStream.Position}");
                                 Mainobj.keyframeDataList.Add(new KeyframeDataItem($"PRSTontrollerScale_{type}", frame, x, y, z, u12, u22, u32));
                             }
                             break;
@@ -1961,8 +2003,34 @@ namespace _1S2Obj
                                 Console.WriteLine($"{Mainobj.Name}(Linear): {valueName} Id: {id} time: {time} value: {value} / {leftSlop} / {rightSlop}");
                                 Mainobj.keyframeDataList.Add(new KeyframeDataItem(valueName, time, value, leftSlop, rightSlop, 0, 0, type));
                                 tempObj.keyframeDataList.Add(new KeyframeDataItem(valueName, time, value, leftSlop, rightSlop, 0, 0, type));
-
                                 attributes[i.ToString()] = new KeyframeDataItem(valueName, time, value, leftSlop, rightSlop, 0, 0, type).ToString();
+                            }
+                            break;
+                        case 1:
+                            for (int i = 0; i < count; i++)
+                            {
+                                int time = f.ReadInt32();
+                                float value = f.ReadSingle();
+                                if (valueName.Contains("opacity"))
+                                    value *= 100;
+                                var item = new KeyframeDataItem(valueName, time, value, 0, 0, 0, 0, type);
+                                Mainobj.keyframeDataList.Add(item);
+                                tempObj.keyframeDataList.Add(item);
+                                attributes[i.ToString()] = item.ToString();
+                            }
+                            break;
+                        case 2:
+                            for (int i = 0; i < count; i++)
+                            {
+                                int time = f.ReadInt32();
+                                float value = f.ReadSingle();
+                                f.ReadBytes(12);
+                                if (valueName.Contains("opacity"))
+                                    value *= 100;
+                                var item = new KeyframeDataItem(valueName, time, value, 0, 0, 0, 0, type);
+                                Mainobj.keyframeDataList.Add(item);
+                                tempObj.keyframeDataList.Add(item);
+                                attributes[i.ToString()] = item.ToString();
                             }
                             break;
                         default:
@@ -2040,6 +2108,28 @@ namespace _1S2Obj
                     //CopyChildList[id] = ("keyframeDataList", KeyframeListSerializer.Serialize(tempObj.keyframeDataList));//給BB 47 材質複用
                 }
             }
+            //AA 47 63 4F 3E 2A PathTontroller
+            else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xC3 && flag[3] == 0x05 && flag[4] == 0x15 && flag[5] == 0x2A)
+            {
+                id = f.ReadUInt16();
+                var pathBase = f.ReadBytes(32);
+                if (f.ReadBoolean())
+                    AA47Select(f, "PathTontroller.vec3", Mainobj);
+                if (f.ReadBoolean())
+                    AA47Select(f, "PathTontroller.float", Mainobj);
+                f.ReadUInt32();
+                f.ReadUInt32();
+                f.ReadUInt16();
+                f.ReadUInt32();
+                f.ReadUInt16();
+                f.ReadBytes(5);
+            }
+            //AA 47 31 AD 42 24 TontrollerGroup
+            else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x42 && flag[3] == 0x06 && flag[4] == 0xAD && flag[5] == 0x31)
+            {
+                id = f.ReadUInt16();
+                Mainobj.Name = Encoding.Unicode.GetString(f.ReadBytes(f.ReadInt32() * 2)).Replace("\0", "");
+            }
             //AA 47 3B 06 E9 30 MorphTontroller
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x3B && flag[3] == 0x06 && flag[4] == 0xE9 && flag[5] == 0x30)
             {
@@ -2075,10 +2165,31 @@ namespace _1S2Obj
                                 float u11 = f.ReadSingle();
                                 float u12 = f.ReadSingle();
                                 float u13 = f.ReadSingle();
-                                Console.WriteLine($"MorphTontrollerVer: {u11} / {u12} / {u13}");
+                                Console.WriteLine($"MorphTontrollerPositions: {u11} / {u12} / {u13}");
                             }
                         }
-                        f.ReadBytes(0x3); //00 00 00
+                        if (f.ReadBoolean())
+                        {
+                            for (int i = 0; i < MorphCount; i++)
+                            {
+                                f.ReadSingle();
+                                f.ReadSingle();
+                                f.ReadSingle();
+                            }
+                        }
+                        if (f.ReadBoolean())
+                        {
+                            for (int i = 0; i < MorphCount; i++)
+                                f.ReadSingle();
+                        }
+                        if (f.ReadBoolean())
+                        {
+                            for (int i = 0; i < MorphCount; i++)
+                            {
+                                f.ReadSingle();
+                                f.ReadSingle();
+                            }
+                        }
 
                         Check = f.ReadBytes(0x2); // 2
                         if (Check[0] == 0xBB && Check[1] == 0x27)
@@ -2173,22 +2284,24 @@ namespace _1S2Obj
             //AA 47 92 04 56 1A MtlProperty
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x92 && flag[3] == 0x04 && flag[4] == 0x56 && flag[5] == 0x1A)
             {
-                //DX9的材质结构 D3DMATERIAL9 压缩格式 (29 bytes):
-                // Type(int32) Diffuse(ARGB) Ambient(ARGB) Specular(ARGB) Power(float) Flag(bool) Emissive(ARGB) Flags[4](bool)
+                // mode, ambient, diffuse, specular, power, reserved, emissive,
+                // then four optional Object47 controller occurrences.
                 id = f.ReadUInt16();
 
-                var mtlType = f.ReadInt32();             // 材质类型: 0=无, 2=标准材质
-                var diffuse = f.ReadInt32();             // 漫反射 ARGB
-                var ambient = f.ReadInt32();             // 环境光 ARGB
-                var specular = f.ReadInt32();            // 镜面反射 ARGB
-                var power = f.ReadSingle();              // 高光指数
-                var flag0 = f.ReadBoolean();             // 标志位
-
-                var emissive = f.ReadInt32();            // 自发光 ARGB
-                var flag1 = f.ReadBoolean();             // 标志位1
-                var flag2 = f.ReadBoolean();             // 标志位2
-                var flag3 = f.ReadBoolean();             // 标志位3
-                //var flag4 = f.ReadBoolean();             // 标志位4
+                var mtlType = f.ReadInt32();
+                var ambient = f.ReadInt32();
+                var diffuse = f.ReadInt32();
+                var specular = f.ReadInt32();
+                var power = f.ReadSingle();
+                var reserved = f.ReadBoolean();
+                var emissive = f.ReadInt32();
+                var controllerFlags = new bool[4];
+                for (int i = 0; i < controllerFlags.Length; i++)
+                {
+                    controllerFlags[i] = f.ReadBoolean();
+                    if (controllerFlags[i])
+                        AA47Select(f, "", new PartObj());
+                }
 
                 string ARGB2String(int argb)
                 {
@@ -2200,10 +2313,10 @@ namespace _1S2Obj
                 }
 
                 // 存储为属性用于 BB 47 材质复用
-                Mainobj.Properties[$"MtlProperty"] = $"{mtlType}/{diffuse}/{ambient}/{specular}/{power}/{flag0}/{emissive}/{flag1}/{flag2}/{flag3}";
+                Mainobj.Properties[$"MtlProperty"] = $"{mtlType}/{ambient}/{diffuse}/{specular}/{power}/{reserved}/{emissive}/{string.Join(",", controllerFlags)}";
                 CopyList[id] = ("MtlProperty", Mainobj.Properties[$"MtlProperty"]);//給BB 47 材質複用
 
-                Console.WriteLine($"MtlProperty: id: {id} type={mtlType} Diffuse={ARGB2String(diffuse)} Ambient={ARGB2String(ambient)} Specular={ARGB2String(specular)} Emissive={ARGB2String(emissive)} Power={power} flags=[{flag0},{flag1},{flag2},{flag3}]");
+                Console.WriteLine($"MtlProperty: id: {id} type={mtlType} Ambient={ARGB2String(ambient)} Diffuse={ARGB2String(diffuse)} Specular={ARGB2String(specular)} Emissive={ARGB2String(emissive)} Power={power} controllers=[{string.Join(",", controllerFlags)}]");
             }
             //AA 47 96 04 79 1A TexProperty
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0x96 && flag[3] == 0x04 && flag[4] == 0x79 && flag[5] == 0x1A)
@@ -2383,7 +2496,7 @@ namespace _1S2Obj
                 var _loopCount = f.ReadInt32();
                 var u3 = f.ReadInt32();
                 var u4 = f.ReadInt32();
-                var u5 = f.ReadInt32();
+                var u5 = f.ReadSingle();
                 var u6 = f.ReadInt32();
                 var startTime = f.ReadInt32();
                 var endTime = f.ReadInt32();
@@ -2410,6 +2523,7 @@ namespace _1S2Obj
                                 //f.ReadBytes(0x8);
                                 int time = f.ReadInt32();
                                 float value = f.ReadSingle();
+                                Mainobj.keyframeDataList.Add(new KeyframeDataItem("ColorTontroller", time, value, 0, 0, 0, 0, 3));
                             }
                             break;
                         case 2://CubicAltFloatKeyframe
@@ -2422,6 +2536,7 @@ namespace _1S2Obj
                                 float x1 = f.ReadSingle();
                                 float x2 = f.ReadSingle();
                                 float x3 = f.ReadSingle();
+                                Mainobj.keyframeDataList.Add(new KeyframeDataItem("ColorTontroller", time, value, x1, x2, x3, 0, 2));
                             }
                             break;
                         case 1://LinearFloatKeyframe
@@ -2431,6 +2546,7 @@ namespace _1S2Obj
                                 //f.ReadBytes(0x8);
                                 int time = f.ReadInt32();
                                 float value = f.ReadSingle();
+                                Mainobj.keyframeDataList.Add(new KeyframeDataItem("ColorTontroller", time, value, 0, 0, 0, 0, 1));
                             }
                             break;
                         case 0://CubicFloatKeyframe
@@ -2444,6 +2560,7 @@ namespace _1S2Obj
                                 float value = f.ReadSingle();
                                 float leftSlop = f.ReadSingle();
                                 float rightSlop = f.ReadSingle();
+                                Mainobj.keyframeDataList.Add(new KeyframeDataItem("ColorTontroller", time, value, leftSlop, rightSlop, 0, 0, 0));
                             }
                             break;
                         default:
@@ -2634,6 +2751,11 @@ namespace _1S2Obj
                 if (f.ReadBoolean())
                     AA47Select(f, "", Mainobj);
 
+                if (Ver > 152)
+                {
+                    if (f.ReadBoolean())
+                        AA47Select(f, "", Mainobj);
+                }
             }
             //AA 47 AA 05 73 2A TextureChannel
             else if (flag[0] == 0xAA && flag[1] == 0x47 && flag[2] == 0xAA && flag[3] == 0x05 && flag[4] == 0x73 && flag[5] == 0x2A)
@@ -2907,11 +3029,8 @@ namespace _1S2Obj
             var id = f.ReadUInt16();
             PartObj obj = StructurePRS(f);
             obj = Modelattr(f, obj);
-            if (obj.Name != "face")
-            {
-                var alphaBias = f.ReadSingle();//透明度?
-                Console.WriteLine($"{obj.Name}: alphaBias: {alphaBias}");
-            }
+            var sortDepthBias = f.ReadSingle();
+            Console.WriteLine($"{obj.Name}: sortDepthBias: {sortDepthBias}");
 
             byte[] flag = f.ReadBytes(2);
             if (flag[0] == 0xAA && flag[1] == 0x27)

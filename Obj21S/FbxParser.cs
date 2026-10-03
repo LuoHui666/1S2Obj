@@ -1,4 +1,4 @@
-﻿using Aspose.ThreeD;
+﻿﻿using Aspose.ThreeD;
 using Aspose.ThreeD.Animation;
 using Aspose.ThreeD.Deformers;
 using Aspose.ThreeD.Entities;
@@ -18,6 +18,71 @@ namespace Obj21S
         public static int id = 0, MeshId = 0;
         public static string TypeName = "";
         public static string _SavePath = "";
+
+        //寫側模板複用表：payload bytes 完全相同即視為同一模板，第二個以後改寫 BB 47 / BB 27 引用。
+        //與讀側 CopyList / CopyChildList 對齊，鍵以模板型別（控制器/屬性名）做命名空間隔離。
+        private static Dictionary<string, short> ObjectTemplateIds;
+        private static Dictionary<string, short> ChildTemplateIds;
+
+        private static void ResetTemplateTables()
+        {
+            ObjectTemplateIds = new Dictionary<string, short>();
+            ChildTemplateIds = new Dictionary<string, short>();
+        }
+
+        private static byte[] SerializeTemplate(Action<BinaryWriter> writePayload)
+        {
+            using (var ms = new MemoryStream())
+            using (var w = new BinaryWriter(ms))
+            {
+                writePayload(w);
+                w.Flush();
+                return ms.ToArray();
+            }
+        }
+
+        private static string TemplateKey(string typeName, byte[] payload)
+        {
+            var sb = new StringBuilder(typeName.Length + payload.Length * 2 + 1);
+            sb.Append(typeName).Append('|');
+            for (int i = 0; i < payload.Length; i++)
+                sb.Append(payload[i].ToString("X2"));
+            return sb.ToString();
+        }
+
+        //物件級複用：命中既有模板寫 BB 47 + 既有 id，否則寫 AA 47 + 新 id + payload
+        private static void WriteObjectTemplate(string typeName, byte[] payload, BinaryWriter bw)
+        {
+            short templateId;
+            if (ObjectTemplateIds.TryGetValue(TemplateKey(typeName, payload), out templateId))
+            {
+                bw.Write(Str2Hex("BB 47"));
+                bw.Write(templateId);
+                return;
+            }
+            templateId = (short)id++;
+            ObjectTemplateIds[TemplateKey(typeName, payload)] = templateId;
+            bw.Write(Str2Hex("AA 47 " + Adler32Hex(typeName)));
+            bw.Write(templateId);
+            bw.Write(payload);
+        }
+
+        //子值級複用：命中既有模板寫 BB 27 + 既有 id，否則寫 AA 27 + 新 id + payload
+        private static void WriteChildTemplate(string typeName, byte[] payload, BinaryWriter bw)
+        {
+            short templateId;
+            if (ChildTemplateIds.TryGetValue(TemplateKey(typeName, payload), out templateId))
+            {
+                bw.Write(Str2Hex("BB 27"));
+                bw.Write(templateId);
+                return;
+            }
+            templateId = (short)MeshId++;
+            ChildTemplateIds[TemplateKey(typeName, payload)] = templateId;
+            bw.Write(Str2Hex("AA 27"));
+            bw.Write(templateId);
+            bw.Write(payload);
+        }
         public static string[] CharAniMatrix = new string[]
         {
             "00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3F 00 00 00 00",
@@ -94,6 +159,7 @@ namespace Obj21S
             {
                 id = 0;
                 MeshId = 0;
+                ResetTemplateTables();
                 Node nodess = scene.RootNode.ChildNodes
                     .FirstOrDefault(n => string.Equals(n.Name, "ObjByLuoHui", StringComparison.OrdinalIgnoreCase));
                 if (nodess != null)
@@ -275,7 +341,7 @@ namespace Obj21S
                                 var r = 功能.Transform.EulerAngles;
                                 if (Math.Abs(r.X) > 0.001 || Math.Abs(r.Y) > 0.001 || Math.Abs(r.Z) > 0.001)
                                 {
-                                    Console.WriteLine($"xt_minimap小地圖禁止使用旋轉,把旋轉恢復成 0,0,0");
+                                    Console.WriteLine($"xt_minimap小地圖禁止使用旋轉,把旋轉恢復成 0,0,0 目前是:{r.X},{r.Y},{r.Z}");
                                     Console.ReadLine();
                                 }
                                 //檢查uv是否被修改
@@ -507,7 +573,7 @@ namespace Obj21S
                                 //必須是平面4個頂點
                                 if (Mesh.ControlPoints.Count != 4)
                                 {
-                                    Console.WriteLine($"ToBlackPlane 不是平面?? Ver:{Mesh.ControlPoints.Count}");
+                                    Console.WriteLine($"ToBlackPlane:{功能.Name} 不是平面?? Ver:{Mesh.ControlPoints.Count}");
                                     Console.ReadLine();
                                 }
                                 for (int i = 0; i < Mesh.ControlPoints.Count; i++)
@@ -734,12 +800,23 @@ namespace Obj21S
                                         bw.Write(Str2Hex("02 00 00 00 00 00 00 00"));
                                         bw.Write(Str2Hex("00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00"));
 
-                                        bw.Write((int)rotX[0].Value6); bw.Write((int)rotX.Count);
-                                        foreach (var kf in rotX) { bw.Write(kf.Time); bw.Write((float)(kf.Value1 * (Math.PI / 180.0))); }
-                                        bw.Write((int)rotY[0].Value6); bw.Write((int)rotY.Count);
-                                        foreach (var kf in rotY) { bw.Write(kf.Time); bw.Write((float)(kf.Value1 * (Math.PI / 180.0))); }
-                                        bw.Write((int)rotZ[0].Value6); bw.Write((int)rotZ.Count);
-                                        foreach (var kf in rotZ) { bw.Write(kf.Time); bw.Write((float)(kf.Value1 * (Math.PI / 180.0))); }
+                                        WriteRotationScalar(rotX);
+                                        WriteRotationScalar(rotY);
+                                        WriteRotationScalar(rotZ);
+
+                                        void WriteRotationScalar(List<KeyframeDataItem> keys)
+                                        {
+                                            bw.Write((int)0);
+                                            bw.Write((int)keys.Count);
+                                            foreach (var kf in keys)
+                                            {
+                                                float value = (float)(kf.Value1 * (Math.PI / 180.0));
+                                                bw.Write(kf.Time);
+                                                bw.Write(value);
+                                                bw.Write(0f);
+                                                bw.Write(0f);
+                                            }
+                                        }
                                     }
                                     else { bw.Write(false); }
 
@@ -903,6 +980,7 @@ namespace Obj21S
                                 //UV
                                 var uvElements = mesh.VertexElements.OfType<VertexElementUV>().ToList();
                                 bw.Write((short)uvElements.Count); // UV Channel 數量
+                                bool flipV = ShouldFlipUV(node);
                                 foreach (var uvElement in uvElements)
                                 {
                                     FVector4[] vertexUVs = new FVector4[mesh.ControlPoints.Count];
@@ -939,7 +1017,7 @@ namespace Obj21S
                                         var uv = vertexUVs[i];
 
                                         bw.Write(uv.X);
-                                        bw.Write(1 - uv.Y);
+                                        bw.Write(flipV ? 1 - uv.Y : uv.Y);
                                     }
                                 }
 
@@ -1419,6 +1497,7 @@ namespace Obj21S
             }
 
             var uvElement = mesh.VertexElements.OfType<VertexElementUV>().FirstOrDefault();
+            bool flipV = ShouldFlipUV(node);
             var vertexAttributes = new List<(ushort ControlPoint, ushort Normal, float U, float V)>();
             var attributeIndices = new int[mesh.PolygonCount, 3];
             var attributeMap = new Dictionary<(ushort ControlPoint, ushort Normal, float U, float V), int>();
@@ -1450,7 +1529,7 @@ namespace Obj21S
                     if (mappedIndex >= 0 && mappedIndex < uvElement.Data.Count)
                     {
                         u = uvElement.Data[mappedIndex].X;
-                        v = 1 - uvElement.Data[mappedIndex].Y;
+                        v = flipV ? 1 - uvElement.Data[mappedIndex].Y : uvElement.Data[mappedIndex].Y;
                     }
 
                     var attribute = ((ushort)controlPointIndex, (ushort)normalIndex, u, v);
@@ -1852,35 +1931,39 @@ namespace Obj21S
                     bw.Write(Str2Hex("02 00 00 00 00 00 00 00"));
                     bw.Write(Str2Hex("00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00"));//關鍵字
 
-                    //XYZ順序寫入
-                    //暫時用Linear
-                    bw.Write((int)1);
-                    bw.Write((int)XSeq.Count);
-                    foreach (var xx in XSeq)
-                    {
-                        bw.Write((int)Math.Round(xx.Time * 1000));
-                        bw.Write((float)(xx.Value * (Math.PI / 180.0)));
-                        //Console.WriteLine($"PRSTontrollerX: {node.Name} Frame: {(int)Math.Round(xx.Time * 1000),-6} {(float)xx.Value * (Math.PI / 180.0)}");
-                    }
+                    // XYZ 順序寫入。type4 的 scalar 軌道必須使用 keyType 0，
+                    // 因為 KartSim 對 type4 僅接受 scalar keyType 0 或 3。
+                    WriteRotationScalar(XSeq);
+                    WriteRotationScalar(YSeq);
+                    WriteRotationScalar(ZSeq);
 
-                    //暫時用Linear
-                    bw.Write((int)1);
-                    bw.Write((int)YSeq.Count);
-                    foreach (var xx in YSeq)
+                    void WriteRotationScalar(List<KeyFrame> sequence)
                     {
-                        bw.Write((int)Math.Round(xx.Time * 1000));
-                        bw.Write((float)(xx.Value * (Math.PI / 180.0)));
-                        //Console.WriteLine($"PRSTontrollerY: {node.Name} Frame: {(int)Math.Round(xx.Time * 1000),-6} {(float)xx.Value * (Math.PI / 180.0)}");
-                    }
+                        bw.Write((int)0);
+                        bw.Write((int)sequence.Count);
+                        for (int i = 0; i < sequence.Count; i++)
+                        {
+                            float angleValue = (float)(sequence[i].Value * (Math.PI / 180.0));
+                            float tangent = 0f;
+                            if (sequence.Count > 1)
+                            {
+                                int previous = Math.Max(0, i - 1);
+                                int next = Math.Min(sequence.Count - 1, i + 1);
+                                int timeDelta = (int)Math.Round(sequence[next].Time * 1000) -
+                                    (int)Math.Round(sequence[previous].Time * 1000);
+                                if (timeDelta != 0)
+                                {
+                                    float previousValue = (float)(sequence[previous].Value * (Math.PI / 180.0));
+                                    float nextValue = (float)(sequence[next].Value * (Math.PI / 180.0));
+                                    tangent = (nextValue - previousValue) / timeDelta;
+                                }
+                            }
 
-                    //暫時用Linear
-                    bw.Write((int)1);
-                    bw.Write((int)ZSeq.Count);
-                    foreach (var xx in ZSeq)
-                    {
-                        bw.Write((int)Math.Round(xx.Time * 1000));
-                        bw.Write((float)(xx.Value * (Math.PI / 180.0)));
-                        //Console.WriteLine($"PRSTontrollerZ: {node.Name} Frame: {(int)Math.Round(xx.Time * 1000),-6} {(float)xx.Value * (Math.PI / 180.0)}");
+                            bw.Write((int)Math.Round(sequence[i].Time * 1000));
+                            bw.Write(angleValue);
+                            bw.Write(tangent);
+                            bw.Write(tangent);
+                        }
                     }
 
                 }
@@ -1945,33 +2028,29 @@ namespace Obj21S
                 //00 05 00 00 00 06 00 00 00 01 05 00 00 00 7F 濺起的水花 / 方向圓形路牌 / 柵欄
                 //00 01 00 00 00 03 00 00 00 01 05 00 00 00 7F 旗子背景透明 / 通用數量多
                 bw.Write(true);
-                bw.Write(Str2Hex("AA 47 " + Adler32Hex("AlphaProperty")));
-                bw.Write((short)id++);
-
                 var Alpha = PartObj.AlphaProperty.Parse(value);
-                bw.Write(Alpha.UseBlend ? (byte)1 : (byte)0);
-                bw.Write((int)Alpha.SourceColorFactor);
-                bw.Write((int)Alpha.DestinationColorFactor);
-                bw.Write(Alpha.UseAlpha ? (byte)1 : (byte)0);
-                bw.Write((int)Alpha.AlphaFunction);
-                bw.Write((byte)Alpha.AlphaRef);
+                var alphaPayload = SerializeTemplate(w =>
+                {
+                    w.Write(Alpha.UseBlend ? (byte)1 : (byte)0);
+                    w.Write((int)Alpha.SourceColorFactor);
+                    w.Write((int)Alpha.DestinationColorFactor);
+                    w.Write(Alpha.UseAlpha ? (byte)1 : (byte)0);
+                    w.Write((int)Alpha.AlphaFunction);
+                    w.Write((byte)Alpha.AlphaRef);
+                });
+                WriteObjectTemplate("AlphaProperty", alphaPayload, bw);
             }
             else if (node.Name.Contains("_hidden"))
             {
                 bw.Write(true);
-                bw.Write(Str2Hex("AA 47 " + Adler32Hex("AlphaProperty")));
-                bw.Write((short)id++);
-                bw.Write(Str2Hex("01 05 00 00 00 06 00 00 00 00 05 00 00 00 00"));
+                WriteObjectTemplate("AlphaProperty", Str2Hex("01 05 00 00 00 06 00 00 00 00 05 00 00 00 00"), bw);
                 mat = new Texture();
                 mat.FileName = "transparency";
             }
             else if (true) //兜底透明處理
             {
                 bw.Write(true);
-                bw.Write(Str2Hex("AA 47 " + Adler32Hex("AlphaProperty")));
-                bw.Write((short)id++);
-
-                bw.Write(Str2Hex("00 01 00 00 00 03 00 00 00 01 05 00 00 00 7F"));
+                WriteObjectTemplate("AlphaProperty", Str2Hex("00 01 00 00 00 03 00 00 00 01 05 00 00 00 7F"), bw);
             }
             else
                 bw.Write(false);
@@ -1979,21 +2058,16 @@ namespace Obj21S
             if (dict.TryGetValue("BackFaceProperty", out value))
             {
                 bw.Write(true);
-                bw.Write(Str2Hex("AA 47 " + Adler32Hex("BackFaceProperty")));
-                bw.Write((short)id++);
                 int GetCullMode(string mode) =>
                     mode == "None" ? 1 :
                     mode == "Front" ? 2 :
                     mode == "Back" ? 3 : 0; // 默認值
-                bw.Write((int)GetCullMode(value));
+                WriteObjectTemplate("BackFaceProperty", SerializeTemplate(w => w.Write((int)GetCullMode(value))), bw);
             }
             else if (node.Name.Contains("_backface"))
             {
                 bw.Write(true);
-                bw.Write(Str2Hex("AA 47 " + Adler32Hex("BackFaceProperty")));
-                bw.Write((short)id++);
-
-                bw.Write((int)1); //兩面都顯示
+                WriteObjectTemplate("BackFaceProperty", SerializeTemplate(w => w.Write((int)1)), bw); //兩面都顯示
             }
             else
                 bw.Write(false);
@@ -2014,12 +2088,14 @@ namespace Obj21S
 
                 //使用材質貼圖
                 bw.Write(true);
-                bw.Write(Str2Hex("AA 27"));
-                bw.Write((short)MeshId++);
 
                 string text = Path.GetFileNameWithoutExtension(mat.FileName); //材質名字不需要格式
-                bw.Write((int)text.Length);
-                bw.Write(Encoding.Unicode.GetBytes(text));
+                var textureNamePayload = SerializeTemplate(w =>
+                {
+                    w.Write((int)text.Length);
+                    w.Write(Encoding.Unicode.GetBytes(text));
+                });
+                WriteChildTemplate("TextureName", textureNamePayload, bw);
                 bw.Write((int)mat.WrapModeU + 1);
                 bw.Write((int)mat.WrapModeV + 1);
                 int MinFilter = 2;
@@ -2045,13 +2121,21 @@ namespace Obj21S
                         Console.ReadLine();
                     }
                     float[] defaults = { 0f, 0f, 1f, 1f, 0f };
+                    string[] uvValueNames =
+                    {
+                        "diffuseMap.coords.U_Offset",
+                        "diffuseMap.coords.V_Offset",
+                        "diffuseMap.coords.U_Tiling",
+                        "diffuseMap.coords.V_Tiling",
+                        "diffuseMap.coords.W_Angle"
+                    };
                      for (int i = 0; i < UVFloats.Length; i++)
                      {
                          float uvFloat = UVFloats[i];
                          float baseVal = defaults[i];
                          bool hasAnim = uvFloat != baseVal;
                          int endTime = hasAnim ? 6666 : 0;
-                         // 如果沒動畫，兩幀都用 baseVal 在 time=0
+                         // 如果沒動畫，兩帧都用 baseVal 在 time=0
                          float frame1Time = hasAnim ? endTime : 0;
                          float frame1Val = hasAnim ? uvFloat : baseVal;
 
@@ -2065,15 +2149,17 @@ namespace Obj21S
                          bw.Write((int)0); // startTime
                          bw.Write((int)endTime);
 
-                         bw.Write(Str2Hex("AA 27"));
-                         bw.Write((short)MeshId++);
-                         bw.Write((int)0); // Linear
-                         bw.Write((int)2); // 2 keyframes
-                         // Frame 0
-                         bw.Write((int)0); bw.Write(baseVal); bw.Write((float)0); bw.Write(frame1Val - baseVal);
-                         // Frame 1
-                         bw.Write((int)frame1Time); bw.Write(frame1Val); bw.Write(frame1Val); bw.Write((float)0);
-                    }
+                         var kfPayload = SerializeTemplate(w =>
+                         {
+                             w.Write((int)0); // Linear
+                             w.Write((int)2); // 2 keyframes
+                             // Frame 0
+                             w.Write((int)0); w.Write(baseVal); w.Write((float)0); w.Write(frame1Val - baseVal);
+                             // Frame 1
+                             w.Write((int)frame1Time); w.Write(frame1Val); w.Write(frame1Val); w.Write((float)0);
+                         });
+                         WriteChildTemplate("keyframeDataList:" + uvValueNames[i], kfPayload, bw);
+                     }
                 }
                 else
                 {
@@ -2112,20 +2198,22 @@ namespace Obj21S
                                 w.Write(sTime);
                                 w.Write(eTime);
 
-                                w.Write(Str2Hex("AA 27"));
-                                w.Write((short)MeshId++);
-                                w.Write(ftype);
-                                w.Write(kfs.Count);
-                                foreach (var kf in kfs)
+                                var kfPayload = SerializeTemplate(p =>
                                 {
-                                    w.Write(kf.Time);
-                                    w.Write(kf.Value1);
-                                    if (ftype == 0) // Linear
+                                    p.Write(ftype);
+                                    p.Write(kfs.Count);
+                                    foreach (var kf in kfs)
                                     {
-                                        w.Write(kf.Value2);
-                                        w.Write(kf.Value3);
+                                        p.Write(kf.Time);
+                                        p.Write(kf.Value1);
+                                        if (ftype == 0) // Linear
+                                        {
+                                            p.Write(kf.Value2);
+                                            p.Write(kf.Value3);
+                                        }
                                     }
-                                }
+                                });
+                                WriteChildTemplate("keyframeDataList:" + propKey, kfPayload, w);
                                 return;
                             }
                         }
@@ -2250,20 +2338,18 @@ namespace Obj21S
                 if (dict.TryGetValue("TextureProperty", out string textureTree))
                 {
                     bw.Write(true);
-                    bw.Write(Str2Hex("AA 27"));
-                    bw.Write((short)MeshId++);
                     var Property = ParsePropertyText(textureTree);
-                    Program.WriteProperty(Property, bw);
+                    var texPropPayload = SerializeTemplate(w => Program.WriteProperty(Property, w));
+                    WriteChildTemplate("TextureProperty", texPropPayload, bw);
                 }
                 else if (node.Name.Contains("_col"))//名字關鍵字也可以添加碰撞
                 {
                     //根據名字來判斷添加碰撞體
                     bw.Write(true);
-                    bw.Write(Str2Hex("AA 27"));
-                    bw.Write((short)MeshId++);
                     textureTree = "- property : \"\"\r\n  - road : \"\"\r\n";
                     var Property = ParsePropertyText(textureTree);
-                    Program.WriteProperty(Property, bw);
+                    var texPropPayload = SerializeTemplate(w => Program.WriteProperty(Property, w));
+                    WriteChildTemplate("TextureProperty", texPropPayload, bw);
                 }
                 //string[] NoColKeywords = { "TREE", "GRASS","NOCOL" }; //沒碰撞體關鍵字
                 //else if (true)//某遊戲關鍵字 !node.Name.Contains("_nocol")
@@ -2291,10 +2377,13 @@ namespace Obj21S
             if (dict.TryGetValue("ZBufProperty", out value))
             {
                 bw.Write(true);
-                bw.Write(Str2Hex("AA 47 " + Adler32Hex("ZBufProperty")));
-                bw.Write((short)id++);
-                bw.Write((int)int.Parse(value.Split('/')[0]));
-                bw.Write((byte)int.Parse(value.Split('/')[1]));
+                int zDepth = int.Parse(value.Split('/')[0]);
+                byte zWrite = (byte)int.Parse(value.Split('/')[1]);
+                WriteObjectTemplate("ZBufProperty", SerializeTemplate(w =>
+                {
+                    w.Write(zDepth);
+                    w.Write(zWrite);
+                }), bw);
             }
             else
                 bw.Write(false);
@@ -2922,6 +3011,16 @@ namespace Obj21S
 
             return root;
         }
+        // 與反向工具 1S2Obj 的 flipV 對稱：反向匯出時
+        // flipV = !keyframeDataList.Any(x => x.Type.Contains("diffuseMap.coords"))，
+        // 因此正向匯入時必須反過來——有 coords UV 動畫的 mesh 不翻 V，其餘翻 V。
+        private static bool ShouldFlipUV(Node node)
+        {
+            var udp = node.GetProperty("UDP3DSMAX");
+            var dict = udp != null ? ParseKeyValueBlock(udp.ToString()) : new Dictionary<string, string>();
+            return !dict.Keys.Any(k => k.Contains("diffuseMap.coords"));
+        }
+
         static Dictionary<string, string> ParseKeyValueBlock(string text)
         {
             var result = new Dictionary<string, string>();

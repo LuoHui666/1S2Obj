@@ -2412,31 +2412,37 @@ namespace Obj21S
             }
 
             var m = node.Transform.TransformMatrix;
-            //Aspose 為 column-major：第 j 列 = (m0j, m1j, m2j)
+            //.1s 的 basis 三行就是本地矩陣 W 的三行，W 與 Aspose 矩陣互為轉置：
+            //  W row0 = (m00, m10, m20), W row1 = (m01, m11, m21), W row2 = (m02, m12, m22)
             double c00 = m.m00, c01 = m.m10, c02 = m.m20;
             double c10 = m.m01, c11 = m.m11, c12 = m.m21;
             double c20 = m.m02, c21 = m.m12, c22 = m.m22;
             double Len(double x, double y, double z) => Math.Sqrt(x * x + y * y + z * z);
             double Dot(double ax, double ay, double az, double bx, double by, double bz) =>
                 ax * bx + ay * by + az * bz;
-            var sx = Len(c00, c01, c02);
-            var sy = Len(c10, c11, c12);
-            var sz = Len(c20, c21, c22);
+            //遊戲還原規則是 M[row][col] = basis[row][col] * scale[col]（即 M = basis · diag(scale)），
+            //所以第 col 個縮放必須取「本地矩陣第 col 條行軸」的長度，也就是 W 的第 col 個
+            //行向量 (c0col, c1col, c2col) 的長度；basis 再對每一行逐分量除掉對應的縮放。
+            //先前誤把 W 的「每一行」長度當成縮放，遇到 90° 倍數旋轉（三軸只是互換或反向）時，
+            //縮放就被放到錯的軸上（三軸縮放不同才看得出來）。
+            var sx = Len(c00, c10, c20);
+            var sy = Len(c01, c11, c21);
+            var sz = Len(c02, c12, c22);
             //縮放必須拆到外部 scale：PRSTontroller 的縮放動畫是乘在 basis 每一列上的，
             //留在矩陣裡會與動畫縮放相乘(或連同 basis 被旋轉動畫替換而丟失)。
             //僅當三列接近正交(無 shear)時才拆，否則拆解會丟失剪切，維持融合寫法。
             const double eps = 1e-4;
             bool canExtract = sx > eps && sy > eps && sz > eps
-                && Math.Abs(Dot(c00, c01, c02, c10, c11, c12)) <= eps * sx * sy
-                && Math.Abs(Dot(c00, c01, c02, c20, c21, c22)) <= eps * sx * sz
-                && Math.Abs(Dot(c10, c11, c12, c20, c21, c22)) <= eps * sy * sz;
+                && Math.Abs(Dot(c00, c10, c20, c01, c11, c21)) <= eps * sx * sy
+                && Math.Abs(Dot(c00, c10, c20, c02, c12, c22)) <= eps * sx * sz
+                && Math.Abs(Dot(c01, c11, c21, c02, c12, c22)) <= eps * sy * sz;
             double b00, b01, b02, b10, b11, b12, b20, b21, b22;
             double outSx, outSy, outSz;
             if (canExtract)
             {
-                b00 = c00 / sx; b01 = c01 / sx; b02 = c02 / sx;
-                b10 = c10 / sy; b11 = c11 / sy; b12 = c12 / sy;
-                b20 = c20 / sz; b21 = c21 / sz; b22 = c22 / sz;
+                b00 = c00 / sx; b01 = c01 / sy; b02 = c02 / sz;
+                b10 = c10 / sx; b11 = c11 / sy; b12 = c12 / sz;
+                b20 = c20 / sx; b21 = c21 / sy; b22 = c22 / sz;
                 outSx = sx;
                 outSy = sy;
                 outSz = sz;

@@ -1,4 +1,4 @@
-﻿using Aspose.ThreeD.Render;
+using Aspose.ThreeD.Render;
 using Aspose.ThreeD.Utilities;
 using System;
 using System.Collections.Generic;
@@ -113,7 +113,7 @@ namespace _1S2Obj
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\beach_R04\track - 副本.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
                 filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\forest\위험한외길\track.1s";
-                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\fairy_R03\track.1s";
+                filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\moonhill_I04\track.1s";
                 filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\factory_DIY01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\enchant.1s";
@@ -887,6 +887,12 @@ namespace _1S2Obj
                 Mainobj.ScaleBase = new Vector3[] { scaleX, scaleY, scaleZ };
                 Mainobj.Coord = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
                 Mainobj.Scale = new float[] { f.ReadSingle(), f.ReadSingle(), f.ReadSingle() };
+
+                //嵌套 object（一次 object occurrence，類別為 Relement）— 掛成子節點以還原父子關係
+                Mainobj.Child.Add(AA47Select(f, "", new PartObj()));
+                //instanceOrdinal（u32）— 用含 "Property" 的 key 以通過 FBX UDP 過濾往返
+                Mainobj.Properties["ToMovableObjectOrdinalProperty"] = f.ReadUInt32().ToString();
+                Console.WriteLine($"ToMovableObject child: {Mainobj.Child[0].Name} Ordinal: {Mainobj.Properties["ToMovableObjectOrdinalProperty"]}");
 
                 //objs.Add(obj);
                 Console.WriteLine($"ToMovableObject: {Mainobj.Name}");

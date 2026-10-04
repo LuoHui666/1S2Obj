@@ -1,4 +1,4 @@
-﻿﻿using Aspose.ThreeD;
+﻿﻿﻿﻿using Aspose.ThreeD;
 using Aspose.ThreeD.Animation;
 using Aspose.ThreeD.Deformers;
 using Aspose.ThreeD.Entities;
@@ -494,6 +494,76 @@ namespace Obj21S
                                 }
 
                             }
+                            else if (功能.Name.StartsWith("ToMovableObject_"))
+                            {
+                                var NameList = 功能.Name.Split('_');
+                                if (NameList.Length > 1)
+                                {
+                                    bw.Write(Str2Hex("AA 47 " + Adler32Hex("ToMovableObject")));
+                                    bw.Write((short)id++);
+
+                                    var ObjName = NameList[1];
+                                    if (NameList.Length > 2)
+                                        for (int i = 0; i < NameList.Length - 2; i++)
+                                            ObjName += $"_{NameList[i + 2]}";
+                                    nameBytes = Encoding.Unicode.GetBytes(ObjName);
+                                    bw.Write(nameBytes.Length / 2);
+                                    bw.Write(nameBytes);
+
+                                    if (dict.TryGetValue("ToMovableObjectProperty", out var value))
+                                    {
+                                        bw.Write(true);
+                                        bw.Write(Str2Hex("AA 27"));
+                                        bw.Write((short)MeshId++);
+
+                                        Program.WriteProperty(ParsePropertyText(value), bw);
+                                    }
+                                    else
+                                    {
+                                        bw.Write(false);
+                                    }
+
+                                    var global = 功能.EvaluateGlobalTransform(false);
+                                    bw.Write((float)global.m00);
+                                    bw.Write((float)global.m10);
+                                    bw.Write((float)global.m20);
+                                    bw.Write((float)global.m01);
+                                    bw.Write((float)global.m11);
+                                    bw.Write((float)global.m21);
+                                    bw.Write((float)global.m02);
+                                    bw.Write((float)global.m12);
+                                    bw.Write((float)global.m22);
+
+                                    bw.Write((float)global.m30);
+                                    bw.Write((float)global.m31);
+                                    bw.Write((float)global.m32);
+                                    //縮放融合到矩陣了 這個外部縮放默認
+                                    bw.Write((float)1);
+                                    bw.Write((float)1);
+                                    bw.Write((float)1);
+
+                                    //嵌套 object（object occurrence，類別為 Relement）— 即子節點
+                                    if (功能.ChildNodes.Count > 0)
+                                        AA47Select(功能.ChildNodes[0], bw);
+                                    else
+                                    {
+                                        Console.WriteLine($"{功能.Name}: 缺少嵌套 object 子節點");
+                                        Console.ReadLine();
+                                    }
+
+                                    //instanceOrdinal (u32)
+                                    uint ordinal = 0;
+                                    if (dict.TryGetValue("ToMovableObjectOrdinalProperty", out var ordinalValue))
+                                        uint.TryParse(ordinalValue, out ordinal);
+                                    bw.Write(ordinal);
+                                }
+                                else
+                                {
+                                    Console.WriteLine($"{功能.Name}: 名字不符合 ToMovableObject_Name");
+                                    Console.ReadLine();
+                                }
+
+                            }
                             else if (功能.Name.StartsWith("ToItemCube_"))
                             {
                                 var NameList = 功能.Name.Split('_');
@@ -808,13 +878,27 @@ namespace Obj21S
                                         {
                                             bw.Write((int)0);
                                             bw.Write((int)keys.Count);
-                                            foreach (var kf in keys)
+                                            for (int ki = 0; ki < keys.Count; ki++)
                                             {
-                                                float value = (float)(kf.Value1 * (Math.PI / 180.0));
-                                                bw.Write(kf.Time);
+                                                float value = (float)(keys[ki].Value1 * (Math.PI / 180.0));
+
+                                                // 原生 type4 的切線是 Hermite 絕對切線（與 value 同單位），
+                                                // 不乘段長、也不是每毫秒速率。等速旋轉時，某一鍵的
+                                                // 出切線等於「下一段數值差」、入切線等於「上一段數值差」，
+                                                // 這樣每段 Hermite 會退化為線性等速。
+                                                // 原本一律寫 0，等於每段都緩入緩出（「轉一下、停一下」）。
+                                                // 首鍵入切線與末鍵出切線寫 0，與原版一致。
+                                                float incoming = 0f;
+                                                float outgoing = 0f;
+                                                if (ki > 0)
+                                                    incoming = value - (float)(keys[ki - 1].Value1 * (Math.PI / 180.0));
+                                                if (ki < keys.Count - 1)
+                                                    outgoing = (float)(keys[ki + 1].Value1 * (Math.PI / 180.0)) - value;
+
+                                                bw.Write(keys[ki].Time);
                                                 bw.Write(value);
-                                                bw.Write(0f);
-                                                bw.Write(0f);
+                                                bw.Write(incoming);
+                                                bw.Write(outgoing);
                                             }
                                         }
                                     }
@@ -1944,25 +2028,32 @@ namespace Obj21S
                         for (int i = 0; i < sequence.Count; i++)
                         {
                             float angleValue = (float)(sequence[i].Value * (Math.PI / 180.0));
-                            float tangent = 0f;
-                            if (sequence.Count > 1)
+
+                            // 原生 type4 的切線是 Hermite 絕對切線（與 value 同單位），
+                            // 不乘段長、也不是每毫秒速率。等速旋轉時，某一鍵的
+                            // 出切線等於「下一段數值差」、入切線等於「上一段數值差」，
+                            // 這樣每段 Hermite 會退化為線性等速。
+                            // 原本寫的是 (next - previous) / timeDelta（每毫秒斜率），
+                            // 量級只有正確值的 1/段長，且入/出寫同值，導致每段
+                            // 變成「慢起、加速、慢停」。
+                            // 首鍵入切線與末鍵出切線寫 0，與原版一致。
+                            float incoming = 0f;
+                            float outgoing = 0f;
+                            if (i > 0)
                             {
-                                int previous = Math.Max(0, i - 1);
-                                int next = Math.Min(sequence.Count - 1, i + 1);
-                                int timeDelta = (int)Math.Round(sequence[next].Time * 1000) -
-                                    (int)Math.Round(sequence[previous].Time * 1000);
-                                if (timeDelta != 0)
-                                {
-                                    float previousValue = (float)(sequence[previous].Value * (Math.PI / 180.0));
-                                    float nextValue = (float)(sequence[next].Value * (Math.PI / 180.0));
-                                    tangent = (nextValue - previousValue) / timeDelta;
-                                }
+                                float previousValue = (float)(sequence[i - 1].Value * (Math.PI / 180.0));
+                                incoming = angleValue - previousValue;
+                            }
+                            if (i < sequence.Count - 1)
+                            {
+                                float nextValue = (float)(sequence[i + 1].Value * (Math.PI / 180.0));
+                                outgoing = nextValue - angleValue;
                             }
 
                             bw.Write((int)Math.Round(sequence[i].Time * 1000));
                             bw.Write(angleValue);
-                            bw.Write(tangent);
-                            bw.Write(tangent);
+                            bw.Write(incoming);
+                            bw.Write(outgoing);
                         }
                     }
 

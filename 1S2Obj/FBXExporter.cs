@@ -78,6 +78,19 @@ namespace _1S2Fbx
             {
                 node = parentNode.CreateChildNode(partObj.Name);
                 node.Transform.TransformMatrix = localMatrix;
+
+                //ToMovableObject 容器：在 .1s 裡它與嵌套的 occurrence（#mo_*，類別 Relement）
+                //存的是「同一個世界變換」，而真正帶位移/旋轉動畫的是那個 occurrence，且其關鍵幀
+                //也是世界座標（首幀等於容器 Coord）。若把它當成普通父子關係，FBX 會把容器矩陣
+                //再乘一次 → 世界變換被二次施加，動畫位置全跑掉（即回歸前的現象）。
+                //因此容器只作「結構佔位」，其變換設為單位矩陣；真正的世界變換與世界空間動畫
+                //都留在子節點上，這樣 FBX 的最終世界結果與舊版（occurrence 與容器同層級）一致。
+                //匯入端會改用子節點的世界變換回填容器（見 FbxParser 的 ToMovableObject_ 分支）。
+                if (partObj.Name != null && partObj.Child.Count > 0
+                    && partObj.Name.StartsWith("ToMovableObject_", StringComparison.Ordinal))
+                {
+                    node.Transform.TransformMatrix = Matrix4.Identity;
+                }
                 //Console.WriteLine(partObj.Name);
                 //Console.WriteLine(localMatrix.ToString());
 

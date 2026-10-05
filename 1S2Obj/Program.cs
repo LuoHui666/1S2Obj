@@ -114,7 +114,7 @@ namespace _1S2Obj
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\wkc_D01\track.1s";
                 filepath = @"C:\Users\Administrator\Desktop\AirRider\DataRaw\track\forest\위험한외길\track.1s";
                 filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\track_\moonhill_I04\track.1s";
-                filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
+                //filepath = @"C:\Users\Administrator\Desktop\1\test.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\factory_DIY01\track.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\kart2\DataRaw\effect\enchant\enchant.1s";
                 //filepath = @"C:\Users\Administrator\Desktop\1\dong1\model.1s";
@@ -1965,8 +1965,25 @@ namespace _1S2Obj
                     if (CopyChildList.TryGetValue(id, out var Copy))
                     {
                         List<KeyframeDataItem> retrievedList = KeyframeListSerializer.Deserialize(Copy.Item2);
-                        foreach (var item in retrievedList)
+                        var copyAttributes = new Dictionary<string, string>();
+                        for (int i = 0; i < retrievedList.Count; i++)
+                        {
+                            var item = retrievedList[i];
                             Mainobj.keyframeDataList.Add(item);
+                            //以當前的 valueName 重建屬性：匯出端只會把「含 Property 的鍵」寫進 UDP3DSMAX，
+                            //若這裡不補，BB 27 複用的 FloatTontroller(UV動畫) 在 round-trip 時會全部丟失。
+                            copyAttributes[i.ToString()] = new KeyframeDataItem(
+                                valueName, item.Time,
+                                item.Value1, item.Value2, item.Value3,
+                                item.Value4, item.Value5, item.Value6).ToString();
+                        }
+                        if (retrievedList.Count > 0)
+                        {
+                            PropertyNode copyProperty = new PropertyNode();
+                            copyProperty.Name = "FloatTontroller";
+                            copyProperty.Attributes = copyAttributes;
+                            Mainobj.Properties[$"FloatTontrollerProperty_{valueName}"] = PrintPropertyTree(copyProperty);
+                        }
                         Console.WriteLine($"Copied FloatTontroller_{Mainobj.Name} Id: {id}");
                     }
                     else

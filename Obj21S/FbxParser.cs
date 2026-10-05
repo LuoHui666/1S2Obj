@@ -523,7 +523,11 @@ namespace Obj21S
                                         bw.Write(false);
                                     }
 
-                                    var global = 功能.EvaluateGlobalTransform(false);
+                                    //容器在 FBX 中只是結構佔位（其節點變換為單位矩陣），真正的世界變換
+                                    //存在嵌套 occurrence 上（見 FBXExporter），故取子節點的世界變換回填容器。
+                                    var global = 功能.ChildNodes.Count > 0
+                                        ? 功能.ChildNodes[0].EvaluateGlobalTransform(false)
+                                        : 功能.EvaluateGlobalTransform(false);
                                     bw.Write((float)global.m00);
                                     bw.Write((float)global.m10);
                                     bw.Write((float)global.m20);
@@ -542,9 +546,13 @@ namespace Obj21S
                                     bw.Write((float)1);
                                     bw.Write((float)1);
 
-                                    //嵌套 object（object occurrence，類別為 Relement）— 即子節點
+                                    //嵌套 object（object occurrence，類別為 Relement）— 即子節點。
+                                    //導出端已把容器設為單位矩陣，子節點自身存的就是世界變換與世界空間
+                                    //動畫，故這裡直接按局部矩陣寫出即為世界座標，無需再做父子換算。
                                     if (功能.ChildNodes.Count > 0)
+                                    {
                                         AA47Select(功能.ChildNodes[0], bw);
+                                    }
                                     else
                                     {
                                         Console.WriteLine($"{功能.Name}: 缺少嵌套 object 子節點");

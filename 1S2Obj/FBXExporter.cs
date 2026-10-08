@@ -1,4 +1,4 @@
-﻿using Aspose.ThreeD;
+﻿﻿using Aspose.ThreeD;
 using Aspose.ThreeD.Animation;
 using Aspose.ThreeD.Deformers;
 using Aspose.ThreeD.Entities;
@@ -79,17 +79,35 @@ namespace _1S2Fbx
                 node = parentNode.CreateChildNode(partObj.Name);
                 node.Transform.TransformMatrix = localMatrix;
 
-                //ToMovableObject 容器：在 .1s 裡它與嵌套的 occurrence（#mo_*，類別 Relement）
-                //存的是「同一個世界變換」，而真正帶位移/旋轉動畫的是那個 occurrence，且其關鍵幀
-                //也是世界座標（首幀等於容器 Coord）。若把它當成普通父子關係，FBX 會把容器矩陣
-                //再乘一次 → 世界變換被二次施加，動畫位置全跑掉（即回歸前的現象）。
-                //因此容器只作「結構佔位」，其變換設為單位矩陣；真正的世界變換與世界空間動畫
-                //都留在子節點上，這樣 FBX 的最終世界結果與舊版（occurrence 與容器同層級）一致。
-                //匯入端會改用子節點的世界變換回填容器（見 FbxParser 的 ToMovableObject_ 分支）。
+                //ToMovableObject 容器：.1s 裡「容器自身的 Coord」與嵌套 occurrence（#mo_*）各自存
+                //一份世界變換（不開動畫時兩者相等；開動畫時 occurrence 的關鍵幀是世界座標、首幀
+                //等於容器 Coord），兩者不是父子疊乘關係，但 FBX 只能用父子節點疊乘表達層級。
+                //若把容器矩陣原樣掛上去，FBX 會把容器再乘一次 → 世界變換被二次施加、動畫位置全跑掉。
+                //因此容器節點固定為單位矩陣（只當結構佔位），真正的世界變換與世界空間動畫都留在
+                //子節點上；而容器「自身」的那份世界變換改用 UDP 屬性 side-channel 帶出，
+                //匯入端再還原（見 FbxParser.TryWriteContainerTransform）——否則回寫 1s 時
+                //容器的 Coord 只會被子節點覆蓋成 0，等於把碰撞體的位置弄丟。
                 if (partObj.Name != null && partObj.Child.Count > 0
                     && partObj.Name.StartsWith("ToMovableObject_", StringComparison.Ordinal))
                 {
                     node.Transform.TransformMatrix = Matrix4.Identity;
+
+                    if (partObj.ScaleBase != null && partObj.ScaleBase.Length == 3
+                        && partObj.Coord != null && partObj.Coord.Length == 3
+                        && partObj.Scale != null && partObj.Scale.Length == 3)
+                    {
+                        var ci = System.Globalization.CultureInfo.InvariantCulture;
+                        var sb = partObj.ScaleBase;
+                        partObj.Properties["ToMovableObjectTransformProperty"] = string.Join(" ",
+                            new[]
+                            {
+                                sb[0].X, sb[0].Y, sb[0].Z,
+                                sb[1].X, sb[1].Y, sb[1].Z,
+                                sb[2].X, sb[2].Y, sb[2].Z,
+                                partObj.Coord[0], partObj.Coord[1], partObj.Coord[2],
+                                partObj.Scale[0], partObj.Scale[1], partObj.Scale[2],
+                            }.Select(v => v.ToString("R", ci)));
+                    }
                 }
                 //Console.WriteLine(partObj.Name);
                 //Console.WriteLine(localMatrix.ToString());

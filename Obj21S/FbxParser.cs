@@ -523,28 +523,29 @@ namespace Obj21S
                                         bw.Write(false);
                                     }
 
-                                    //容器在 FBX 中只是結構佔位（其節點變換為單位矩陣），真正的世界變換
-                                    //存在嵌套 occurrence 上（見 FBXExporter），故取子節點的世界變換回填容器。
-                                    var global = 功能.ChildNodes.Count > 0
-                                        ? 功能.ChildNodes[0].EvaluateGlobalTransform(false)
-                                        : 功能.EvaluateGlobalTransform(false);
-                                    bw.Write((float)global.m00);
-                                    bw.Write((float)global.m10);
-                                    bw.Write((float)global.m20);
-                                    bw.Write((float)global.m01);
-                                    bw.Write((float)global.m11);
-                                    bw.Write((float)global.m21);
-                                    bw.Write((float)global.m02);
-                                    bw.Write((float)global.m12);
-                                    bw.Write((float)global.m22);
-
-                                    bw.Write((float)global.m30);
-                                    bw.Write((float)global.m31);
-                                    bw.Write((float)global.m32);
-                                    //縮放融合到矩陣了 這個外部縮放默認
-                                    bw.Write((float)1);
-                                    bw.Write((float)1);
-                                    bw.Write((float)1);
+                                    //容器自有世界變換的回填，三個來源依序嘗試：
+                                    // 1) 容器節點在 FBX 裡被移動過（全域變換明顯非單位矩陣）→ 以它為準，
+                                    //    這樣在 Max 裡拖動 ToMovableObject 才會生效；
+                                    // 2) 導出端以 UDP 屬性帶出的容器自身變換（見 FBXExporter）——
+                                    //    容器節點平時被固定成單位矩陣，這份 side-channel 才是它真正的
+                                    //    Coord，少了它回寫 1s 時碰撞體位置就會變成 0；
+                                    // 3) 相容舊 FBX：取子節點(occurrence)的世界變換（舊行為）。
+                                    var containerGlobal = 功能.EvaluateGlobalTransform(false);
+                                    if (!IsIdentityTransform(containerGlobal))
+                                    {
+                                        WriteGlobalTransform(containerGlobal, bw);
+                                    }
+                                    else if (!TryWriteContainerTransform(dict, bw))
+                                    {
+                                        // 3) 相容「舊 FBX」（沒有 side-channel，例如使用者手上的 1.fbx）：
+                                        //    Aspose 的 EvaluateGlobalTransform(false) 取的就是該節點自身的
+                                        //    局部矩陣（不含祖先），對 ToMovableObject 而言即為其世界變換，
+                                        //    與 child.Transform.TransformMatrix 等價（已 A/B 實測）。
+                                        var fallback = 功能.ChildNodes.Count > 0
+                                            ? 功能.ChildNodes[0].EvaluateGlobalTransform(false)
+                                            : containerGlobal;
+                                        WriteGlobalTransform(fallback, bw);
+                                    }
 
                                     //嵌套 object（object occurrence，類別為 Relement）— 即子節點。
                                     //導出端已把容器設為單位矩陣，子節點自身存的就是世界變換與世界空間
@@ -654,26 +655,32 @@ namespace Obj21S
                                     Console.WriteLine($"ToBlackPlane:{功能.Name} 不是平面?? Ver:{Mesh.ControlPoints.Count}");
                                     Console.ReadLine();
                                 }
+                                //.1s 的 ToBlackPlane 沒有任何節點變換欄位——這 4 個頂點存的就是「世界座標」
+                                //（官方地圖的 BP 節點本來就是單位矩陣，所以頂點＝世界座標）。
+                                //因此必須把節點自身的（全域）變換烘進頂點再寫出，做法與 xt_minimap 一致。
+                                //否則在 Max 裡被搬動／合併過的 BP 只會寫回網格本地座標，遊戲裡就停在
+                                //原圖位置、法線也少了一個旋轉。
+                                Matrix4 bpGlobal = 功能.EvaluateGlobalTransform(false);
                                 for (int i = 0; i < Mesh.ControlPoints.Count; i++)
                                 {
-                                    bw.Write((float)Mesh.ControlPoints[i].X);
-                                    bw.Write((float)Mesh.ControlPoints[i].Y);
-                                    bw.Write((float)Mesh.ControlPoints[i].Z);
+                                    var cp = Mesh.ControlPoints[i];
+                                    Vector4 world = bpGlobal * new Vector4((float)cp.X, (float)cp.Y, (float)cp.Z, 1);
+                                    bw.Write((float)world.X);
+                                    bw.Write((float)world.Y);
+                                    bw.Write((float)world.Z);
                                 }
-                                //法線
+                                //法線：w=0 只取線性部分（旋轉／縮放），不含平移；寫出前正規化
                                 var NormalData = 功能.Entities.OfType<Mesh>().FirstOrDefault()?.VertexElements.OfType<VertexElementNormal>().FirstOrDefault()?.Data;
-                                if (NormalData != null)
-                                {
-                                    bw.Write((float)NormalData[0].X);
-                                    bw.Write((float)NormalData[0].Y);
-                                    bw.Write((float)NormalData[0].Z);
-                                }
-                                else
-                                {
-                                    bw.Write((float)0);
-                                    bw.Write((float)1);
-                                    bw.Write((float)0);
-                                }
+                                Vector4 normalIn = NormalData != null
+                                    ? new Vector4((float)NormalData[0].X, (float)NormalData[0].Y, (float)NormalData[0].Z, 0)
+                                    : new Vector4(0, 1, 0, 0);
+                                Vector4 nrm = bpGlobal * normalIn;
+                                double nrmLen = Math.Sqrt(nrm.X * nrm.X + nrm.Y * nrm.Y + nrm.Z * nrm.Z);
+                                if (nrmLen > 1e-9)
+                                    nrm = new Vector4(nrm.X / nrmLen, nrm.Y / nrmLen, nrm.Z / nrmLen, 0);
+                                bw.Write((float)nrm.X);
+                                bw.Write((float)nrm.Y);
+                                bw.Write((float)nrm.Z);
 
                                 if (dict.TryGetValue("ToBlackPlaneProperty2", out value))
                                 {
@@ -2487,7 +2494,20 @@ namespace Obj21S
             else
                 bw.Write(false);
             //_additionalProp
-            bw.Write(false);
+            // 節點自有的附加屬性樹（碰撞標記 ob / press 就在這裡）。導出端以
+            // "AdditionalProperty" 這個 UDP 鍵帶出，這裡必須原樣回填；以前一律寫 false，
+            // 於是 Relement 的 ob 標記在回寫 1s 時被抹掉，遊戲端就找不到碰撞三角。
+            if (dict.TryGetValue("AdditionalProperty", out value))
+            {
+                bw.Write(true);
+                bw.Write(Str2Hex("AA 27"));
+                bw.Write((short)MeshId++);
+                Program.WriteProperty(ParsePropertyText(value), bw);
+            }
+            else
+            {
+                bw.Write(false);
+            }
         }
         public static void StructurePRS(Node node, BinaryWriter bw, List<Node> OrderNode = null)
         {
@@ -3124,6 +3144,71 @@ namespace Obj21S
             var udp = node.GetProperty("UDP3DSMAX");
             var dict = udp != null ? ParseKeyValueBlock(udp.ToString()) : new Dictionary<string, string>();
             return !dict.Keys.Any(k => k.Contains("diffuseMap.coords"));
+        }
+
+        /// <summary>
+        /// 寫出 ToMovableObject 容器自有世界變換。導出端（FBXExporter）把容器節點固定成單位矩陣
+        /// （避免父子疊乘二次施加），容器自身那份世界變換改以 UDP 屬性帶出，順序為
+        /// ScaleBase 9 + Coord 3 + Scale 3。沒有這份資料（舊 FBX）時回傳 false。
+        /// </summary>
+        static bool TryWriteContainerTransform(Dictionary<string, string> dict, BinaryWriter bw)
+        {
+            if (dict == null
+                || !dict.TryGetValue("ToMovableObjectTransformProperty", out var text)
+                || string.IsNullOrWhiteSpace(text))
+                return false;
+
+            var tokens = text.Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+            if (tokens.Length != 15)
+                return false;
+
+            var values = new float[15];
+            for (int i = 0; i < 15; i++)
+            {
+                if (!float.TryParse(tokens[i], System.Globalization.NumberStyles.Float,
+                        System.Globalization.CultureInfo.InvariantCulture, out values[i]))
+                    return false;
+            }
+
+            foreach (var v in values)
+                bw.Write(v);
+            return true;
+        }
+
+        /// <summary>把世界變換寫成 1s 的 basis(9) + Coord(3) + Scale(3) 結構。</summary>
+        static void WriteGlobalTransform(Matrix4 global, BinaryWriter bw)
+        {
+            bw.Write((float)global.m00);
+            bw.Write((float)global.m10);
+            bw.Write((float)global.m20);
+            bw.Write((float)global.m01);
+            bw.Write((float)global.m11);
+            bw.Write((float)global.m21);
+            bw.Write((float)global.m02);
+            bw.Write((float)global.m12);
+            bw.Write((float)global.m22);
+
+            bw.Write((float)global.m30);
+            bw.Write((float)global.m31);
+            bw.Write((float)global.m32);
+            //縮放融合到矩陣了 這個外部縮放默認
+            bw.Write((float)1);
+            bw.Write((float)1);
+            bw.Write((float)1);
+        }
+
+        /// <summary>
+        /// 變換是否(近似)為單位矩陣。平移量超過 1 單位、或旋轉/縮放明顯偏離，才算「被移動過」，
+        /// 以免浮點雜訊讓沒動過的容器被誤判。
+        /// </summary>
+        static bool IsIdentityTransform(Matrix4 m)
+        {
+            const double eps = 1e-3;
+            return Math.Abs(m.m00 - 1) < eps && Math.Abs(m.m11 - 1) < eps && Math.Abs(m.m22 - 1) < eps
+                && Math.Abs(m.m01) < eps && Math.Abs(m.m02) < eps
+                && Math.Abs(m.m10) < eps && Math.Abs(m.m12) < eps
+                && Math.Abs(m.m20) < eps && Math.Abs(m.m21) < eps
+                && Math.Abs(m.m30) < 1.0 && Math.Abs(m.m31) < 1.0 && Math.Abs(m.m32) < 1.0;
         }
 
         static Dictionary<string, string> ParseKeyValueBlock(string text)

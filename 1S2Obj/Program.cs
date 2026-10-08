@@ -249,18 +249,18 @@ namespace _1S2Obj
             Console.ReadLine();
 
             //打印樹
-            if (true)
-            {
-                Console.WriteLine($"--------PrintTree--------");
-                ObjPrinter.PrintObjTree(partObj.Child);
-                Console.ReadLine();
-            }
-            foreach (var obj in partObj.Child)
-                OBJExporter.ExportEachChildObj(obj, SavePath, Path.GetFileNameWithoutExtension(filepath), filepath);
-            Console.WriteLine($"OBJ: 导出完成！{SavePath}");
+            //if (true)
+            //{
+            //    Console.WriteLine($"--------PrintTree--------");
+            //    ObjPrinter.PrintObjTree(partObj.Child);
+            //    Console.ReadLine();
+            //}
+            //foreach (var obj in partObj.Child)
+            //    OBJExporter.ExportEachChildObj(obj, SavePath, Path.GetFileNameWithoutExtension(filepath), filepath);
+            //Console.WriteLine($"OBJ: 导出完成！{SavePath}");
 
-            string saveName = "1merge";
-            OBJExporter.MergeExportedObjs(SavePath, Path.Combine(SavePath, $"{saveName}.mtl"), saveName, 1);
+            //string saveName = "1merge";
+            //OBJExporter.MergeExportedObjs(SavePath, Path.Combine(SavePath, $"{saveName}.mtl"), saveName, 1);
         }
 
         // 給dll用的
@@ -3019,8 +3019,11 @@ namespace _1S2Obj
                     var PropertyList = ParseProperty(f);
                     Console.WriteLine($"_additionalProp: {f.BaseStream.Position}\r\n{PrintPropertyTree(PropertyList)}");
                     obj.Properties["_additionalPropID"] = id.ToString();
-                    obj.Properties["_additionalProp"] = PrintPropertyTree(PropertyList);
-                    CopyChildList[id] = ("_additionalProp", PrintPropertyTree(PropertyList));//給BB 27 材質複用
+                    //鍵名必須含有 "Property" 這個子字串，否則 FBXExporter 的 UDP3DSMAX
+                    //過濾器(只留 key 含 "Property" 的項)會把整棵樹丟掉——碰撞標記
+                    //ob / press 就存在這裡，一旦在這裡被丟掉，1s 轉 FBX 後碰撞體就再也回不來了。
+                    obj.Properties["AdditionalProperty"] = PrintPropertyTree(PropertyList);
+                    CopyChildList[id] = ("AdditionalProperty", PrintPropertyTree(PropertyList));//給BB 27 材質複用
                 }
             }
 

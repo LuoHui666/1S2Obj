@@ -1039,7 +1039,7 @@ namespace Obj21S
                                 bw.Write((short)id++);
                                 StructurePRS(node, bw);
                                 Modelattr(node, bw);
-                                bw.Write((float)0);//透明度? 0~1
+                                bw.Write(GetAlphaBias(node));//alphaBias（舊稱 sortDepthBias）
 
                                 bw.Write(Str2Hex("AA 27"));
                                 bw.Write((short)MeshId++);
@@ -3135,6 +3135,40 @@ namespace Obj21S
             }
 
             return root;
+        }
+        //網格的 alphaBias（f32，緊接在屬性插槽之後）。官方檔案每個網格的這個值都等於
+        //TextureProperty 屬性樹裡 alphaBias 節點的 val（例：`- alphaBias : ""` / `[val = "20000"]`），
+        //沒有這個節點的是 0。以前一律寫 0：屬性樹有值、f32 卻是 0 的半透明網格（護欄等）
+        //在遊戲裡會隨視角消失；把 f32 補成屬性樹的值後正常（遊戲內實測）。
+        private static float GetAlphaBias(Node node)
+        {
+            var udp = node.GetProperty("UDP3DSMAX");
+            if (udp == null)
+                return 0f;
+            var dict = ParseKeyValueBlock(udp.ToString());
+            if (!dict.TryGetValue("TextureProperty", out var tree))
+                return 0f;
+
+            PropertyNode Find(PropertyNode p)
+            {
+                if (p == null)
+                    return null;
+                if (string.Equals(p.Name, "alphaBias", StringComparison.OrdinalIgnoreCase))
+                    return p;
+                foreach (var child in p.Children)
+                {
+                    var hit = Find(child);
+                    if (hit != null)
+                        return hit;
+                }
+                return null;
+            }
+
+            var alphaBias = Find(ParsePropertyText(tree));
+            if (alphaBias != null && alphaBias.Attributes.TryGetValue("val", out var val) &&
+                float.TryParse(val, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var bias))
+                return bias;
+            return 0f;
         }
         // 與反向工具 1S2Obj 的 flipV 對稱：反向匯出時
         // flipV = !keyframeDataList.Any(x => x.Type.Contains("diffuseMap.coords"))，
